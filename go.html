@@ -1,0 +1,974 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Go Lab — Learn Go by Running It</title>
+<meta name="description" content="An interactive C course with a real in-browser C interpreter: syntax, control flow, functions, pointers, then the security side. Part of the G.M.I programming-languages series.">
+<style>
+:root{
+  --bg:#eef1f5; --panel:#f8fafc; --ink:#1e293b; --muted:#64748b; --line:#dbe2ea;
+  --accent:#00a8c6; --accent2:#4fd1e5; --good:#15a34a; --bad:#e11d48; --warn:#d97706;
+  --code-bg:#0f172a; --code-ink:#cbd5e1; --code-key:#e2e8f0; --code-str:#a7f3d0; --code-num:#fdba74; --code-com:#64748b;
+  --radius:14px; --shadow:0 6px 24px rgba(30,41,59,.13);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1220; --panel:#131c2e; --ink:#e2e8f0; --muted:#94a3b8; --line:#273449;
+    --accent:#94a3b8; --accent2:#64748b; --code-bg:#070d18; --shadow:0 6px 24px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1220; --panel:#131c2e; --ink:#e2e8f0; --muted:#94a3b8; --line:#273449;
+  --accent:#94a3b8; --accent2:#64748b; --code-bg:#070d18; --shadow:0 6px 24px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
+code,pre,.mono{font-family:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+a{color:var(--accent);text-decoration:none}
+.hidden{display:none !important}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
+.logo .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#64748b,#334155);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.logo small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:.5px}
+header .spacer{flex:1}
+.progresswrap{display:flex;align-items:center;gap:10px;min-width:180px}
+.progressbar{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.progressbar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn:disabled{opacity:.75;cursor:default}
+.btn.qopt:hover:not(:disabled){border-color:var(--accent);background:var(--bg)}
+.shell{flex:1;display:flex;min-height:0}
+nav.side{width:290px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 10px}
+.side .part{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:16px 10px 6px;font-weight:800}
+.side .mod{font-size:12px;color:var(--muted);margin:10px 10px 2px;font-weight:700}
+.side a.lesson{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;color:var(--ink);cursor:pointer;font-size:13.5px}
+.side a.lesson:hover{background:var(--bg)}
+.side a.lesson.active{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-weight:700}
+.side a.lesson .tick{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex-shrink:0;display:grid;place-items:center;font-size:10px}
+.side a.lesson.done .tick{background:var(--good);border-color:var(--good);color:#fff}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.content{flex:1;overflow:auto;padding:30px 40px 60px;max-width:860px;width:100%;margin:0 auto}
+.lesson-head .crumb{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.lesson-head h1{font-size:28px;margin:6px 0 4px}
+.lesson-body h2{font-size:19px;margin:26px 0 8px}
+.lesson-body h3{font-size:15px;margin:18px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.lesson-body p{margin:10px 0}
+.lesson-body ul,.lesson-body ol{margin:10px 0 10px 22px}
+.lesson-body li{margin:4px 0}
+.lesson-body code{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);padding:1px 6px;border-radius:6px;font-size:13px}
+.note{border-left:3px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 14%,transparent);padding:10px 14px;border-radius:8px;margin:14px 0}
+.note.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.note.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.note b{color:var(--ink)}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:12px;background:var(--panel)}
+table.tbl{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
+table.tbl th,table.tbl td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+table.tbl th{background:var(--bg);font-weight:700}
+.codeblock{background:var(--code-bg);border-radius:12px;margin:14px 0;overflow:hidden;box-shadow:var(--shadow)}
+.codeblock .cbhead{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.codeblock .cbhead .t{color:#94a3b8;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+.codeblock pre{margin:0;padding:14px 16px;color:var(--code-ink);font-size:13px;line-height:1.7;overflow:auto;white-space:pre}
+.tok-key{color:var(--code-key);font-weight:600}.tok-str{color:var(--code-str)}.tok-num{color:var(--code-num)}.tok-com{color:var(--code-com);font-style:italic}.tok-pre{color:#c4b5fd}
+.exercise{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:22px 0;background:var(--panel)}
+.exercise h3{margin:0 0 6px;color:var(--accent);text-transform:none;letter-spacing:0;font-size:15px}
+.exercise textarea{width:100%;min-height:100px;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical}
+.exercise .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.verdict{font-weight:700;font-size:13px}
+.verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
+.exout{margin-top:10px;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;font-family:"SF Mono",monospace;font-size:12.5px;white-space:pre-wrap;min-height:10px}
+.lesson-nav{display:flex;justify-content:space-between;margin-top:40px;gap:10px}
+.termtoggle{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:44;background:linear-gradient(180deg,var(--accent),var(--accent2));color:#fff;border:0;border-radius:12px 0 0 12px;padding:16px 9px;cursor:pointer;font-weight:800;font-size:12px;writing-mode:vertical-rl;letter-spacing:2px;text-transform:uppercase;box-shadow:-5px 0 18px rgba(30,41,59,.22)}
+.termtoggle:hover{filter:brightness(1.08);padding-right:12px}
+.termbackdrop{position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:45;opacity:0;visibility:hidden;transition:opacity .2s}
+.termbackdrop.show{opacity:1;visibility:visible}
+.termpanel{position:fixed;top:0;right:0;bottom:0;width:480px;max-width:94vw;background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 34px rgba(15,23,42,.25);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:46}
+.termpanel.open{transform:none}
+.termpanel .thead{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.termpanel .thead .title{font-weight:800;font-size:14px;letter-spacing:.3px}
+.termpanel .thead .title b{color:var(--accent2)}
+.termpanel .editor{display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+.termpanel .editor textarea{height:200px;border:0;background:var(--code-bg);color:var(--code-ink);padding:12px 14px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical;outline:none}
+.termpanel .editbar{display:flex;gap:8px;padding:9px 12px;align-items:center;flex-wrap:wrap}
+.termpanel .result{flex:1;overflow:auto;padding:12px 14px}
+main{transition:margin-right .3s cubic-bezier(.4,0,.2,1)}
+@media (min-width:1101px){ body.term-open main{margin-right:480px} }
+.result .err{color:var(--bad);font-family:"SF Mono",monospace;font-size:12.5px;white-space:pre-wrap;background:color-mix(in srgb,var(--bad) 8%,transparent);padding:8px 10px;border-radius:8px}
+.result .ok{color:var(--muted);font-size:12px;margin-bottom:6px}
+.result pre.cout{margin:0;color:var(--code-ink);background:var(--code-bg);padding:10px 12px;border-radius:8px;font-size:12.5px;white-space:pre-wrap;line-height:1.6}
+.quickref{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+.quickref .chip{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:3px 10px;background:var(--panel);cursor:pointer}
+.quickref .chip:hover{border-color:var(--accent)}
+.quickref .chip b{color:var(--accent)}
+@media (max-width:900px){
+  nav.side{position:fixed;left:0;top:55px;bottom:0;z-index:40;transform:translateX(-100%);transition:transform .25s}
+  nav.side.open{transform:none}
+  .content{padding:20px 16px 50px}
+}
+.menu-btn{display:none}
+@media (max-width:900px){.menu-btn{display:inline-block}}
+</style>
+</head>
+<body>
+<header>
+  <button class="btn sm menu-btn" onclick="document.querySelector('nav.side').classList.toggle('open')">☰</button>
+  <div class="logo"><span class="mark">C</span><div>C&nbsp;Lab<small>learn by running real code · G.M.I</small></div></div>
+  <a class="btn sm" href="index.html" title="Back to all languages" style="text-decoration:none">← All labs</a>
+  <div class="spacer"></div>
+  <div class="progresswrap"><div class="progressbar"><span id="progfill"></span></div><small id="progtxt" style="color:var(--muted)">0%</small></div>
+  <button class="btn sm" id="themebtn" title="Toggle theme">◐</button>
+</header>
+<div class="shell">
+  <nav class="side" id="side"></nav>
+  <main>
+    <div class="content" id="content"></div>
+    <button class="termtoggle" id="termtoggle" onclick="openTerm()">▦ Go Runner</button>
+    <div class="termbackdrop" id="termbackdrop" onclick="closeTerm()"></div>
+    <aside class="termpanel" id="termpanel" aria-label="C runner">
+      <div class="thead">
+        <span class="title">C <b>Runner</b></span>
+        <div class="spacer" style="flex:1"></div>
+        <button class="btn sm" onclick="document.getElementById('cinput').value='';document.getElementById('result').innerHTML='';" title="Clear">↺ Clear</button>
+        <button class="btn sm" onclick="closeTerm()" title="Close">✕</button>
+      </div>
+      <div class="quickref" id="quickref"></div>
+      <div class="editor">
+        <textarea id="cinput" spellcheck="false" placeholder="printf(&quot;Hello, world&#92;n&quot;);"></textarea>
+        <div class="editbar">
+          <button class="btn primary sm" onclick="runConsole()">► Run</button>
+          <small style="color:var(--muted)">Real C interpreter — <span class="kbd">Ctrl/⌘+Enter</span></small>
+        </div>
+      </div>
+      <div class="result" id="result"><div class="ok">Output appears here. Press <b>► Run</b> on any example, or write C and Run. (<code>#include</code> and <code>main()</code> optional.)</div></div>
+    </aside>
+  </main>
+</div>
+<script>
+/* ============ Mini-C interpreter (testable, no DOM) ============ */
+/* Go simulator — tokenizer + parser + tree-walking evaluator.
+   Subset: package/import (ignored), func (multi-return), var / :=, fmt.Print*,
+   arithmetic/comparison/logic/bitwise, if/else, for (all forms + range), switch,
+   slices ([]T{}, append, len, index, range), maps, structs + methods, strings.* */
+(function(global){
+"use strict";
+function tokenize(src){
+  var T=[],i=0,n=src.length;
+  var three=[];
+  var two=[":=","==","!=","<=",">=","&&","||","+=","-=","*=","/=","%=","++","--","<<",">>","..."];
+  while(i<n){
+    var c=src[i];
+    if(c===' '||c==='\t'||c==='\r'){i++;continue;}
+    if(c==='\n'){T.push({t:'nl'});i++;continue;}
+    if(c==='/'&&src[i+1]==='/'){while(i<n&&src[i]!=='\n')i++;continue;}
+    if(c==='/'&&src[i+1]==='*'){i+=2;while(i<n&&!(src[i]==='*'&&src[i+1]==='/'))i++;i+=2;continue;}
+    if(c==='"'||c==='`'){var q=c,j=i+1,s='';while(j<n&&src[j]!==q){if(src[j]==='\\'&&q==='"'){var nx=src[j+1];s+=(nx==='n'?'\n':nx==='t'?'\t':nx==='\\'?'\\':nx==='"'?'"':nx);j+=2;continue;}s+=src[j++];}j++;T.push({t:'str',v:s});i=j;continue;}
+    if(c==="'"){var ch=src[i+1];if(ch==='\\'){var e=src[i+2];ch=(e==='n'?'\n':e==='t'?'\t':e);i+=4;}else i+=3;T.push({t:'num',v:ch.charCodeAt(0)});continue;}
+    if(/[0-9]/.test(c)||(c==='.'&&/[0-9]/.test(src[i+1]||''))){var k=i,num='';if(src[k]==='0'&&(src[k+1]==='x'||src[k+1]==='X')){num='0x';k+=2;while(k<n&&/[0-9a-fA-F]/.test(src[k]))num+=src[k++];T.push({t:'num',v:parseInt(num,16)});i=k;continue;}while(k<n&&/[0-9._]/.test(src[k])){if(src[k]!=='_')num+=src[k];k++;}T.push({t:'num',v:parseFloat(num)});i=k;continue;}
+    if(/[A-Za-z_]/.test(c)){var k2=i,id='';while(k2<n&&/[A-Za-z0-9_]/.test(src[k2]))id+=src[k2++];T.push({t:'id',v:id});i=k2;continue;}
+    var m=null;
+    for(var a=0;a<two.length;a++){if(src.substr(i,two[a].length)===two[a]){m=two[a];break;}}
+    if(m){T.push({t:'op',v:m});i+=m.length;continue;}
+    T.push({t:'op',v:c});i++;
+  }
+  T.push({t:'eof'});
+  // auto-insert semicolons? We use nl as statement sep; keep nls.
+  return T;
+}
+
+function P(toks){this.T=toks;this.p=0;}
+P.prototype.pk=function(k){return this.T[this.p+(k||0)];};
+P.prototype.nx=function(){return this.T[this.p++];};
+P.prototype.is=function(t,v){var k=this.pk();return k.t===t&&(v===undefined||k.v===v);};
+P.prototype.eat=function(t,v){if(!this.is(t,v))throw new Error('expected '+(v||t)+' got '+JSON.stringify(this.pk()));return this.nx();};
+P.prototype.skipNl=function(){while(this.is('nl')||this.is('op',';'))this.nx();};
+P.prototype.skipNlSoft=function(){while(this.is('nl'))this.nx();};
+
+P.prototype.parse=function(){
+  var decls=[];this.skipNl();
+  while(!this.is('eof')){
+    if(this.is('id','package')){this.nx();this.nx();this.skipNl();continue;}
+    if(this.is('id','import')){this.nx();if(this.is('op','(')){this.nx();while(!this.is('op',')')&&!this.is('eof'))this.nx();this.nx();}else{this.nx();}this.skipNl();continue;}
+    if(this.is('id','func')){decls.push(this.parseFunc());this.skipNl();continue;}
+    if(this.is('id','type')){decls.push(this.parseType());this.skipNl();continue;}
+    if(this.is('id','var')){decls.push(this.parseVar());this.skipNl();continue;}
+    // stray statement (REPL-style top level)
+    decls.push(this.parseStmt());this.skipNl();
+  }
+  return {k:'file',decls:decls};
+};
+P.prototype.parseType=function(){
+  this.eat('id','type');var name=this.eat('id').v;
+  if(this.is('id','struct')){this.nx();this.eat('op','{');var fields=[];this.skipNl();
+    while(!this.is('op','}')&&!this.is('eof')){var names=[this.eat('id').v];while(this.is('op',',')){this.nx();names.push(this.eat('id').v);}var ft=this.parseTypeName();names.forEach(function(nm){fields.push({name:nm,type:ft});});this.skipNl();}
+    this.eat('op','}');return {k:'struct',name:name,fields:fields};}
+  // type alias / interface -> skip body
+  if(this.is('id','interface')){this.nx();this.eat('op','{');var d=1;while(d>0&&!this.is('eof')){if(this.is('op','{'))d++;if(this.is('op','}'))d--;this.nx();}return {k:'iface',name:name};}
+  var base=this.parseTypeName();return {k:'alias',name:name,base:base};
+};
+P.prototype.parseTypeName=function(){
+  // []T, map[K]V, *T, name, func(...)...
+  if(this.is('op','[')){this.nx();if(this.is('op',']')){this.nx();return '[]'+this.parseTypeName();}else{while(!this.is('op',']'))this.nx();this.nx();return '[]'+this.parseTypeName();}}
+  if(this.is('id','map')){this.nx();this.eat('op','[');var kt=this.parseTypeName();this.eat('op',']');var vt=this.parseTypeName();return 'map';}
+  if(this.is('op','*')){this.nx();return '*'+this.parseTypeName();}
+  if(this.is('id','func')){this.nx();this.skipParens();if(this.is('id')||this.is('op','('))this.parseTypeName();return 'func';}
+  if(this.is('id')){var nm=this.nx().v;if(this.is('op','.')){this.nx();nm+='.'+this.nx().v;}return nm;}
+  return 'any';
+};
+P.prototype.skipParens=function(){if(this.is('op','(')){var d=0;do{if(this.is('op','('))d++;if(this.is('op',')'))d--;this.nx();}while(d>0&&!this.is('eof'));}};
+P.prototype.parseFunc=function(){
+  this.eat('id','func');var recv=null;
+  if(this.is('op','(')){ // method receiver
+    this.nx();var rn=this.eat('id').v;var rt=this.parseTypeName();this.eat('op',')');recv={name:rn,type:rt};
+  }
+  var name=this.eat('id').v;
+  var params=this.parseParams();
+  // return types (ignored for exec, but must be skipped)
+  this.parseReturns();
+  var body=this.parseBlock();
+  return {k:'func',name:name,recv:recv,params:params,body:body};
+};
+P.prototype.parseParams=function(){
+  this.eat('op','(');var ps=[];
+  while(!this.is('op',')')&&!this.is('eof')){
+    var names=[this.eat('id').v];
+    while(this.is('op',',')){var save=this.p;this.nx();if(this.is('id')&&!(this.pk(1).t==='op'&&(this.pk(1).v===','||this.pk(1).v===')'))){ // lookahead: a,b T
+      // could be name or type; treat as additional name
+      names.push(this.eat('id').v);
+    }else{this.p=save;break;}}
+    // type
+    if(this.is('op','.')||this.is('id')||this.is('op','[')||this.is('op','*')||this.is('id','map')){var t=this.parseTypeName();}
+    for(var q=0;q<names.length;q++)ps.push(names[q]);
+    if(this.is('op',','))this.nx();
+  }
+  this.eat('op',')');return ps;
+};
+P.prototype.parseReturns=function(){
+  if(this.is('op','{'))return;
+  if(this.is('op','(')){this.skipParens();return;}
+  // single or named return type
+  if(this.is('id')||this.is('op','[')||this.is('op','*')||this.is('id','map')){this.parseTypeName();}
+};
+P.prototype.parseBlock=function(){
+  this.eat('op','{');var body=[];this.skipNl();
+  while(!this.is('op','}')&&!this.is('eof')){body.push(this.parseStmt());this.skipNl();}
+  this.eat('op','}');return {k:'block',body:body};
+};
+P.prototype.parseStmt=function(){
+  if(this.is('id','return')){this.nx();var vals=[];if(!this.is('nl')&&!this.is('op','}')&&!this.is('op',';')){vals.push(this.parseExpr());while(this.is('op',',')){this.nx();vals.push(this.parseExpr());}}return {k:'return',vals:vals};}
+  if(this.is('id','if'))return this.parseIf();
+  if(this.is('id','for'))return this.parseFor();
+  if(this.is('id','switch'))return this.parseSwitch();
+  if(this.is('id','var'))return this.parseVar();
+  if(this.is('id','break')){this.nx();return {k:'break'};}
+  if(this.is('id','continue')){this.nx();return {k:'continue'};}
+  if(this.is('id','go')){this.nx();var e=this.parseExpr();return {k:'go',e:e};} // goroutine: run synchronously
+  if(this.is('id','defer')){this.nx();var de=this.parseExpr();return {k:'defer',e:de};}
+  // assignment or short var decl or expr
+  return this.parseSimple();
+};
+P.prototype.parseSimple=function(){
+  var start=this.p;
+  // collect LHS expression list
+  var lhs=[this.parseExpr()];
+  while(this.is('op',',')){this.nx();lhs.push(this.parseExpr());}
+  if(this.is('op',':=')||this.is('op','=')){
+    var op=this.nx().v;var rhs=[this.parseExpr()];while(this.is('op',',')){this.nx();rhs.push(this.parseExpr());}
+    return {k:op===':='?'short':'assign',lhs:lhs,rhs:rhs};
+  }
+  if(this.pk().t==='op'&&/^[+\-*/%]=$/.test(this.pk().v)){var o2=this.nx().v;var r2=this.parseExpr();return {k:'opassign',op:o2,target:lhs[0],val:r2};}
+  if(this.is('op','++')||this.is('op','--')){var o3=this.nx().v;return {k:'incdec',op:o3,target:lhs[0]};}
+  return {k:'exprstmt',e:lhs[0]};
+};
+P.prototype.parseVar=function(){
+  this.eat('id','var');
+  if(this.is('op','(')){this.nx();var ds=[];this.skipNl();while(!this.is('op',')')&&!this.is('eof')){ds.push(this.parseVarSpec());this.skipNl();}this.eat('op',')');return {k:'varblock',decls:ds};}
+  return this.parseVarSpec();
+};
+P.prototype.parseVarSpec=function(){
+  var names=[this.eat('id').v];while(this.is('op',',')){this.nx();names.push(this.eat('id').v);}
+  var typ=null,vals=null;
+  if(!this.is('op','=')&&(this.is('id')||this.is('op','[')||this.is('op','*')||this.is('id','map'))){typ=this.parseTypeName();}
+  if(this.is('op','=')){this.nx();vals=[this.parseExpr()];while(this.is('op',',')){this.nx();vals.push(this.parseExpr());}}
+  return {k:'var',names:names,typ:typ,vals:vals};
+};
+P.prototype.parseIf=function(){
+  this.eat('id','if');
+  // optional init stmt ; cond
+  var init=null;var save=this.p;
+  var first=this.parseSimpleNoBlock();
+  if(this.is('op',';')){this.nx();init=first;var cond=this.parseExprNoBlock();}
+  else{cond=first.k==='exprstmt'?first.e:first; /* first was actually the cond */ if(first.k!=='exprstmt'){cond=first;} else cond=first.e;}
+  var then=this.parseBlock();var els=null;
+  this.skipNlSoftInline();
+  if(this.is('id','else')){this.nx();if(this.is('id','if'))els=this.parseIf();else els=this.parseBlock();}
+  return {k:'if',init:init,cond:cond,then:then,els:els};
+};
+P.prototype.skipNlSoftInline=function(){var s=this.p;while(this.is('nl'))this.nx();if(this.is('id','else'))return;this.p=s;};
+P.prototype.parseSimpleNoBlock=function(){ // like parseSimple but stops before a '{' block of if/for
+  var lhs=[this.parseExprNoBlock()];while(this.is('op',',')){this.nx();lhs.push(this.parseExprNoBlock());}
+  if(this.is('op',':=')||this.is('op','=')){var op=this.nx().v;var rhs=[this.parseExprNoBlock()];while(this.is('op',',')){this.nx();rhs.push(this.parseExprNoBlock());}return {k:op===':='?'short':'assign',lhs:lhs,rhs:rhs};}
+  if(this.pk().t==='op'&&/^[+\-*/%]=$/.test(this.pk().v)){var o=this.nx().v;return {k:'opassign',op:o,target:lhs[0],val:this.parseExprNoBlock()};}
+  if(this.is('op','++')||this.is('op','--')){var o2=this.nx().v;return {k:'incdec',op:o2,target:lhs[0]};}
+  return {k:'exprstmt',e:lhs[0]};
+};
+P.prototype.parseExprNoBlock=function(){this.noBlock=true;var e=this.parseExpr();this.noBlock=false;return e;};
+P.prototype.parseFor=function(){
+  this.eat('id','for');
+  if(this.is('op','{')){return {k:'for',cond:null,body:this.parseBlock()};}
+  // for range?  for k,v := range x  OR  for i := ... ; cond ; post  OR  for cond
+  var save=this.p;
+  var s1=this.parseSimpleNoBlock();
+  if(this.is('op',';')){this.nx();var cond=this.is('op',';')?null:this.parseExprNoBlock();this.eat('op',';');var post=this.is('op','{')?null:this.parseSimpleNoBlock();var body=this.parseBlock();return {k:'for',init:s1,cond:cond,post:post,body:body};}
+  // detect range: s1 is short with rhs range
+  if((s1.k==='short'||s1.k==='assign')&&s1.rhs.length===1&&s1.rhs[0].k==='range'){return {k:'forrange',vars:s1.lhs,coll:s1.rhs[0].e,body:this.parseBlock()};}
+  // bare 'for range x' with no loop vars
+  if(s1.k==='exprstmt'&&s1.e&&s1.e.k==='range'){return {k:'forrange',vars:[],coll:s1.e.e,body:this.parseBlock()};}
+  // for cond
+  var c=s1.k==='exprstmt'?s1.e:s1;
+  return {k:'for',cond:c,body:this.parseBlock()};
+};
+P.prototype.parseSwitch=function(){
+  this.eat('id','switch');var disc=null;
+  if(!this.is('op','{')){disc=this.parseExprNoBlock();}
+  this.eat('op','{');this.skipNl();var cases=[];var def=null;
+  while(!this.is('op','}')&&!this.is('eof')){
+    if(this.is('id','case')){this.nx();var vals=[this.parseExpr()];while(this.is('op',',')){this.nx();vals.push(this.parseExpr());}this.eat('op',':');this.skipNl();var body=[];while(!this.is('id','case')&&!this.is('id','default')&&!this.is('op','}')&&!this.is('eof')){body.push(this.parseStmt());this.skipNl();}cases.push({vals:vals,body:body});}
+    else if(this.is('id','default')){this.nx();this.eat('op',':');this.skipNl();var db=[];while(!this.is('id','case')&&!this.is('id','default')&&!this.is('op','}')&&!this.is('eof')){db.push(this.parseStmt());this.skipNl();}def={body:db};}
+    else this.nx();
+  }
+  this.eat('op','}');return {k:'switch',disc:disc,cases:cases,def:def};
+};
+/* expressions */
+var BP={'||':1,'&&':2,'==':3,'!=':3,'<':3,'>':3,'<=':3,'>=':3,'+':4,'-':4,'|':4,'^':4,'*':5,'/':5,'%':5,'<<':5,'>>':5,'&':5};
+P.prototype.parseExpr=function(){ if(this.is('id','range')){this.nx();return {k:'range',e:this.parseBin(0)};} return this.parseBin(0); };
+P.prototype.parseBin=function(min){
+  var l=this.parseUnary();
+  for(;;){var k=this.pk();if(k.t!=='op'||!(k.v in BP)||BP[k.v]<min)break;var op=this.nx().v;var r=this.parseBin(BP[op]+1);l={k:'bin',op:op,l:l,r:r};}
+  return l;
+};
+P.prototype.parseUnary=function(){
+  var k=this.pk();
+  if(k.t==='op'&&(k.v==='-'||k.v==='!'||k.v==='+'||k.v==='^'||k.v==='*'||k.v==='&')){this.nx();return {k:'un',op:k.v,e:this.parseUnary()};}
+  return this.parsePostfix();
+};
+P.prototype.parsePostfix=function(){
+  var e=this.parsePrimary();
+  for(;;){
+    if(this.is('op','.')){this.nx();var prop=this.eat('id').v;e={k:'sel',o:e,p:prop};}
+    else if(this.is('op','(')){this.nx();var args=[];while(!this.is('op',')')&&!this.is('eof')){args.push(this.parseExpr());if(this.is('op','...'))this.nx();if(this.is('op',','))this.nx();this.skipNlSoft();}this.eat('op',')');e={k:'call',fn:e,args:args};}
+    else if(this.is('op','[')){this.nx();if(this.is('op',':')){this.nx();var hi=this.is('op',']')?null:this.parseExpr();this.eat('op',']');e={k:'slice',o:e,lo:null,hi:hi};}else{var idx=this.parseExpr();if(this.is('op',':')){this.nx();var hi2=this.is('op',']')?null:this.parseExpr();this.eat('op',']');e={k:'slice',o:e,lo:idx,hi:hi2};}else{this.eat('op',']');e={k:'index',o:e,i:idx};}}}
+    else if(this.is('op','{')&&!this.noBlock&&(e.k==='id'||e.k==='sel'||(e.k==='composite'))){ // composite literal T{...}
+      e=this.parseComposite(e);
+    }
+    else break;
+  }
+  return e;
+};
+P.prototype.parseComposite=function(typeNode){
+  this.eat('op','{');var elems=[];this.skipNl();
+  while(!this.is('op','}')&&!this.is('eof')){
+    var key=null,val;
+    var e1=this.parseExpr();
+    if(this.is('op',':')){this.nx();key=e1;val=this.parseExpr();}
+    else val=e1;
+    elems.push({key:key,val:val});
+    if(this.is('op',','))this.nx();this.skipNl();
+  }
+  this.eat('op','}');return {k:'composite',typ:typeNode,elems:elems};
+};
+P.prototype.parsePrimary=function(){
+  var k=this.pk();
+  if(k.t==='num'){this.nx();return {k:'num',v:k.v};}
+  if(k.t==='str'){this.nx();return {k:'str',v:k.v};}
+  if(k.t==='op'&&k.v==='('){this.nx();var e=this.parseExpr();this.eat('op',')');return e;}
+  if(k.t==='op'&&k.v==='['){ // slice literal []T{...}
+    this.nx();this.eat('op',']');var et=this.parseTypeName();var node={k:'slicetype',elem:et};if(this.is('op','{'))return this.parseComposite(node);return node;}
+  if(k.t==='id'&&k.v==='map'){this.nx();this.eat('op','[');this.parseTypeName();this.eat('op',']');this.parseTypeName();var mnode={k:'maptype'};if(this.is('op','{'))return this.parseComposite(mnode);return mnode;}
+  if(k.t==='id'&&k.v==='func'){ // function literal
+    this.nx();var params=this.parseParams();this.parseReturns();var body=this.parseBlock();return {k:'funclit',params:params,body:body};}
+  if(k.t==='id'){this.nx();
+    if(k.v==='true')return {k:'bool',v:true};if(k.v==='false')return {k:'bool',v:false};if(k.v==='nil')return {k:'nil'};
+    return {k:'id',v:k.v};}
+  this.nx();return {k:'nil'};
+};
+
+/* ---------- evaluator ---------- */
+function Go(){this.structs={};this.funcs={};this.methods={};}
+var BREAK={__brk:1},CONT={__cont:1};
+Go.prototype.run=function(src){
+  this.out=[];this.structs={};this.funcs={};this.methods={};
+  try{
+    var file=new P(tokenize(src)).parse();
+    var topStmts=[];
+    for(var i=0;i<file.decls.length;i++){var d=file.decls[i];
+      if(d.k==='func'){if(d.recv){(this.methods[d.recv.type]=this.methods[d.recv.type]||{})[d.name]=d;}else this.funcs[d.name]=d;}
+      else if(d.k==='struct')this.structs[d.name]=d;
+      else if(d.k==='alias'||d.k==='iface'){}
+      else topStmts.push(d);
+    }
+    var genv={__g:true};
+    // run top-level var decls / stray stmts
+    for(var s=0;s<topStmts.length;s++)this.exec(topStmts[s],genv);
+    if(this.funcs['main'])this.callFunc(this.funcs['main'],[],genv);
+    return {out:this.out.join(''),code:0};
+  }catch(e){return {out:this.out.join(''),code:1,error:e.message};}
+};
+Go.prototype.callFunc=function(fn,args,genv,recvVal){
+  var env=Object.create(genv);
+  if(fn.recv&&recvVal!==undefined)env[fn.recv.name]=recvVal;
+  (fn.params||[]).forEach(function(pn,ix){env[pn]=args[ix];});
+  var r=this.execBlock(fn.body,env);
+  if(r&&r.__ret)return r.vals.length===1?r.vals[0]:r.vals;
+  return undefined;
+};
+Go.prototype.execBlock=function(b,env){for(var i=0;i<b.body.length;i++){var r=this.exec(b.body[i],env);if(r&&(r.__ret||r.__brk||r.__cont))return r;}return null;};
+Go.prototype.exec=function(s,env){
+  switch(s.k){
+    case 'block':return this.execBlock(s,Object.create(env));
+    case 'exprstmt':this.eval(s.e,env);return null;
+    case 'var':{var vals=s.vals?s.vals.map(v=>this.eval(v,env)):null;s.names.forEach((nm,ix)=>{env[nm]=vals?vals[ix]:this.zero(s.typ);});return null;}
+    case 'varblock':s.decls.forEach(d=>this.exec(d,env));return null;
+    case 'short':case 'assign':{
+      var rvals;
+      if(s.rhs.length===1&&s.lhs.length>1){var rv=this.eval(s.rhs[0],env);rvals=Array.isArray(rv)?rv:[rv];}
+      else rvals=s.rhs.map(r=>this.eval(r,env));
+      s.lhs.forEach((lh,ix)=>{this.assignTo(lh,rvals[ix],env,s.k==='short');});return null;}
+    case 'opassign':{var cur=this.eval(s.target,env);var rv2=this.eval(s.val,env);var nv=this.binop(s.op.slice(0,-1),cur,rv2);this.assignTo(s.target,nv,env,false);return null;}
+    case 'incdec':{var cur2=this.eval(s.target,env);this.assignTo(s.target,cur2+(s.op==='++'?1:-1),env,false);return null;}
+    case 'return':return {__ret:1,vals:s.vals.map(v=>this.eval(v,env))};
+    case 'break':return BREAK;case 'continue':return CONT;
+    case 'go':this.eval(s.e,env);return null;
+    case 'defer':this.eval(s.e,env);return null;
+    case 'if':{var e2=Object.create(env);if(s.init)this.exec(s.init,e2);if(this.truthy(this.eval(s.cond,e2)))return this.execBlock(s.then,Object.create(e2));if(s.els)return s.els.k==='block'?this.execBlock(s.els,Object.create(e2)):this.exec(s.els,e2);return null;}
+    case 'for':{var fe=Object.create(env);if(s.init)this.exec(s.init,fe);var guard=0;
+      while(s.cond===null||s.cond===undefined?true:this.truthy(this.eval(s.cond,fe))){
+        var r=this.execBlock(s.body,Object.create(fe));
+        if(r&&r.__ret)return r;if(r&&r.__brk)break;
+        if(s.post)this.exec(s.post,fe);
+        if(++guard>1000000)break;
+      }return null;}
+    case 'forrange':{var coll=this.eval(s.coll,env);var fe2=Object.create(env);
+      var kv=s.vars.map(v=>v.k==='id'?v.v:'_');
+      if(Array.isArray(coll)){for(var i2=0;i2<coll.length;i2++){if(kv[0]&&kv[0]!=='_')fe2[kv[0]]=i2;if(kv[1]&&kv[1]!=='_')fe2[kv[1]]=coll[i2];var r2=this.execBlock(s.body,Object.create(fe2));if(r2&&r2.__ret)return r2;if(r2&&r2.__brk)break;}}
+      else if(typeof coll==='string'){for(var i3=0;i3<coll.length;i3++){if(kv[0]&&kv[0]!=='_')fe2[kv[0]]=i3;if(kv[1]&&kv[1]!=='_')fe2[kv[1]]=coll.charCodeAt(i3);var r3=this.execBlock(s.body,Object.create(fe2));if(r3&&r3.__ret)return r3;if(r3&&r3.__brk)break;}}
+      else if(coll&&coll.__map){var keys=Object.keys(coll.m);for(var i4=0;i4<keys.length;i4++){if(kv[0]&&kv[0]!=='_')fe2[kv[0]]=this.mapKeyBack(keys[i4]);if(kv[1]&&kv[1]!=='_')fe2[kv[1]]=coll.m[keys[i4]];var r4=this.execBlock(s.body,Object.create(fe2));if(r4&&r4.__ret)return r4;if(r4&&r4.__brk)break;}}
+      return null;}
+    case 'switch':{var dv=s.disc?this.eval(s.disc,env):true;var matched=false;
+      for(var ci=0;ci<s.cases.length;ci++){var cs=s.cases[ci];for(var vi=0;vi<cs.vals.length;vi++){if(this.eq(this.eval(cs.vals[vi],env),dv)){matched=true;break;}}
+        if(matched){for(var bi=0;bi<cs.body.length;bi++){var rr=this.exec(cs.body[bi],env);if(rr&&rr.__ret)return rr;if(rr&&rr.__brk)return null;}return null;}}
+      if(s.def){for(var di=0;di<s.def.body.length;di++){var rd=this.exec(s.def.body[di],env);if(rd&&rd.__ret)return rd;if(rd&&rd.__brk)return null;}}return null;}
+    default:return null;
+  }
+};
+Go.prototype.setVar=function(env,name,val){var e=env;while(e){if(Object.prototype.hasOwnProperty.call(e,name)){e[name]=val;return;}e=Object.getPrototypeOf(e);}env[name]=val;};
+Go.prototype.assignTo=function(lh,val,env,isShort){
+  if(lh.k==='id'){ if(lh.v==='_')return; if(isShort)env[lh.v]=val; else this.setVar(env,lh.v,val); return; }
+  if(lh.k==='index'){var o=this.eval(lh.o,env);var i=this.eval(lh.i,env);if(o&&o.__map){o.m[this.mapKey(i)]=val;}else if(Array.isArray(o)){o[i]=val;}return;}
+  if(lh.k==='sel'){var ob=this.eval(lh.o,env);if(ob&&typeof ob==='object')ob[lh.p]=val;return;}
+};
+Go.prototype.eval=function(n,env){
+  switch(n.k){
+    case 'num':return n.v;case 'str':return n.v;case 'bool':return n.v;case 'nil':return null;
+    case 'id':{if(n.v in env)return env[n.v];var e=env;while(e){if(Object.prototype.hasOwnProperty.call(e,n.v))return e[n.v];e=Object.getPrototypeOf(e);}return undefined;}
+    case 'un':{if(n.op==='&')return this.eval(n.e,env);if(n.op==='*')return this.eval(n.e,env);var v=this.eval(n.e,env);if(n.op==='-')return -this.num(v);if(n.op==='!')return !this.truthy(v);if(n.op==='^')return ~this.num(v);return v;}
+    case 'bin':return this.binop(n.op,this.eval(n.l,env),this.eval(n.r,env));
+    case 'index':{var o=this.eval(n.o,env);var i=this.eval(n.i,env);if(o&&o.__map)return (this.mapKey(i) in o.m)?o.m[this.mapKey(i)]:this.zero('int');if(typeof o==='string')return o.charCodeAt(i);return o?o[i]:undefined;}
+    case 'slice':{var o2=this.eval(n.o,env);var lo=n.lo?this.num(this.eval(n.lo,env)):0;var hi=n.hi?this.num(this.eval(n.hi,env)):(o2?o2.length:0);return (typeof o2==='string')?o2.slice(lo,hi):o2.slice(lo,hi);}
+    case 'sel':{return this.selectVal(n,env);}
+    case 'call':return this.evalCall(n,env);
+    case 'composite':return this.evalComposite(n,env);
+    case 'slicetype':return [];case 'maptype':return {__map:1,m:{}};
+    case 'funclit':return {__fn:n};
+    case 'range':return {__range:1,e:this.eval(n.e,env)};
+    default:return undefined;
+  }
+};
+Go.prototype.selectVal=function(n,env){
+  // package function like fmt.Println handled in call; here for value.field
+  if(n.o.k==='id'&&(n.o.v==='fmt'||n.o.v==='strings'||n.o.v==='strconv'||n.o.v==='math'||n.o.v==='os'||n.o.v==='sort'||n.o.v==='errors')){return {__pkg:n.o.v,fn:n.p};}
+  var o=this.eval(n.o,env);
+  if(o&&typeof o==='object'){ if(n.p in o)return o[n.p]; // method?
+    var tn=o.__type;if(tn&&this.methods[tn]&&this.methods[tn][n.p])return {__bound:this.methods[tn][n.p],recv:o};
+  }
+  if(typeof o==='string'){/* string has no exported fields */}
+  return undefined;
+};
+Go.prototype.evalComposite=function(n,env){
+  var t=n.typ;
+  // slice literal
+  if(t&&(t.k==='slicetype'))return n.elems.map(e=>this.eval(e.val,env));
+  if(t&&(t.k==='maptype')){var m={__map:1,m:{}};n.elems.forEach(e=>{m.m[this.mapKey(this.eval(e.key,env))]=this.eval(e.val,env);});return m;}
+  // struct literal: T{...} where t is id
+  var tname=t&&t.k==='id'?t.v:(t&&t.k==='sel'?t.p:null);
+  if(tname&&this.structs[tname]){
+    var st=this.structs[tname];var obj={__type:tname};st.fields.forEach(f=>{obj[f.name]=this.zero(f.type);});
+    n.elems.forEach((e,ix)=>{if(e.key){var kn=e.key.k==='id'?e.key.v:e.key.v;obj[kn]=this.eval(e.val,env);}else{obj[st.fields[ix].name]=this.eval(e.val,env);}});
+    return obj;
+  }
+  // bare {} with keys -> map-ish
+  if(t&&t.k==='id')return {__type:tname};
+  return n.elems.map(e=>this.eval(e.val,env));
+};
+Go.prototype.evalCall=function(n,env){
+  var self=this;
+  function A(){return n.args.map(a=>self.eval(a,env));}
+  // builtins
+  if(n.fn.k==='id'){
+    var fname=n.fn.v;
+    if(fname==='len'){var v=A()[0];return (v&&v.__map)?Object.keys(v.m).length:(v?v.length:0);}
+    if(fname==='cap'){var v2=A()[0];return v2?v2.length:0;}
+    if(fname==='append'){var args=A();var arr=(args[0]||[]).slice();for(var i=1;i<args.length;i++)arr.push(args[i]);return arr;}
+    if(fname==='make'){ if(n.args[0]&&n.args[0].k==='maptype')return {__map:1,m:{}}; var sz=n.args[1]?this.num(this.eval(n.args[1],env)):0;var a=[];for(var k=0;k<sz;k++)a.push(0);return a;}
+    if(fname==='print'||fname==='println'){this.out.push(A().map(x=>this.fmt(x)).join(' ')+(fname==='println'?'\n':''));return null;}
+    if(fname==='panic'){throw new Error('panic: '+this.fmt(A()[0]));}
+    if(fname==='new'){return {__type:(n.args[0]&&n.args[0].v)};}
+    if(fname==='string'){return this.fmt(A()[0]);}
+    if(fname==='int'||fname==='int64'||fname==='float64'||fname==='byte'||fname==='rune'){var vv=A()[0];return fname==='float64'?this.num(vv):Math.trunc(this.num(vv));}
+    if(this.funcs[fname])return this.callFunc(this.funcs[fname],A(),this.globalEnv(env));
+    if(fname in env){var fv=env[fname];if(fv&&fv.__fn)return this.callFuncLit(fv.__fn,A(),env);}
+  }
+  // package calls fmt.Println etc.
+  if(n.fn.k==='sel'){
+    var recv=n.fn.o;
+    if(recv.k==='id'&&['fmt','strings','strconv','math','os','sort','errors','time'].indexOf(recv.v)>=0){
+      return this.pkgCall(recv.v,n.fn.p,A(),n.args,env);
+    }
+    // method call
+    var ov=this.eval(recv,env);
+    if(ov&&ov.__type&&this.methods[ov.__type]&&this.methods[ov.__type][n.fn.p]){return this.callFunc(this.methods[ov.__type][n.fn.p],A(),this.globalEnv(env),ov);}
+    // bound method value
+    var bound=this.selectVal(n.fn,env);
+    if(bound&&bound.__bound)return this.callFunc(bound.__bound,A(),this.globalEnv(env),bound.recv);
+  }
+  // funclit stored
+  var fnv=this.eval(n.fn,env);
+  if(fnv&&fnv.__fn)return this.callFuncLit(fnv.__fn,A(),env);
+  return undefined;
+};
+Go.prototype.callFuncLit=function(fn,args,env){var e=Object.create(env);(fn.params||[]).forEach((p,i)=>{e[p]=args[i];});var r=this.execBlock(fn.body,e);if(r&&r.__ret)return r.vals.length===1?r.vals[0]:r.vals;return undefined;};
+Go.prototype.globalEnv=function(env){var e=env;while(e&&!e.__g)e=Object.getPrototypeOf(e);return e||env;};
+Go.prototype.pkgCall=function(pkg,fn,args,argNodes,env){
+  if(pkg==='fmt'){
+    if(fn==='Println'){this.out.push(args.map(a=>this.fmt(a)).join(' ')+'\n');return null;}
+    if(fn==='Print'){this.out.push(args.map(a=>this.fmt(a)).join(''));return null;}
+    if(fn==='Printf'){this.out.push(this.sprintf(args[0],args.slice(1)));return null;}
+    if(fn==='Sprintf'){return this.sprintf(args[0],args.slice(1));}
+    if(fn==='Sprint'){return args.map(a=>this.fmt(a)).join('');}
+    if(fn==='Errorf'){return {__err:this.sprintf(args[0],args.slice(1))};}
+  }
+  if(pkg==='strings'){
+    var s=args[0];
+    if(fn==='ToUpper')return (''+s).toUpperCase();if(fn==='ToLower')return (''+s).toLowerCase();
+    if(fn==='Contains')return (''+s).indexOf(args[1])>=0;if(fn==='HasPrefix')return (''+s).indexOf(args[1])===0;
+    if(fn==='HasSuffix')return (''+s).endsWith(args[1]);if(fn==='Split')return (''+s).split(args[1]);
+    if(fn==='Join')return (args[0]||[]).join(args[1]);if(fn==='Replace'||fn==='ReplaceAll')return (''+s).split(args[1]).join(args[2]);
+    if(fn==='TrimSpace')return (''+s).trim();if(fn==='Repeat')return (''+s).repeat(this.num(args[1]));
+    if(fn==='Index')return (''+s).indexOf(args[1]);if(fn==='Count'){return (''+s).split(args[1]).length-1;}
+    if(fn==='Fields')return (''+s).trim().split(/\s+/);
+  }
+  if(pkg==='strconv'){
+    if(fn==='Itoa')return ''+this.num(args[0]);if(fn==='Atoi')return [parseInt(args[0],10)||0,null];
+    if(fn==='FormatInt')return this.num(args[0]).toString(this.num(args[1]));
+  }
+  if(pkg==='math'){
+    if(fn==='Sqrt')return Math.sqrt(this.num(args[0]));if(fn==='Abs')return Math.abs(this.num(args[0]));
+    if(fn==='Pow')return Math.pow(this.num(args[0]),this.num(args[1]));if(fn==='Max')return Math.max(this.num(args[0]),this.num(args[1]));
+    if(fn==='Min')return Math.min(this.num(args[0]),this.num(args[1]));if(fn==='Floor')return Math.floor(this.num(args[0]));
+    if(fn==='MaxInt32')return 2147483647;
+  }
+  if(pkg==='sort'){
+    if(fn==='Ints'){args[0].sort((a,b)=>a-b);return null;}if(fn==='Strings'){args[0].sort();return null;}
+  }
+  if(pkg==='errors'){if(fn==='New')return {__err:args[0]};}
+  return null;
+};
+Go.prototype.binop=function(op,a,b){
+  switch(op){
+    case '+':if(typeof a==='string'||typeof b==='string')return this.fmt(a)+this.fmt(b);return this.num(a)+this.num(b);
+    case '-':return this.num(a)-this.num(b);case '*':return this.num(a)*this.num(b);
+    case '/':{var x=this.num(a),y=this.num(b);return (Number.isInteger(x)&&Number.isInteger(y))?Math.trunc(x/y):x/y;}
+    case '%':return this.num(a)%this.num(b);
+    case '==':return this.eq(a,b);case '!=':return !this.eq(a,b);
+    case '<':return this.num(a)<this.num(b);case '>':return this.num(a)>this.num(b);
+    case '<=':return this.num(a)<=this.num(b);case '>=':return this.num(a)>=this.num(b);
+    case '&&':return this.truthy(a)&&this.truthy(b);case '||':return this.truthy(a)||this.truthy(b);
+    case '&':return this.num(a)&this.num(b);case '|':return this.num(a)|this.num(b);case '^':return this.num(a)^this.num(b);
+    case '<<':return this.num(a)<<this.num(b);case '>>':return this.num(a)>>this.num(b);
+  }
+  return null;
+};
+Go.prototype.eq=function(a,b){if(typeof a==='number'||typeof b==='number')return this.num(a)===this.num(b);return a===b||this.fmt(a)===this.fmt(b);};
+Go.prototype.num=function(v){if(typeof v==='number')return v;if(typeof v==='boolean')return v?1:0;var f=parseFloat(v);return isNaN(f)?0:f;};
+Go.prototype.truthy=function(v){if(typeof v==='boolean')return v;if(typeof v==='number')return v!==0;if(v===null||v===undefined)return false;if(Array.isArray(v))return v.length>0;if(typeof v==='string')return v.length>0;return true;};
+Go.prototype.zero=function(t){if(!t)return 0;if(t[0]==='[')return [];if(t==='string')return '';if(t==='bool')return false;if(t==='map')return {__map:1,m:{}};if(t==='float64'||t==='float32')return 0;if(this.structs[t]){var o={__type:t};this.structs[t].fields.forEach(f=>o[f.name]=this.zero(f.type));return o;}if(t[0]==='*')return null;return 0;};
+Go.prototype.mapKey=function(k){return (typeof k==='number')?('n:'+k):('s:'+k);};
+Go.prototype.mapKeyBack=function(k){return k[0]==='n'?parseFloat(k.slice(2)):k.slice(2);};
+Go.prototype.fmt=function(v){
+  if(v===null||v===undefined)return '<nil>'===''?'':(v===null?'<nil>':'');
+  if(v===null)return '<nil>';
+  if(typeof v==='boolean')return v?'true':'false';
+  if(typeof v==='number')return (Number.isInteger(v)?String(v):String(v));
+  if(Array.isArray(v))return '['+v.map(x=>this.fmt(x)).join(' ')+']';
+  if(v&&v.__map){var ks=Object.keys(v.m).sort();return 'map['+ks.map(k=>this.mapKeyBack(k)+':'+this.fmt(v.m[k])).join(' ')+']';}
+  if(v&&v.__err)return v.__err;
+  if(v&&v.__type){var st=this.structs[v.__type];if(st)return '{'+st.fields.map(f=>this.fmt(v[f.name])).join(' ')+'}';}
+  if(typeof v==='object')return JSON.stringify(v);
+  return String(v);
+};
+Go.prototype.sprintf=function(f,args){
+  f=''+f;var i=0,self=this;
+  return f.replace(/%[-+ 0-9.#]*[vdsftxqcbeg%]/g,function(sp){
+    if(sp==='%%')return '%';var a=args[i++];var c=sp[sp.length-1];
+    if(c==='d')return String(Math.trunc(self.num(a)));
+    if(c==='s')return self.fmt(a);if(c==='v')return self.fmt(a);
+    if(c==='f'){var m=sp.match(/\.(\d+)/);return self.num(a).toFixed(m?parseInt(m[1]):6);}
+    if(c==='t')return a?'true':'false';if(c==='x')return Math.trunc(self.num(a)).toString(16);
+    if(c==='q')return '"'+self.fmt(a)+'"';if(c==='c')return String.fromCharCode(self.num(a));if(c==='b')return Math.trunc(self.num(a)).toString(2);
+    return self.fmt(a);
+  });
+};
+if(typeof module!=='undefined')module.exports={Go:Go,tokenize:tokenize};
+global.Go=Go;
+})(typeof window!=='undefined'?window:globalThis);
+
+var CInterp=(typeof window!=='undefined'&&window.Go)?window.Go:Go;
+
+/* ============ UI layer ============ */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escA(s){return esc(s).replace(/"/g,'&quot;');}
+var KW=/\b(int|char|float|double|long|short|unsigned|signed|void|const|static|struct|union|enum|typedef|if|else|for|while|do|return|break|continue|switch|case|default|sizeof|goto|NULL)\b/g;
+function hlWords(s){return esc(s).replace(KW,'<span class="tok-key">$1</span>');}
+function hl(code){
+  var re=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d+\.?\d*\b)/g;
+  var out='',last=0,m;
+  while((m=re.exec(code))){
+    out+=hlWords(code.slice(last,m.index));
+    if(m[1])out+='<span class="tok-com">'+esc(m[1])+'</span>';
+    else if(m[2])out+='<span class="tok-pre">'+esc(m[2])+'</span>';
+    else if(m[3])out+='<span class="tok-str">'+esc(m[3])+'</span>';
+    else if(m[4])out+='<span class="tok-num">'+esc(m[4])+'</span>';
+    last=re.lastIndex;
+  }
+  out+=hlWords(code.slice(last));
+  return out;
+}
+function codeblock(code,title){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'c')+'</span><div class="spacer" style="flex:1"></div>'
+    +'<button class="btn sm" onclick="sendToRunner(this)" data-code="'+escA(code)+'">► Run</button></div>'
+    +'<pre>'+hl(code)+'</pre></div>';
+}
+function staticblock(code,title,label){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'c')+'</span><div class="spacer" style="flex:1"></div><span style="color:#94a3b8;font-size:11px">'+(label||'illustrative')+'</span></div><pre>'+hl(code)+'</pre></div>';
+}
+function sendToRunner(btn){ document.getElementById('cinput').value=btn.getAttribute('data-code'); openTerm(); runConsole(); }
+
+function renderResult(r){
+  var h='';
+  if(r.out&&r.out.length)h+='<pre class="cout">'+esc(r.out)+'</pre>';
+  if(r.error)h+='<div class="err">error: '+esc(r.error)+'</div>';
+  if(!h)h='<div class="ok">(ran — no output. Use <code>printf</code> to print something.)</div>';
+  return h;
+}
+function runConsole(){ document.getElementById('result').innerHTML=renderResult(new CInterp().run(document.getElementById('cinput').value)); }
+function openTerm(){document.getElementById('termpanel').classList.add('open');document.body.classList.add('term-open');if(window.innerWidth<=1100)document.getElementById('termbackdrop').classList.add('show');var i=document.getElementById('cinput');if(i)i.focus();}
+function closeTerm(){document.getElementById('termpanel').classList.remove('open');document.body.classList.remove('term-open');document.getElementById('termbackdrop').classList.remove('show');}
+var QUICK=[['printf','printf("%d\\n", 42);'],['loop','int i; for(i=0;i<5;i++) printf("%d ", i);'],['array','int a[3]={1,2,3}; printf("%d", a[0]+a[2]);'],['pointer','int x=5; int *p=&x; *p=99; printf("%d", x);'],['func','int sq(int n){return n*n;} printf("%d", sq(7));']];
+function renderQuick(){document.getElementById('quickref').innerHTML=QUICK.map(function(q){return '<span class="chip" onclick="document.getElementById(\'cinput\').value=this.getAttribute(\'data-c\');runConsole();" data-c="'+escA(q[1])+'"><b>'+esc(q[0])+'</b></span>';}).join('');}
+
+/* ---------- render ---------- */
+var CUR=0;
+function renderSide(){
+  var el=document.getElementById('side');var h='';var part=null,mod=null;
+  LESSONS.forEach(function(L,i){
+    if(L.part!==part){part=L.part;h+='<div class="part">'+esc(part)+'</div>';mod=null;}
+    if(L.module!==mod){mod=L.module;h+='<div class="mod">'+esc(mod)+'</div>';}
+    var done=isDone(i)?' done':'';var active=i===CUR?' active':'';
+    h+='<a class="lesson'+done+active+'" onclick="go('+i+')"><span class="tick"'+(L.ref?' style="border:0;font-size:12px"':'')+'>'+(L.ref?'📘':(isDone(i)?'✓':''))+'</span>'+esc(L.title)+'</a>';
+  });
+  el.innerHTML=h;
+}
+function renderLesson(){
+  var L=LESSONS[CUR];
+  var h='<div class="lesson-head"><div class="crumb">'+esc(L.part)+' · '+esc(L.module)+'</div><h1>'+esc(L.title)+'</h1></div>';
+  h+='<div class="lesson-body">'+L.body+'</div>';
+  if(L.exercise){
+    var ex=L.exercise;
+    h+='<div class="exercise"><h3>✎ Your turn</h3><p>'+ex.prompt+'</p>'
+      +'<textarea id="exin" spellcheck="false">'+esc(ex.starter||'')+'</textarea>'
+      +'<div class="row"><button class="btn primary sm" onclick="checkExercise()">Check answer</button>'
+      +'<button class="btn sm" onclick="runExercise()">Just run it</button>'
+      +(ex.hint?'<button class="btn sm" onclick="document.getElementById(\'hint\').classList.toggle(\'hidden\')">Hint</button>':'')
+      +'<button class="btn sm" onclick="document.getElementById(\'exin\').value=this.getAttribute(\'data-s\');" data-s="'+escA(ex.solution)+'">Reveal solution</button>'
+      +'<span class="verdict" id="exverdict"></span></div>'
+      +(ex.hint?'<div id="hint" class="note hidden" style="margin-top:10px">'+ex.hint+'</div>':'')
+      +'<div class="exout" id="exout"></div></div>';
+  }
+  var isLast=CUR===LESSONS.length-1;
+  var nextBtn=isLast?'':'<button class="btn" onclick="go('+(CUR+1)+')">Next →</button>';
+  var navRight='';
+  if(L.ref||L.exercise||L.id==='quiz'){navRight=nextBtn;}
+  else{navRight=(isDone(CUR)?'<button class="btn" disabled>✓ Completed</button>':'<button class="btn primary" onclick="markRead()">Mark as done ✓</button>')+(nextBtn?' '+nextBtn:'');}
+  h+='<div class="lesson-nav"><button class="btn" onclick="go('+(CUR-1)+')" '+(CUR===0?'disabled':'')+'>← Previous</button><div style="display:flex;gap:8px;align-items:center">'+navRight+'</div></div>';
+  document.getElementById('content').innerHTML=h;
+  document.getElementById('content').scrollTop=0;
+  if(L.onRender)L.onRender();
+}
+function go(i){if(i<0||i>=LESSONS.length)return;CUR=i;renderSide();renderLesson();if(window.innerWidth<=900)document.querySelector('nav.side').classList.remove('open');}
+function markRead(){setDone(CUR);renderLesson();}
+
+function norm(s){return (s||'').replace(/\s+$/,'');}
+function runExercise(){ var r=new CInterp().run(document.getElementById('exin').value); document.getElementById('exout').textContent=(r.out||'')+(r.error?'\n[error] '+r.error:'')||'(no output)'; }
+function checkExercise(){
+  var ex=LESSONS[CUR].exercise,code=document.getElementById('exin').value;
+  if(!code.trim())return;
+  var got=new CInterp().run(code), want=new CInterp().run(ex.solution);
+  document.getElementById('exout').textContent=(got.out||'')+(got.error?'\n[error] '+got.error:'')||'(no output)';
+  var v=document.getElementById('exverdict');
+  if(got.error){v.className='verdict no';v.textContent='✗ error — '+got.error;return;}
+  if(norm(got.out)===norm(want.out)){v.className='verdict ok';v.textContent='✓ correct!';setDone(CUR);renderSide();updateProgress();}
+  else{v.className='verdict no';v.textContent='✗ not quite — output doesn\'t match yet.';}
+}
+
+var doneSet=new Set();
+function loadDone(){try{doneSet=new Set(JSON.parse(localStorage.getItem('golab_done')||'[]'));}catch(e){doneSet=new Set();}}
+function saveDone(){try{localStorage.setItem('golab_done',JSON.stringify(Array.from(doneSet)));}catch(e){}}
+function isDone(i){return doneSet.has(LESSONS[i].id);}
+function setDone(i){doneSet.add(LESSONS[i].id);saveDone();updateProgress();renderSide();}
+function updateProgress(){var total=LESSONS.filter(function(l){return !l.ref;}).length;var p=Math.round(100*doneSet.size/Math.max(1,total));document.getElementById('progfill').style.width=p+'%';document.getElementById('progtxt').textContent=p+'%';}
+document.getElementById('themebtn').onclick=function(){var r=document.documentElement;var cur=r.getAttribute('data-theme');var next=cur==='dark'?'light':(cur==='light'?'dark':'dark');r.setAttribute('data-theme',next);try{localStorage.setItem('golab_theme',next);}catch(e){}};
+try{var _t=localStorage.getItem('golab_theme');if(_t)document.documentElement.setAttribute('data-theme',_t);}catch(e){}
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){if(document.activeElement&&document.activeElement.id==='exin')checkExercise();else runConsole();}});
+
+/* ===================== QUIZ ===================== */
+var QUIZ=[
+ {s:"F",d:"Easy",q:"Which declares and infers a variable inside a function?",o:["let x = 5","x := 5","var x","int x = 5"],c:"x := 5",e:":= declares and infers the type in one step."},
+ {s:"F",d:"Easy",q:"Every Go program starts executing at...",o:["start()","func init()","func main()","run()"],c:"func main()",e:"main() in package main is the entry point."},
+ {s:"F",d:"Easy",q:"How many loop keywords does Go have?",o:["three (for/while/do)","one (for)","two","none"],c:"one (for)",e:"for covers classic, while-style, infinite, and range loops."},
+ {s:"F",d:"Easy",q:"fmt.Println does what?",o:["reads input","prints a line","declares a variable","imports a package"],c:"prints a line","e":"It writes its arguments followed by a newline."},
+ {s:"F",d:"Medium",q:"A []int in Go is a...",o:["fixed array","slice (dynamic array)","map","pointer"],c:"slice (dynamic array)",e:"Grow it with append; it's bounds-checked."},
+ {s:"F",d:"Medium",q:"Go's switch, by default...",o:["falls through each case","does NOT fall through — no break needed","requires break","loops"],c:"does NOT fall through — no break needed",e:"Each case stops automatically; use 'fallthrough' to continue."},
+ {s:"F",d:"Medium",q:"Functions attach behavior to a type via a...",o:["class","receiver","constructor","prototype"],c:"receiver",e:"func (r Rect) Area() — r is the receiver; Go has no classes."},
+ {s:"F",d:"Medium",q:"Accessing slice index out of range causes...",o:["silent corruption","a panic (safe crash)","returns nil","wraps around"],c:"a panic (safe crash)",e:"Go is memory-safe — bounds are checked, no buffer overflow."},
+ {s:"F",d:"Hard",q:"Go handles ordinary failures with...",o:["exceptions","try/catch","returning an error value checked with if err != nil","panics only"],c:"returning an error value checked with if err != nil",e:"Multiple return values make (result, error) the idiom."},
+ {s:"F",d:"Hard",q:"A type satisfies an interface in Go by...",o:["an 'implements' keyword","having the required methods (implicitly)","inheritance","registration"],c:"having the required methods (implicitly)",e:"Implicit satisfaction — structural, duck-typed polymorphism."},
+ {s:"F",d:"Hard",q:"The comma-ok idiom 'v, ok := m[key]' tells you...",o:["the map size","whether the key existed","the value type","an error message"],c:"whether the key existed",e:"A missing key returns the zero value, so ok distinguishes present from zero."},
+ {s:"F",d:"Impossible",q:"Why won't Go add an int and a float64 directly?",o:["a bug","no implicit conversions — you must convert explicitly","floats aren't supported","it does"],c:"no implicit conversions — you must convert explicitly",e:"Strict typing: use float64(x). Prevents subtle conversion bugs."},
+ {s:"F",d:"Impossible",q:"A goroutine is...",o:["a package","a lightweight concurrent thread started with 'go'","a struct","an error type"],c:"a lightweight concurrent thread started with 'go'",e:"Thousands can run cheaply; channels pass data between them."},
+ {s:"S",d:"Easy",q:"Why do attackers favour Go for tooling?",o:["it's interpreted","cross-compiles to a single static binary for any OS","it needs a VM","it's memory-unsafe"],c:"cross-compiles to a single static binary for any OS",e:"Drop-and-run binaries, no dependencies — e.g. the Sliver C2."},
+ {s:"S",d:"Easy",q:"Buffer overflows in pure Go are...",o:["common","essentially impossible (memory-safe, bounds-checked)","undetectable","the main risk"],c:"essentially impossible (memory-safe, bounds-checked)",e:"Go's safety removes that class; bugs move to injection/logic/concurrency."},
+ {s:"S",d:"Medium",q:"The safe way to run an external command with user input is...",o:["sh -c with the input","exec.Command(prog, args...) with separate args","os.System","a string template"],c:"exec.Command(prog, args...) with separate args",e:"Separate args aren't re-parsed by a shell — no command injection."},
+ {s:"S",d:"Medium",q:"For a web app, which template package auto-escapes to prevent XSS?",o:["text/template","html/template","fmt","strings"],c:"html/template",e:"html/template is context-aware escaping; text/template does NOT escape."},
+ {s:"S",d:"Medium",q:"Two goroutines writing shared state without synchronization is a...",o:["deadlock","data race","memory leak","panic"],c:"data race",e:"Nondeterministic corruption; detect with 'go test -race', fix with channels/Mutex."},
+ {s:"S",d:"Hard",q:"Using math/rand for a security token is wrong because...",o:["it's slow","it's predictable — use crypto/rand","it returns strings","it needs a seed file"],c:"it's predictable — use crypto/rand",e:"crypto/rand is cryptographically secure; math/rand is not."},
+ {s:"S",d:"Hard",q:"Go's go.sum file provides...",o:["build speed","cryptographic hashes pinning every dependency","code formatting","test coverage"],c:"cryptographic hashes pinning every dependency",e:"Tampering with a dependency is detected; backed by the checksum DB."},
+ {s:"S",d:"Impossible",q:"Which tool flags known vulnerabilities actually reachable in your Go code?",o:["gofmt","govulncheck","go vet only","go build"],c:"govulncheck",e:"It checks your call graph against the vuln database — reachability-aware."},
+ {s:"S",d:"Impossible",q:"Ignoring the error from a signature-verification call in Go is...",o:["fine, Go is safe","a security hole (the check is silently skipped)","a compile error","impossible"],c:"a security hole (the check is silently skipped)",e:"Explicit errors must be checked; a swallowed auth/crypto error defeats the control."},
+ {s:"F",d:"Easy",q:"append(s, x) does what?",o:["removes x","returns a slice with x added","sorts s","counts x"],c:"returns a slice with x added",e:"Reassign: s = append(s, x) — append may return a new backing array."},
+ {s:"S",d:"Easy",q:"A server fetching r.URL.Query().Get(\"url\") with http.Get risks...",o:["XSS","SSRF","a race","nothing"],c:"SSRF",e:"Allow-list hosts and block private/link-local ranges (169.254.169.254)."},
+ {s:"F",d:"Medium",q:"for i, v := range slice — what is i?",o:["the value","the index","the length","a pointer"],c:"the index",e:"range yields index, value; use _ to ignore the index."},
+ {s:"S",d:"Medium",q:"'share memory by communicating' means prefer...",o:["global variables","channels over shared mutable state","more mutexes","unsafe pointers"],c:"channels over shared mutable state",e:"Go's concurrency philosophy — pass data through channels."}
+];
+var SECNAME={F:"Go Foundations",S:"Go Security"};
+var DCOLOR={Easy:"var(--good)",Medium:"var(--accent2)",Hard:"var(--warn)",Impossible:"var(--bad)"};
+var TIERS=[["F","Easy"],["F","Medium"],["F","Hard"],["F","Impossible"],["S","Easy"],["S","Medium"],["S","Hard"],["S","Impossible"]];
+var QSEQ=[],QI=0,QFIRST=0,QTRIED=false;
+function qshuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function buildQuizSeq(){QSEQ=[];TIERS.forEach(function(t){var g=QUIZ.filter(function(q){return q.s===t[0]&&q.d===t[1];});qshuffle(g);g.forEach(function(q){QSEQ.push(q);});});QI=0;QFIRST=0;}
+function renderQuizStep(){
+  var host=document.getElementById("quizbox");if(!host)return;
+  if(QI>=QSEQ.length){
+    var pct=Math.round(100*QFIRST/QSEQ.length);
+    host.innerHTML='<div class="note" style="text-align:center;font-size:16px"><div style="font-size:40px">\u{1F3C6}</div><b>Complete — all '+QSEQ.length+' questions solved.</b><br>First-try correct: <b>'+QFIRST+' / '+QSEQ.length+' ('+pct+'%)</b><br><small style="color:var(--muted)">'+(pct>=80?"Excellent command of C.":pct>=60?"Strong — review the few that tripped you.":"Good persistence — revisit the lessons and run it again.")+'</small><div style="margin-top:14px"><button class="btn primary" onclick="buildQuizSeq();renderQuizStep();">↺ Restart quiz</button></div></div>';
+    setDone(CUR);renderSide();return;
+  }
+  var q=QSEQ[QI];QTRIED=false;
+  var opts=qshuffle(q.o.slice());
+  var pct=Math.round(100*QI/QSEQ.length);
+  host.innerHTML=
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap"><small style="color:var(--muted);font-weight:700">Question '+(QI+1)+' of '+QSEQ.length+'</small>'
+    +'<span class="chip" style="font-size:11px;border:1px solid '+DCOLOR[q.d]+';border-radius:20px;padding:3px 10px"><b style="color:'+DCOLOR[q.d]+'">'+SECNAME[q.s]+'</b> &middot; <span style="color:'+DCOLOR[q.d]+'">'+q.d+'</span></span></div>'
+    +'<div class="progressbar" style="margin-bottom:18px"><span style="width:'+pct+'%"></span></div>'
+    +'<div class="exercise"><div style="font-size:16px;font-weight:600;margin-bottom:14px">'+esc(q.q)+'</div>'
+    +'<div id="qopts">'+opts.map(function(o){return '<button class="btn qopt" style="display:block;width:100%;text-align:left;margin:7px 0;padding:11px 14px" onclick="answerQuiz(this)" data-v="'+escA(o)+'">'+esc(o)+'</button>';}).join("")
+    +'</div><div id="qfeedback" style="margin-top:12px;min-height:20px"></div><div id="qnext" style="margin-top:12px"></div></div>';
+}
+function answerQuiz(btn){
+  var q=QSEQ[QI],chosen=btn.getAttribute("data-v"),fb=document.getElementById("qfeedback");
+  if(chosen===q.c){
+    btn.style.borderColor="var(--good)";btn.style.background="color-mix(in srgb,var(--good) 15%,transparent)";
+    if(!QTRIED)QFIRST++;
+    var bs=document.querySelectorAll("#qopts button");for(var i=0;i<bs.length;i++)bs[i].disabled=true;
+    fb.innerHTML='<span class="verdict ok">✓ Correct'+(QTRIED?"":" — first try!")+'</span> '+esc(q.e);
+    document.getElementById("qnext").innerHTML='<button class="btn primary" onclick="QI++;renderQuizStep();">'+(QI===QSEQ.length-1?"Finish ✓":"Next question →")+'</button>';
+  }else{
+    QTRIED=true;btn.style.borderColor="var(--bad)";btn.style.background="color-mix(in srgb,var(--bad) 12%,transparent)";btn.disabled=true;
+    fb.innerHTML='<span class="verdict no">✗ Not quite — try another answer.</span>';
+  }
+}
+
+/* ===================== LESSONS ===================== */
+var LESSONS=[
+/* ===== PART 1 — FOUNDATIONS ===== */
+{id:'intro',part:'Part 1 — Foundations',module:'Getting started',title:'func main & fmt',
+ body:`<p><b>Go</b> (Golang) is Google's systems language — compiled, statically typed, garbage-collected, with first-class concurrency. It powers Docker, Kubernetes, Terraform, and a huge share of modern cloud infrastructure. In security it's the language of modern offensive tooling (the <b>Sliver</b> C2, countless implants) because it cross-compiles to a single static binary for any OS. This lab runs a Go interpreter in your browser; the <code>package</code>/<code>import</code> boilerplate is optional.</p>`
+ +codeblock(`package main\nimport "fmt"\n\nfunc main() {\n    x := 5\n    y := 7\n    fmt.Println("sum =", x + y)\n}`)
+ +`<p><code>fmt.Println</code> prints a line; <code>:=</code> declares and infers a variable's type in one step. Every Go program starts at <code>func main()</code>.</p>
+ <div class="note"><b>Two ways to declare:</b> <code>x := 5</code> (short, inside functions) or <code>var x int = 5</code> (explicit). Go is strict — unused variables and imports are compile errors.</div>`,
+ exercise:{prompt:`Declare <code>n := 42</code> and print it with <code>fmt.Println</code>.`,starter:`n := 42\n`,solution:`n := 42\nfmt.Println(n)`,hint:`<code>fmt.Println(n)</code>`}},
+
+{id:'types',part:'Part 1 — Foundations',module:'Values',title:'Types & constants',
+ body:`<p>Go's basic types: <code>int</code>, <code>float64</code>, <code>string</code>, <code>bool</code>, <code>byte</code>/<code>rune</code>. Types are inferred with <code>:=</code> but always fixed. <code>const</code> declares compile-time constants.</p>`
+ +codeblock(`const Max = 100\nname := "gopher"\npi := 3.14\nactive := true\nfmt.Println(name, pi, active, Max)`)
+ +`<div class="note warn"><b>No implicit conversions:</b> Go won't mix an <code>int</code> and a <code>float64</code> in arithmetic — you must convert explicitly with <code>float64(x)</code>. This strictness prevents a class of subtle bugs.</div>`,
+ exercise:{prompt:`Make a constant <code>Port = 443</code> and print it with <code>fmt.Println</code>.`,starter:`const Port = 443\n`,solution:`const Port = 443\nfmt.Println(Port)`,hint:`<code>fmt.Println(Port)</code>`}},
+
+{id:'operators',part:'Part 1 — Foundations',module:'Expressions',title:'Operators',
+ body:`<p>Arithmetic <code>+ - * / %</code>, comparison <code>== != &lt; &gt; &lt;= &gt;=</code>, logic <code>&amp;&amp; || !</code>, bitwise <code>&amp; | ^ &lt;&lt; &gt;&gt;</code>.</p>`
+ +codeblock(`fmt.Println(17 / 5, 17 % 5)   // integer division + remainder\nfmt.Println(1 << 4)           // 16\nfmt.Println(0xFF ^ 0x0F)      // 240\nfmt.Printf("%.2f\\n", 10.0 / 3.0)`)
+ +`<div class="note"><b><code>fmt.Printf</code></b> uses C-style verbs: <code>%d</code> int, <code>%s</code> string, <code>%f</code> float, <code>%v</code> any value, <code>%t</code> bool, <code>%x</code> hex, <code>%q</code> quoted.</div>`,
+ exercise:{prompt:`Print <code>(4 + 6) * 2</code> with <code>fmt.Println</code> (20).`,starter:`fmt.Println(`,solution:`fmt.Println((4 + 6) * 2)`,hint:`<code>(4+6)*2</code>`}},
+
+{id:'strings',part:'Part 1 — Foundations',module:'Text',title:'Strings & the strings package',
+ body:`<p>Strings are immutable UTF-8. The <code>strings</code> package provides the operations, and <code>fmt.Sprintf</code> builds formatted strings.</p>`
+ +codeblock(`s := "SecurityLab"\nfmt.Println(strings.ToUpper(s))\nfmt.Println(strings.Contains(s, "Lab"))\nfmt.Println(len(s))\nmsg := fmt.Sprintf("host=%s port=%d", "dc01", 389)\nfmt.Println(msg)`),
+ exercise:{prompt:`Use <code>strings.ToUpper</code> on <code>"go"</code> and print it (GO).`,starter:`fmt.Println(strings.ToUpper(`,solution:`fmt.Println(strings.ToUpper("go"))`,hint:`<code>strings.ToUpper("go")</code>`}},
+
+/* ===== PART 2 — CONTROL FLOW ===== */
+{id:'conditionals',part:'Part 2 — Control flow',module:'Branching',title:'if / else',
+ body:`<p>Go's <code>if</code> needs no parentheses and can include an <b>init statement</b> — handy for scoping a value to the condition (very common with error checks).</p>`
+ +codeblock(`score := 72\nif score >= 90 {\n    fmt.Println("A")\n} else if score >= 60 {\n    fmt.Println("Pass")\n} else {\n    fmt.Println("Fail")\n}\n\nif n := 10; n % 2 == 0 {\n    fmt.Println("even")\n}`),
+ exercise:{prompt:`Set <code>x := 8</code> and print <code>big</code> if x &gt; 5, else <code>small</code>.`,starter:`x := 8\n`,solution:`x := 8\nif x > 5 { fmt.Println("big") } else { fmt.Println("small") }`,hint:`<code>if x > 5 { ... } else { ... }</code>`}},
+
+{id:'switch',part:'Part 2 — Control flow',module:'Branching',title:'switch',
+ body:`<p>Go's <code>switch</code> needs no <code>break</code> — cases don't fall through by default. A bare <code>switch</code> (no value) is a clean if/else chain.</p>`
+ +codeblock(`day := 3\nswitch day {\ncase 1:\n    fmt.Println("Mon")\ncase 2:\n    fmt.Println("Tue")\ncase 3:\n    fmt.Println("Wed")\ndefault:\n    fmt.Println("?")\n}`),
+ exercise:{prompt:`<code>switch</code> on <code>n := 2</code> — print <code>two</code> for case 2, <code>other</code> in default.`,starter:`n := 2\n`,solution:`n := 2\nswitch n {\ncase 1:\n    fmt.Println("one")\ncase 2:\n    fmt.Println("two")\ndefault:\n    fmt.Println("other")\n}`,hint:`No <code>break</code> needed in Go.`}},
+
+{id:'loops',part:'Part 2 — Control flow',module:'Iteration',title:'for — the only loop',
+ body:`<p>Go has <b>one</b> loop keyword, <code>for</code>, in several forms: classic three-part, condition-only (like <code>while</code>), infinite, and <code>range</code>.</p>`
+ +codeblock(`sum := 0\nfor i := 1; i <= 5; i++ {\n    sum += i\n}\nfmt.Println("sum =", sum)\n\nn := 16\nfor n > 1 {          // while-style\n    n = n / 2\n}\nfmt.Println(n)`)
+ +`<div class="note"><b><code>range</code></b> iterates slices, maps, and strings: <code>for i, v := range slice</code>. Use <code>_</code> to ignore the index.</div>`,
+ exercise:{prompt:`Sum 1..5 with a three-part <code>for</code> loop and print it (15).`,starter:`sum := 0\n`,solution:`sum := 0\nfor i := 1; i <= 5; i++ { sum += i }\nfmt.Println(sum)`,hint:`<code>for i := 1; i <= 5; i++ { sum += i }</code>`}},
+
+/* ===== PART 3 — DATA & FUNCTIONS ===== */
+{id:'functions',part:'Part 3 — Data & functions',module:'Functions',title:'Functions & multiple returns',
+ body:`<p>Go functions can return <b>multiple values</b> — the idiom behind its error handling: return <code>(result, error)</code>.</p>`
+ +codeblock(`func divmod(a, b int) (int, int) {\n    return a / b, a % b\n}\n\nfunc main() {\n    q, r := divmod(17, 5)\n    fmt.Println(q, r)   // 3 2\n}`),
+ exercise:{prompt:`Write <code>func square(n int) int</code> returning <code>n*n</code> and print <code>square(6)</code> (36). Put it in a <code>main</code>.`,starter:`func square(n int) int {\n    \n}\nfunc main() {\n    \n}`,solution:`func square(n int) int { return n*n }\nfunc main() { fmt.Println(square(6)) }`,hint:`<code>return n*n</code>, then <code>fmt.Println(square(6))</code>.`}},
+
+{id:'slices',part:'Part 3 — Data & functions',module:'Collections',title:'Slices',
+ body:`<p>A <b>slice</b> is Go's dynamic array — <code>[]T</code>. Grow it with <code>append</code>, measure with <code>len</code>, walk with <code>range</code>.</p>`
+ +codeblock(`nums := []int{10, 20, 30}\nnums = append(nums, 40)\nfmt.Println(len(nums), nums[3])\n\nsum := 0\nfor _, v := range nums {\n    sum += v\n}\nfmt.Println("sum =", sum)`)
+ +`<div class="note bad"><b>Security note:</b> slices are bounds-checked — <code>nums[99]</code> panics (a clean crash), it does not corrupt memory like C. Go is memory-safe, which removes the buffer-overflow class entirely.</div>`,
+ exercise:{prompt:`Make <code>s := []int{1,2,3}</code>, append <code>4</code>, and print its length (4).`,starter:`s := []int{1, 2, 3}\n`,solution:`s := []int{1, 2, 3}\ns = append(s, 4)\nfmt.Println(len(s))`,hint:`<code>s = append(s, 4)</code> then <code>len(s)</code>.`}},
+
+{id:'maps',part:'Part 3 — Data & functions',module:'Collections',title:'Maps',
+ body:`<p>A <b>map</b> is a key→value store: <code>map[K]V</code>. Access, assign, and <code>range</code> over it.</p>`
+ +codeblock(`ages := map[string]int{"alice": 30, "bob": 25}\nages["carol"] = 28\nfmt.Println(ages["alice"])\nfmt.Println(len(ages))`)
+ +`<div class="note"><b>The comma-ok idiom:</b> <code>v, ok := m[key]</code> tells you whether the key existed — essential because a missing key returns the zero value, not an error.</div>`,
+ exercise:{prompt:`Make <code>m := map[string]int{"x": 5}</code>, add <code>m["y"] = 7</code>, and print <code>m["x"] + m["y"]</code> (12).`,starter:`m := map[string]int{"x": 5}\n`,solution:`m := map[string]int{"x": 5}\nm["y"] = 7\nfmt.Println(m["x"] + m["y"])`,hint:`Assign <code>m["y"] = 7</code>, then add.`}},
+
+{id:'structs',part:'Part 3 — Data & functions',module:'Types',title:'Structs',
+ body:`<p>A <b>struct</b> groups fields into a record — Go's main way to model data (no classes).</p>`
+ +codeblock(`type Point struct {\n    x int\n    y int\n}\n\nfunc main() {\n    p := Point{3, 4}\n    fmt.Println(p.x + p.y)\n    fmt.Println(p)        // {3 4}\n}`),
+ exercise:{prompt:`Define <code>type Rect struct { w int; h int }</code>, make <code>Rect{4, 5}</code>, and print <code>w * h</code> (20).`,starter:`type Rect struct {\n    w int\n    h int\n}\nfunc main() {\n    \n}`,solution:`type Rect struct { w int; h int }\nfunc main() { r := Rect{4, 5}; fmt.Println(r.w * r.h) }`,hint:`<code>r := Rect{4,5}</code> then <code>r.w * r.h</code>.`}},
+
+{id:'methods',part:'Part 3 — Data & functions',module:'Types',title:'Methods',
+ body:`<p>Methods attach behavior to a type via a <b>receiver</b>. Go has no classes — methods on structs are how you get object-like behavior.</p>`
+ +codeblock(`type Rect struct {\n    w, h int\n}\n\nfunc (r Rect) Area() int {\n    return r.w * r.h\n}\n\nfunc main() {\n    r := Rect{4, 5}\n    fmt.Println(r.Area())   // 20\n}`),
+ exercise:{prompt:`Give <code>type Sq struct { side int }</code> a method <code>Area()</code> returning <code>side*side</code>. Print <code>Sq{6}.Area()</code> (36).`,starter:`type Sq struct { side int }\n\nfunc main() {\n    \n}`,solution:`type Sq struct { side int }\nfunc (s Sq) Area() int { return s.side * s.side }\nfunc main() { x := Sq{6}; fmt.Println(x.Area()) }`,hint:`<code>func (s Sq) Area() int { return s.side*s.side }</code>`}},
+
+/* ===== PART 4 — GO IDIOMS ===== */
+{id:'errors',part:'Part 4 — Go idioms',module:'Error handling',title:'Errors, not exceptions',
+ body:`<p>Go has no exceptions for ordinary failures. Functions return an <code>error</code> as the last value, and you check it with <code>if err != nil</code>. This explicit style is Go's signature.</p>`
+ +codeblock(`func safeDiv(a, b int) (int, error) {\n    if b == 0 {\n        return 0, errors.New("divide by zero")\n    }\n    return a / b, nil\n}\n\nfunc main() {\n    q, err := safeDiv(10, 2)\n    if err != nil {\n        fmt.Println("error:", err)\n    } else {\n        fmt.Println("result:", q)\n    }\n}`)
+ +`<div class="note"><b>Why it matters for security:</b> explicit error checking means failures are handled at the call site, not silently swallowed. Ignoring an error (<code>_ = f()</code>) is visible in review — a good auditing property. <code>panic</code>/<code>recover</code> exist but are for truly exceptional, unrecoverable states.</div>`,
+ exercise:{prompt:`Write <code>safeDiv</code> as shown and print the result of <code>safeDiv(20, 4)</code> (result: 5).`,starter:`func safeDiv(a, b int) (int, error) {\n    \n}\nfunc main() {\n    \n}`,solution:`func safeDiv(a, b int) (int, error) { if b == 0 { return 0, errors.New("div by zero") }; return a / b, nil }\nfunc main() { q, err := safeDiv(20, 4); if err != nil { fmt.Println("error:", err) } else { fmt.Println("result:", q) } }`,hint:`Return <code>(a/b, nil)</code> on success.`}},
+
+{id:'goroutines',part:'Part 4 — Go idioms',module:'Concurrency',title:'Goroutines & channels',
+ body:`<p>Go's superpower is cheap concurrency. A <b>goroutine</b> is a lightweight thread started with <code>go f()</code>; <b>channels</b> pass data between them safely. <i>(Illustrative — concurrency runs sequentially here.)</i></p>`
+ +staticblock(`func worker(id int, jobs <-chan int, results chan<- int) {\n    for j := range jobs {\n        results <- j * 2        // send result\n    }\n}\n\nfunc main() {\n    jobs := make(chan int, 100)\n    results := make(chan int, 100)\n    for w := 1; w <= 3; w++ {\n        go worker(w, jobs, results)   // 3 concurrent workers\n    }\n    for j := 1; j <= 5; j++ { jobs <- j }\n    close(jobs)\n    // ... collect from results ...\n}`,'go','illustrative')
+ +`<div class="note bad"><b>Concurrency is also a bug source:</b> two goroutines touching the same variable without synchronization is a <b>data race</b> — nondeterministic corruption. Use channels or <code>sync.Mutex</code>, and test with the race detector (<code>go run -race</code>). "Share memory by communicating," not the other way around.</div>`},
+
+{id:'interfaces',part:'Part 4 — Go idioms',module:'Abstraction',title:'Interfaces',
+ body:`<p>An <b>interface</b> is a set of method signatures. Any type that has those methods satisfies it — <b>implicitly</b>, no "implements" keyword. This is Go's flexible, duck-typed polymorphism. <i>(Illustrative.)</i></p>`
+ +staticblock(`type Shape interface {\n    Area() float64\n}\n\ntype Circle struct{ r float64 }\nfunc (c Circle) Area() float64 { return 3.14159 * c.r * c.r }\n\ntype Square struct{ s float64 }\nfunc (s Square) Area() float64 { return s.s * s.s }\n\nfunc describe(sh Shape) {\n    fmt.Printf("area = %.2f\\n", sh.Area())\n}\n// Circle and Square both satisfy Shape automatically.`,'go','illustrative')
+ +`<div class="note"><b>The empty interface</b> <code>interface{}</code> (or <code>any</code>) holds any value — Go's escape hatch for generic code before generics. Type assertions (<code>v, ok := x.(int)</code>) and type switches recover the concrete type, and a wrong assertion is a checked, safe failure.</div>`},
+
+/* ===== PART 5 — SECURITY ===== */
+{id:'sec-intro',part:'Part 5 — Go security',module:'Why Go',title:'Go in offensive & defensive security',
+ body:`<p>Go has become a dominant language in security tooling, for concrete reasons:</p>
+ <table class="tbl"><tr><th>Property</th><th>Why it matters for tooling</th></tr>
+ <tr><td>Cross-compilation</td><td>one codebase → a static binary for Windows/Linux/macOS, any arch, in one command</td></tr>
+ <tr><td>Static binaries</td><td>no runtime/dependencies to install on the target — drop and run</td></tr>
+ <tr><td>Fast + concurrent</td><td>scanners, C2 servers, and fuzzers that scale</td></tr>
+ <tr><td>Memory-safe</td><td>fewer bugs in the tooling itself</td></tr></table>
+ <div class="note bad"><b>Real-world:</b> the <b>Sliver</b> C2 framework, countless modern implants and droppers, and a lot of cloud-native offensive tooling are written in Go. Defensively, Go powers much of the detection and infra stack too (Falco, many SIEM components). Knowing Go means reading both the attacks and the defenses.</div>`},
+
+{id:'sec-injection',part:'Part 5 — Go security',module:'Injection',title:'⚠ Command & SQL injection',
+ body:`<p>Memory safety removes buffer overflows, but <b>injection</b> is language-independent — it depends on whether untrusted input reaches a dangerous sink. <i>(Illustrative.)</i></p>`
+ +staticblock(`// VULNERABLE: command injection via a shell\nout, _ := exec.Command("sh", "-c", "ping " + userInput).Output()\n// userInput = "x; rm -rf /"  -> runs rm\n\n// SAFER: pass args directly, no shell interpretation\nout, _ := exec.Command("ping", "-c", "1", userInput).Output()\n\n// VULNERABLE: SQL via string concatenation\ndb.Query("SELECT * FROM users WHERE name = '" + name + "'")\n// SAFE: parameterized\ndb.Query("SELECT * FROM users WHERE name = $1", name)`,'go','illustrative')
+ +`<div class="note bad"><b>Rules:</b> call <code>exec.Command(prog, args...)</code> with separate arguments — never build a <code>sh -c</code> string from input. Use parameterized queries (<code>$1</code>, <code>?</code>) or <code>database/sql</code> placeholders, never concatenation. <code>text/template</code> auto-escapes for HTML; use <code>html/template</code> (not <code>text/template</code>) for web output to stop XSS.</div>`},
+
+{id:'sec-ssrf',part:'Part 5 — Go security',module:'Input to sinks',title:'⚠ SSRF & path traversal',
+ body:`<p>Go services often fetch URLs and open files from request data — the same input-to-sink classes as everywhere. <i>(Illustrative.)</i></p>`
+ +staticblock(`// SSRF: server fetches a user-controlled URL\nresp, _ := http.Get(r.URL.Query().Get("url"))\n// url=http://169.254.169.254/latest/meta-data/  -> cloud creds\n// FIX: allow-list hosts; resolve DNS and reject private ranges;\n//      http.Client with a custom DialContext that blocks them.\n\n// Path traversal\nos.Open(filepath.Join("/data", r.URL.Query().Get("file")))\n// FIX: filepath.Clean + confirm the result is still under /data\nclean := filepath.Clean(name)\nif !strings.HasPrefix(filepath.Join(base, clean), base) { /* reject */ }`,'go','illustrative')
+ +`<div class="note bad"><b>Common thread:</b> validate and canonicalize anything that becomes a URL or a path. Use <code>filepath.Clean</code> and verify containment; allow-list outbound hosts and block link-local/private ranges to kill SSRF.</div>`},
+
+{id:'sec-concurrency',part:'Part 5 — Go security',module:'Go-specific bugs',title:'⚠ Races, nil & crypto misuse',
+ body:`<p>Go is memory-safe, so its security bugs are different from C's. The Go-specific pitfalls: <i>(Illustrative.)</i></p>
+ <ul>
+ <li><b>Data races</b> — concurrent writes to shared state, nondeterministic corruption. Detect with <code>go test -race</code>; fix with channels or <code>sync.Mutex</code>.</li>
+ <li><b>Nil-pointer / nil-map</b> — dereferencing a nil pointer or writing a nil map panics (a crash, not corruption — but a DoS if attacker-triggered).</li>
+ <li><b>Crypto misuse</b> — using <code>math/rand</code> (predictable) where <code>crypto/rand</code> is required, hardcoded keys/IVs, or ECB mode.</li>
+ </ul>`
+ +staticblock(`// WRONG: math/rand is predictable — never for tokens/keys\ntoken := math.Rand()\n// RIGHT: crypto/rand\nb := make([]byte, 32)\n_, _ = crypto_rand.Read(b)   // cryptographically secure\n\n// Always check errors from crypto and I/O — a swallowed error\n// (e.g. ignoring a failed signature check) is a security hole.`,'go','illustrative')
+ +`<div class="note bad"><b>Rules:</b> run the race detector in CI; never ignore errors from crypto/auth operations; use <code>crypto/rand</code> for anything security-relevant; and reach for <code>golangci-lint</code> + <code>gosec</code> (static analysis) and <code>govulncheck</code> (known-vuln scanner) on every build.</div>`},
+
+{id:'sec-supply',part:'Part 5 — Go security',module:'Supply chain',title:'Modules & supply-chain defense',
+ body:`<p>Go's dependency system (modules) has strong integrity features — use them.</p>
+ <table class="tbl"><tr><th>Control</th><th>What it does</th></tr>
+ <tr><td><code>go.sum</code></td><td>pins a cryptographic hash of every dependency — tampering is detected</td></tr>
+ <tr><td>Checksum database (sum.golang.org)</td><td>a global transparency log of module hashes</td></tr>
+ <tr><td><code>govulncheck</code></td><td>flags known vulnerabilities actually reachable in your code</td></tr>
+ <tr><td>Vendoring (<code>go mod vendor</code>)</td><td>freezes dependencies locally for reproducible, auditable builds</td></tr></table>
+ <div class="note bad"><b>Still, stay alert:</b> typosquatted module paths and compromised upstream repos are real. Pin versions, review <code>go.sum</code> changes in PRs, run <code>govulncheck</code> + <code>gosec</code> in CI, and build reproducibly. Go gives you memory safety for free — spend your attention on injection, input validation, concurrency correctness, and the supply chain.</div>`},
+
+{id:'cheatsheet',ref:true,part:'Reference',module:'Reference',title:'📘 Cheat sheet',
+ body:`<p>One-screen reference.</p>
+ <h2>Basics</h2>
+ <table class="tbl"><tr><th>Syntax</th><th>Meaning</th></tr>
+ <tr><td><code>x := 5</code></td><td>declare + infer</td></tr>
+ <tr><td><code>fmt.Println / Printf</code></td><td>output</td></tr>
+ <tr><td><code>func f(a int) (int, error)</code></td><td>func with multi-return</td></tr>
+ <tr><td><code>for i := 0; i < n; i++</code></td><td>the only loop</td></tr>
+ <tr><td><code>for i, v := range xs</code></td><td>iterate</td></tr></table>
+ <h2>Data</h2>
+ <table class="tbl"><tr><th>Form</th><th>Meaning</th></tr>
+ <tr><td><code>[]int{1,2}</code> / <code>append(s, x)</code></td><td>slice</td></tr>
+ <tr><td><code>map[string]int{}</code></td><td>map</td></tr>
+ <tr><td><code>type T struct{ ... }</code></td><td>struct</td></tr>
+ <tr><td><code>func (r T) M()</code></td><td>method</td></tr>
+ <tr><td><code>if v, err := f(); err != nil</code></td><td>error check</td></tr></table>
+ <h2>Security</h2>
+ <table class="tbl"><tr><th>Do</th><th>Not</th></tr>
+ <tr><td><code>exec.Command(prog, args...)</code></td><td><code>sh -c "cmd "+input</code></td></tr>
+ <tr><td>parameterized SQL (<code>$1</code>)</td><td>string-concatenated SQL</td></tr>
+ <tr><td><code>crypto/rand</code>, <code>html/template</code></td><td><code>math/rand</code>, <code>text/template</code> for web</td></tr>
+ <tr><td><code>go test -race</code>, <code>govulncheck</code></td><td>ignoring errors / races</td></tr></table>`},
+
+{id:'quiz',part:'Reference',module:'Assessment',title:'🎯 Quiz',
+ body:`<p>Shuffled questions across Go foundations, idioms, and security, Easy → Impossible. First-try score is tracked.</p><div id="quizbox"></div>`,
+ onRender:function(){buildQuizSeq();renderQuizStep();}}
+];
+
+/* ---------- boot ---------- */
+loadDone();renderSide();renderQuick();updateProgress();go(0);
+</script>
+</body>
+</html>

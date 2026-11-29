@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rust Lab — Learn Rust by Running It</title>
+<meta name="description" content="An interactive C course with a real in-browser C interpreter: syntax, control flow, functions, pointers, then the security side. Part of the G.M.I programming-languages series.">
+<style>
+:root{
+  --bg:#eef1f5; --panel:#f8fafc; --ink:#1e293b; --muted:#64748b; --line:#dbe2ea;
+  --accent:#b7410e; --accent2:#d98b5f; --good:#15a34a; --bad:#e11d48; --warn:#d97706;
+  --code-bg:#0f172a; --code-ink:#cbd5e1; --code-key:#e2e8f0; --code-str:#a7f3d0; --code-num:#fdba74; --code-com:#64748b;
+  --radius:14px; --shadow:0 6px 24px rgba(30,41,59,.13);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1220; --panel:#131c2e; --ink:#e2e8f0; --muted:#94a3b8; --line:#273449;
+    --accent:#94a3b8; --accent2:#64748b; --code-bg:#070d18; --shadow:0 6px 24px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1220; --panel:#131c2e; --ink:#e2e8f0; --muted:#94a3b8; --line:#273449;
+  --accent:#94a3b8; --accent2:#64748b; --code-bg:#070d18; --shadow:0 6px 24px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
+code,pre,.mono{font-family:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+a{color:var(--accent);text-decoration:none}
+.hidden{display:none !important}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
+.logo .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#64748b,#334155);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.logo small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:.5px}
+header .spacer{flex:1}
+.progresswrap{display:flex;align-items:center;gap:10px;min-width:180px}
+.progressbar{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.progressbar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn:disabled{opacity:.75;cursor:default}
+.btn.qopt:hover:not(:disabled){border-color:var(--accent);background:var(--bg)}
+.shell{flex:1;display:flex;min-height:0}
+nav.side{width:290px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 10px}
+.side .part{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:16px 10px 6px;font-weight:800}
+.side .mod{font-size:12px;color:var(--muted);margin:10px 10px 2px;font-weight:700}
+.side a.lesson{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;color:var(--ink);cursor:pointer;font-size:13.5px}
+.side a.lesson:hover{background:var(--bg)}
+.side a.lesson.active{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-weight:700}
+.side a.lesson .tick{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex-shrink:0;display:grid;place-items:center;font-size:10px}
+.side a.lesson.done .tick{background:var(--good);border-color:var(--good);color:#fff}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.content{flex:1;overflow:auto;padding:30px 40px 60px;max-width:860px;width:100%;margin:0 auto}
+.lesson-head .crumb{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.lesson-head h1{font-size:28px;margin:6px 0 4px}
+.lesson-body h2{font-size:19px;margin:26px 0 8px}
+.lesson-body h3{font-size:15px;margin:18px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.lesson-body p{margin:10px 0}
+.lesson-body ul,.lesson-body ol{margin:10px 0 10px 22px}
+.lesson-body li{margin:4px 0}
+.lesson-body code{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);padding:1px 6px;border-radius:6px;font-size:13px}
+.note{border-left:3px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 14%,transparent);padding:10px 14px;border-radius:8px;margin:14px 0}
+.note.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.note.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.note b{color:var(--ink)}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:12px;background:var(--panel)}
+table.tbl{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
+table.tbl th,table.tbl td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+table.tbl th{background:var(--bg);font-weight:700}
+.codeblock{background:var(--code-bg);border-radius:12px;margin:14px 0;overflow:hidden;box-shadow:var(--shadow)}
+.codeblock .cbhead{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.codeblock .cbhead .t{color:#94a3b8;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+.codeblock pre{margin:0;padding:14px 16px;color:var(--code-ink);font-size:13px;line-height:1.7;overflow:auto;white-space:pre}
+.tok-key{color:var(--code-key);font-weight:600}.tok-str{color:var(--code-str)}.tok-num{color:var(--code-num)}.tok-com{color:var(--code-com);font-style:italic}.tok-pre{color:#c4b5fd}
+.exercise{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:22px 0;background:var(--panel)}
+.exercise h3{margin:0 0 6px;color:var(--accent);text-transform:none;letter-spacing:0;font-size:15px}
+.exercise textarea{width:100%;min-height:100px;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical}
+.exercise .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.verdict{font-weight:700;font-size:13px}
+.verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
+.exout{margin-top:10px;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;font-family:"SF Mono",monospace;font-size:12.5px;white-space:pre-wrap;min-height:10px}
+.lesson-nav{display:flex;justify-content:space-between;margin-top:40px;gap:10px}
+.termtoggle{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:44;background:linear-gradient(180deg,var(--accent),var(--accent2));color:#fff;border:0;border-radius:12px 0 0 12px;padding:16px 9px;cursor:pointer;font-weight:800;font-size:12px;writing-mode:vertical-rl;letter-spacing:2px;text-transform:uppercase;box-shadow:-5px 0 18px rgba(30,41,59,.22)}
+.termtoggle:hover{filter:brightness(1.08);padding-right:12px}
+.termbackdrop{position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:45;opacity:0;visibility:hidden;transition:opacity .2s}
+.termbackdrop.show{opacity:1;visibility:visible}
+.termpanel{position:fixed;top:0;right:0;bottom:0;width:480px;max-width:94vw;background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 34px rgba(15,23,42,.25);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:46}
+.termpanel.open{transform:none}
+.termpanel .thead{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.termpanel .thead .title{font-weight:800;font-size:14px;letter-spacing:.3px}
+.termpanel .thead .title b{color:var(--accent2)}
+.termpanel .editor{display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+.termpanel .editor textarea{height:200px;border:0;background:var(--code-bg);color:var(--code-ink);padding:12px 14px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical;outline:none}
+.termpanel .editbar{display:flex;gap:8px;padding:9px 12px;align-items:center;flex-wrap:wrap}
+.termpanel .result{flex:1;overflow:auto;padding:12px 14px}
+main{transition:margin-right .3s cubic-bezier(.4,0,.2,1)}
+@media (min-width:1101px){ body.term-open main{margin-right:480px} }
+.result .err{color:var(--bad);font-family:"SF Mono",monospace;font-size:12.5px;white-space:pre-wrap;background:color-mix(in srgb,var(--bad) 8%,transparent);padding:8px 10px;border-radius:8px}
+.result .ok{color:var(--muted);font-size:12px;margin-bottom:6px}
+.result pre.cout{margin:0;color:var(--code-ink);background:var(--code-bg);padding:10px 12px;border-radius:8px;font-size:12.5px;white-space:pre-wrap;line-height:1.6}
+.quickref{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+.quickref .chip{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:3px 10px;background:var(--panel);cursor:pointer}
+.quickref .chip:hover{border-color:var(--accent)}
+.quickref .chip b{color:var(--accent)}
+@media (max-width:900px){
+  nav.side{position:fixed;left:0;top:55px;bottom:0;z-index:40;transform:translateX(-100%);transition:transform .25s}
+  nav.side.open{transform:none}
+  .content{padding:20px 16px 50px}
+}
+.menu-btn{display:none}
+@media (max-width:900px){.menu-btn{display:inline-block}}
+</style>
+</head>
+<body>
+<header>
+  <button class="btn sm menu-btn" onclick="document.querySelector('nav.side').classList.toggle('open')">☰</button>
+  <div class="logo"><span class="mark">C</span><div>C&nbsp;Lab<small>learn by running real code · G.M.I</small></div></div>
+  <a class="btn sm" href="index.html" title="Back to all languages" style="text-decoration:none">← All labs</a>
+  <div class="spacer"></div>
+  <div class="progresswrap"><div class="progressbar"><span id="progfill"></span></div><small id="progtxt" style="color:var(--muted)">0%</small></div>
+  <button class="btn sm" id="themebtn" title="Toggle theme">◐</button>
+</header>
+<div class="shell">
+  <nav class="side" id="side"></nav>
+  <main>
+    <div class="content" id="content"></div>
+    <button class="termtoggle" id="termtoggle" onclick="openTerm()">▦ Rust Runner</button>
+    <div class="termbackdrop" id="termbackdrop" onclick="closeTerm()"></div>
+    <aside class="termpanel" id="termpanel" aria-label="C runner">
+      <div class="thead">
+        <span class="title">C <b>Runner</b></span>
+        <div class="spacer" style="flex:1"></div>
+        <button class="btn sm" onclick="document.getElementById('cinput').value='';document.getElementById('result').innerHTML='';" title="Clear">↺ Clear</button>
+        <button class="btn sm" onclick="closeTerm()" title="Close">✕</button>
+      </div>
+      <div class="quickref" id="quickref"></div>
+      <div class="editor">
+        <textarea id="cinput" spellcheck="false" placeholder="printf(&quot;Hello, world&#92;n&quot;);"></textarea>
+        <div class="editbar">
+          <button class="btn primary sm" onclick="runConsole()">► Run</button>
+          <small style="color:var(--muted)">Real C interpreter — <span class="kbd">Ctrl/⌘+Enter</span></small>
+        </div>
+      </div>
+      <div class="result" id="result"><div class="ok">Output appears here. Press <b>► Run</b> on any example, or write C and Run. (<code>#include</code> and <code>main()</code> optional.)</div></div>
+    </aside>
+  </main>
+</div>
+<script>
+/* ============ Mini-C interpreter (testable, no DOM) ============ */
+/* Rust simulator — tokenizer + parser + tree-walking evaluator.
+   Subset: fn (expression body), let / let mut, println!/print!/format!/vec! macros,
+   arithmetic/comparison/logic/bitwise, if/else (as expr), match, loop/while/for..in range,
+   Vec (vec![], push, len, index, iter), arrays, tuples, structs + impl methods, enums,
+   &/&mut refs (value), String methods, blocks-as-expressions. Ownership shown illustratively. */
+(function(global){
+"use strict";
+function tokenize(src){
+  var T=[],i=0,n=src.length;
+  var multi=["..=","::","->","=>","==","!=","<=",">=","&&","||","+=","-=","*=","/=","%=","..","<<",">>"];
+  while(i<n){
+    var c=src[i];
+    if(c===' '||c==='\t'||c==='\r'||c==='\n'){i++;continue;}
+    if(c==='/'&&src[i+1]==='/'){while(i<n&&src[i]!=='\n')i++;continue;}
+    if(c==='/'&&src[i+1]==='*'){i+=2;while(i<n&&!(src[i]==='*'&&src[i+1]==='/'))i++;i+=2;continue;}
+    if(c==='"'){var j=i+1,s='';while(j<n&&src[j]!=='"'){if(src[j]==='\\'){var e=src[j+1];s+=(e==='n'?'\n':e==='t'?'\t':e==='\\'?'\\':e==='"'?'"':e);j+=2;continue;}s+=src[j++];}j++;T.push({t:'str',v:s});i=j;continue;}
+    if(c==="'"){ // char or lifetime
+      if(/[A-Za-z_]/.test(src[i+1])&&src[i+2]!=="'"){var k0=i+1,lt='';while(k0<n&&/[A-Za-z0-9_]/.test(src[k0]))lt+=src[k0++];T.push({t:'lifetime',v:lt});i=k0;continue;}
+      var ch=src[i+1];if(ch==='\\'){var e2=src[i+2];ch=(e2==='n'?'\n':e2==='t'?'\t':e2);i+=4;}else i+=3;T.push({t:'num',v:ch.charCodeAt(0)});continue;
+    }
+    if(/[0-9]/.test(c)){var k=i,num='';if(src[k]==='0'&&(src[k+1]==='x'||src[k+1]==='X')){num='0x';k+=2;while(k<n&&/[0-9a-fA-F]/.test(src[k]))num+=src[k++];T.push({t:'num',v:parseInt(num,16)});i=k;continue;}while(k<n&&/[0-9._]/.test(src[k])){if(src[k]==='.'&&src[k+1]==='.')break;if(src[k]!=='_')num+=src[k];k++;}
+      // skip type suffix i32/u8/f64/usize
+      while(k<n&&/[a-z0-9]/.test(src[k])&&/[iuf]/.test(src[k]))k++;
+      T.push({t:'num',v:parseFloat(num)});i=k;continue;}
+    if(/[A-Za-z_]/.test(c)){var k2=i,id='';while(k2<n&&/[A-Za-z0-9_]/.test(src[k2]))id+=src[k2++];
+      if(src[k2]==='!'){id+='!';k2++;} // macro
+      T.push({t:'id',v:id});i=k2;continue;}
+    var m=null;for(var a=0;a<multi.length;a++){if(src.substr(i,multi[a].length)===multi[a]){m=multi[a];break;}}
+    if(m){T.push({t:'op',v:m});i+=m.length;continue;}
+    T.push({t:'op',v:c});i++;
+  }
+  T.push({t:'eof'});return T;
+}
+function P(T){this.T=T;this.p=0;}
+P.prototype.pk=function(k){return this.T[this.p+(k||0)];};
+P.prototype.nx=function(){return this.T[this.p++];};
+P.prototype.is=function(t,v){var k=this.pk();return k.t===t&&(v===undefined||k.v===v);};
+P.prototype.eat=function(t,v){if(!this.is(t,v))throw new Error('expected '+(v||t)+' got '+JSON.stringify(this.pk()));return this.nx();};
+P.prototype.skipSemi=function(){while(this.is('op',';'))this.nx();};
+P.prototype.skipAttr=function(){while(this.is('op','#')){this.nx();if(this.is('op','[')){var d=0;do{if(this.is('op','['))d++;if(this.is('op',']'))d--;this.nx();}while(d>0&&!this.is('eof'));}}};
+
+P.prototype.parse=function(){
+  var items=[];this.skipSemi();
+  while(!this.is('eof')){
+    this.skipAttr();
+    if(this.is('id','use')){while(!this.is('op',';')&&!this.is('eof'))this.nx();this.skipSemi();continue;}
+    if(this.is('id','fn')){items.push(this.parseFn());this.skipSemi();continue;}
+    if(this.is('id','struct')){items.push(this.parseStruct());this.skipSemi();continue;}
+    if(this.is('id','enum')){items.push(this.parseEnum());this.skipSemi();continue;}
+    if(this.is('id','impl')){items.push(this.parseImpl());this.skipSemi();continue;}
+    if(this.is('id','trait')){this.skipBlockItem();this.skipSemi();continue;}
+    // stray statement
+    items.push(this.parseStmt());this.skipSemi();
+  }
+  return {k:'crate',items:items};
+};
+P.prototype.skipBlockItem=function(){while(!this.is('op','{')&&!this.is('eof'))this.nx();if(this.is('op','{')){var d=0;do{if(this.is('op','{'))d++;if(this.is('op','}'))d--;this.nx();}while(d>0&&!this.is('eof'));}};
+P.prototype.skipGenerics=function(){if(this.is('op','<')){var d=0;do{if(this.is('op','<'))d++;if(this.is('op','>'))d--;if(this.is('op','>>'))d-=2;this.nx();}while(d>0&&!this.is('eof'));}};
+P.prototype.parseType=function(){
+  if(this.is('op','&')){this.nx();if(this.is('id','mut'))this.nx();if(this.is('lifetime'))this.nx();return '&'+this.parseType();}
+  if(this.is('op','(')){this.nx();while(!this.is('op',')')&&!this.is('eof'))this.nx();this.nx();return 'tuple';}
+  if(this.is('op','[')){this.nx();while(!this.is('op',']')&&!this.is('eof'))this.nx();this.nx();return 'array';}
+  if(this.is('id')){var nm=this.nx().v;this.skipGenerics();while(this.is('op','::')){this.nx();nm=this.nx().v;this.skipGenerics();}return nm;}
+  return 'any';
+};
+P.prototype.parseFn=function(){
+  this.eat('id','fn');var name=this.eat('id').v;this.skipGenerics();
+  this.eat('op','(');var params=[];
+  while(!this.is('op',')')&&!this.is('eof')){
+    if(this.is('op','&')){this.nx();if(this.is('id','mut'))this.nx();if(this.is('lifetime'))this.nx();}
+    if(this.is('id','mut'))this.nx();
+    if(this.is('id','self')){this.nx();params.push('self');}
+    else{var pn=this.eat('id').v;if(this.is('op',':')){this.nx();this.parseType();}params.push(pn);}
+    if(this.is('op',','))this.nx();
+  }
+  this.eat('op',')');
+  if(this.is('op','->')){this.nx();this.parseType();}
+  // where clause
+  if(this.is('id','where')){while(!this.is('op','{')&&!this.is('eof'))this.nx();}
+  var body=this.parseBlock();
+  return {k:'fn',name:name,params:params,body:body};
+};
+P.prototype.parseStruct=function(){
+  this.eat('id','struct');var name=this.eat('id').v;this.skipGenerics();
+  if(this.is('op',';')){return {k:'struct',name:name,fields:[]};}
+  if(this.is('op','(')){ // tuple struct
+    this.nx();var ti=0;var fields=[];while(!this.is('op',')')&&!this.is('eof')){this.parseType();fields.push(String(ti++));if(this.is('op',','))this.nx();}this.nx();return {k:'struct',name:name,fields:fields,tuple:true};
+  }
+  this.eat('op','{');var fs=[];
+  while(!this.is('op','}')&&!this.is('eof')){this.skipAttr();if(this.is('id','pub'))this.nx();var fn=this.eat('id').v;this.eat('op',':');this.parseType();fs.push(fn);if(this.is('op',','))this.nx();}
+  this.eat('op','}');return {k:'struct',name:name,fields:fs};
+};
+P.prototype.parseEnum=function(){
+  this.eat('id','enum');var name=this.eat('id').v;this.skipGenerics();this.eat('op','{');var variants=[];
+  while(!this.is('op','}')&&!this.is('eof')){var vn=this.eat('id').v;if(this.is('op','(')){var d=0;do{if(this.is('op','('))d++;if(this.is('op',')'))d--;this.nx();}while(d>0&&!this.is('eof'));}if(this.is('op','{')){var d2=0;do{if(this.is('op','{'))d2++;if(this.is('op','}'))d2--;this.nx();}while(d2>0&&!this.is('eof'));}variants.push(vn);if(this.is('op',','))this.nx();}
+  this.eat('op','}');return {k:'enum',name:name,variants:variants};
+};
+P.prototype.parseImpl=function(){
+  this.eat('id','impl');this.skipGenerics();var t1=this.parseType();var target=t1;
+  if(this.is('id','for')){this.nx();target=this.parseType();}
+  this.eat('op','{');var methods=[];
+  while(!this.is('op','}')&&!this.is('eof')){this.skipAttr();if(this.is('id','pub'))this.nx();if(this.is('id','fn'))methods.push(this.parseFn());else this.nx();this.skipSemi();}
+  this.eat('op','}');return {k:'impl',target:target,methods:methods};
+};
+P.prototype.parseBlock=function(){
+  this.eat('op','{');var stmts=[];this.skipSemi();
+  var tail=null;
+  while(!this.is('op','}')&&!this.is('eof')){
+    if(this.is('id','let')){stmts.push(this.parseLet());this.skipSemi();continue;}
+    if(this.is('id','fn')){stmts.push(this.parseFn());this.skipSemi();continue;}
+    // statement or trailing expression
+    var e=this.parseStmt();
+    if(this.is('op',';')){this.skipSemi();stmts.push(e);}
+    else if(this.is('op','}')){tail=(e.k==='exprstmt')?e.e:e;break;}
+    else{stmts.push(e);this.skipSemi();}
+  }
+  this.eat('op','}');return {k:'block',body:stmts,tail:tail};
+};
+P.prototype.parseLet=function(){
+  this.eat('id','let');var mut=false;if(this.is('id','mut')){this.nx();mut=true;}
+  var pat=this.parsePattern();
+  if(this.is('op',':')){this.nx();this.parseType();}
+  var val=null;if(this.is('op','=')){this.nx();val=this.parseExpr();}
+  return {k:'let',pat:pat,val:val,mut:mut};
+};
+P.prototype.parsePattern=function(){
+  if(this.is('op','(')){this.nx();var ps=[];while(!this.is('op',')')&&!this.is('eof')){ps.push(this.parsePattern());if(this.is('op',','))this.nx();}this.nx();return {k:'tuplepat',items:ps};}
+  if(this.is('id','mut'))this.nx();
+  if(this.is('id','_')){this.nx();return {k:'wild'};}
+  var name=this.eat('id').v;return {k:'bind',name:name};
+};
+P.prototype.parseStmt=function(){
+  if(this.is('id','let'))return this.parseLet();
+  if(this.is('id','return')){this.nx();var v=(this.is('op',';')||this.is('op','}'))?null:this.parseExpr();return {k:'return',v:v};}
+  if(this.is('id','break')){this.nx();var bv=(this.is('op',';')||this.is('op','}'))?null:this.parseExpr();return {k:'break',v:bv};}
+  if(this.is('id','continue')){this.nx();return {k:'continue'};}
+  return this.parseExprStmt();
+};
+P.prototype.parseExprStmt=function(){
+  var e=this.parseExpr();
+  if(this.pk().t==='op'&&/^[+\-*/%]=$/.test(this.pk().v)){var op=this.nx().v;var r=this.parseExpr();return {k:'opassign',op:op,target:e,val:r};}
+  if(this.is('op','=')){this.nx();var r2=this.parseExpr();return {k:'assign',target:e,val:r2};}
+  return {k:'exprstmt',e:e};
+};
+/* expressions */
+var BP={'||':1,'&&':2,'==':3,'!=':3,'<':3,'>':3,'<=':3,'>=':3,'..':3,'..=':3,'|':4,'^':4,'&':4,'<<':5,'>>':5,'+':6,'-':6,'*':7,'/':7,'%':7};
+P.prototype.parseExpr=function(){ return this.parseBin(0); };
+P.prototype.parseBin=function(min){
+  var l=this.parseUnary();
+  for(;;){var k=this.pk();if(k.t!=='op'||!(k.v in BP)||BP[k.v]<min)break;
+    if((k.v==='<'||k.v==='>')&&false)break;
+    var op=this.nx().v;
+    if(op==='..'||op==='..='){var hasHi=!(this.is('op',')')||this.is('op',']')||this.is('op','{')||this.is('op',';')||this.is('op',','));var hi=hasHi?this.parseBin(BP[op]+1):null;l={k:'range',lo:l,hi:hi,incl:op==='..='};continue;}
+    var r=this.parseBin(BP[op]+1);l={k:'bin',op:op,l:l,r:r};
+  }
+  return l;
+};
+P.prototype.parseUnary=function(){
+  var k=this.pk();
+  if(k.t==='op'&&(k.v==='-'||k.v==='!')){this.nx();return {k:'un',op:k.v,e:this.parseUnary()};}
+  if(k.t==='op'&&k.v==='&'){this.nx();if(this.is('id','mut'))this.nx();return {k:'ref',e:this.parseUnary()};}
+  if(k.t==='op'&&k.v==='*'){this.nx();return {k:'deref',e:this.parseUnary()};}
+  return this.parsePostfix();
+};
+P.prototype.parsePostfix=function(){
+  var e=this.parsePrimary();
+  for(;;){
+    if(this.is('op','.')){this.nx();
+      if(this.pk().t==='num'){var idx=this.nx().v;e={k:'tupleidx',o:e,i:idx};continue;}
+      if(this.is('id','await')){this.nx();continue;}
+      var prop=this.eat('id').v;
+      if(this.is('op','(')){var args=this.parseArgs();e={k:'method',o:e,m:prop,args:args};}
+      else e={k:'field',o:e,f:prop};
+    }
+    else if(this.is('op','(')){var a2=this.parseArgs();e={k:'call',fn:e,args:a2};}
+    else if(this.is('op','[')){this.nx();var ix=this.parseExpr();this.eat('op',']');e={k:'index',o:e,i:ix};}
+    else if(this.is('op','?')){this.nx();e={k:'try',e:e};}
+    else if(this.is('op','::')){this.nx();var seg=this.eat('id').v;this.skipTurbofish();e={k:'path',o:e,seg:seg};}
+    else if(this.is('op','{')&&this.structCtxOk(e)){e=this.parseStructLit(e);}
+    else break;
+  }
+  return e;
+};
+P.prototype.skipTurbofish=function(){if(this.is('op','::')&&this.pk(1)&&this.pk(1).v==='<'){this.nx();this.skipGenerics();}else if(this.is('op','<')){/* leave */}};
+P.prototype.structCtxOk=function(e){ return !this.noStruct && (e.k==='id'||e.k==='path'); };
+P.prototype.parseArgs=function(){
+  this.eat('op','(');var args=[];
+  while(!this.is('op',')')&&!this.is('eof')){args.push(this.parseExpr());if(this.is('op',','))this.nx();}
+  this.eat('op',')');return args;
+};
+P.prototype.parseStructLit=function(nameNode){
+  this.eat('op','{');var fields=[];
+  while(!this.is('op','}')&&!this.is('eof')){
+    if(this.is('op','..')){this.nx();this.parseExpr();break;}
+    var fn=this.eat('id').v;var fv=null;
+    if(this.is('op',':')){this.nx();fv=this.parseExpr();}
+    fields.push({name:fn,val:fv});
+    if(this.is('op',','))this.nx();
+  }
+  this.eat('op','}');return {k:'structlit',name:nameNode,fields:fields};
+};
+P.prototype.parsePrimary=function(){
+  var k=this.pk();
+  if(k.t==='num'){this.nx();return {k:'num',v:k.v};}
+  if(k.t==='str'){this.nx();return {k:'str',v:k.v};}
+  if(k.t==='op'&&k.v==='('){this.nx();if(this.is('op',')')){this.nx();return {k:'unit'};}var first=this.parseExpr();if(this.is('op',',')){var items=[first];while(this.is('op',',')){this.nx();if(this.is('op',')'))break;items.push(this.parseExpr());}this.eat('op',')');return {k:'tuple',items:items};}this.eat('op',')');return first;}
+  if(k.t==='op'&&k.v==='['){this.nx();var els=[];while(!this.is('op',']')&&!this.is('eof')){var el=this.parseExpr();if(this.is('op',';')){this.nx();var cnt=this.parseExpr();this.eat('op',']');return {k:'arrayrepeat',el:el,count:cnt};}els.push(el);if(this.is('op',','))this.nx();}this.eat('op',']');return {k:'array',items:els};}
+  if(k.t==='op'&&k.v==='{'){return this.parseBlock();}
+  if(k.t==='id'&&k.v==='if')return this.parseIf();
+  if(k.t==='id'&&k.v==='match')return this.parseMatch();
+  if(k.t==='id'&&k.v==='while')return this.parseWhile();
+  if(k.t==='id'&&k.v==='loop')return this.parseLoop();
+  if(k.t==='id'&&k.v==='for')return this.parseFor();
+  if(k.t==='id'&&k.v==='true'){this.nx();return {k:'bool',v:true};}
+  if(k.t==='id'&&k.v==='false'){this.nx();return {k:'bool',v:false};}
+  if(k.t==='id'&&/!$/.test(k.v)){ // macro call
+    this.nx();var macro=k.v.slice(0,-1);
+    var open=this.pk().v;this.nx();var close=open==='('?')':open==='['?']':'}';
+    var args=[];while(!this.is('op',close)&&!this.is('eof')){args.push(this.parseExpr());if(this.is('op',','))this.nx();}
+    this.eat('op',close);return {k:'macro',name:macro,args:args};
+  }
+  if(k.t==='id'&&k.v==='move'){this.nx();}
+  if(k.t==='op'&&k.v==='|'){ return this.parseClosure(); }
+  if(k.t==='op'&&k.v==='||'){ return this.parseClosure(); }
+  if(k.t==='id'){this.nx();return {k:'id',v:k.v};}
+  this.nx();return {k:'unit'};
+};
+P.prototype.parseClosure=function(){
+  var params=[];
+  if(this.is('op','||')){this.nx();}
+  else{this.eat('op','|');while(!this.is('op','|')&&!this.is('eof')){if(this.is('id','mut'))this.nx();var pn=this.eat('id').v;if(this.is('op',':')){this.nx();this.parseType();}params.push(pn);if(this.is('op',','))this.nx();}this.eat('op','|');}
+  if(this.is('op','->')){this.nx();this.parseType();}
+  var body=this.is('op','{')?this.parseBlock():this.parseExpr();
+  return {k:'closure',params:params,body:body};
+};
+P.prototype.parseIf=function(){
+  this.eat('id','if');this.noStruct=true;var cond=this.parseExpr();this.noStruct=false;
+  var then=this.parseBlock();var els=null;
+  if(this.is('id','else')){this.nx();if(this.is('id','if'))els=this.parseIf();else els=this.parseBlock();}
+  return {k:'if',cond:cond,then:then,els:els};
+};
+P.prototype.parseWhile=function(){this.eat('id','while');this.noStruct=true;var cond=this.parseExpr();this.noStruct=false;var body=this.parseBlock();return {k:'while',cond:cond,body:body};};
+P.prototype.parseLoop=function(){this.eat('id','loop');var body=this.parseBlock();return {k:'loop',body:body};};
+P.prototype.parseFor=function(){this.eat('id','for');var pat=this.parsePattern();this.eat('id','in');this.noStruct=true;var it=this.parseExpr();this.noStruct=false;var body=this.parseBlock();return {k:'for',pat:pat,iter:it,body:body};};
+P.prototype.parseMatch=function(){
+  this.eat('id','match');this.noStruct=true;var disc=this.parseExpr();this.noStruct=false;this.eat('op','{');var arms=[];this.skipSemi();
+  while(!this.is('op','}')&&!this.is('eof')){
+    var pats=[this.parseMatchPat()];while(this.is('op','|')){this.nx();pats.push(this.parseMatchPat());}
+    var guard=null;if(this.is('id','if')){this.nx();guard=this.parseExpr();}
+    this.eat('op','=>');var body=this.is('op','{')?this.parseBlock():this.parseExpr();
+    arms.push({pats:pats,guard:guard,body:body});
+    if(this.is('op',','))this.nx();this.skipSemi();
+  }
+  this.eat('op','}');return {k:'match',disc:disc,arms:arms};
+};
+P.prototype.parseMatchPat=function(){
+  if(this.is('id','_')){this.nx();return {k:'wild'};}
+  if(this.pk().t==='num'){var lo=this.nx().v;if(this.is('op','..=')||this.is('op','..')){this.nx();var hi=this.nx().v;return {k:'rangepat',lo:lo,hi:hi};}return {k:'litpat',v:lo};}
+  if(this.pk().t==='str'){return {k:'litpat',v:this.nx().v};}
+  // identifier / path (enum variant) possibly with (..)
+  var name=this.eat('id').v;while(this.is('op','::')){this.nx();name=this.nx().v;}
+  var binds=[];
+  if(this.is('op','(')){this.nx();while(!this.is('op',')')&&!this.is('eof')){binds.push(this.parseMatchPat());if(this.is('op',','))this.nx();}this.nx();}
+  if(name==='true')return {k:'litpat',v:true};if(name==='false')return {k:'litpat',v:false};
+  return {k:'variantpat',name:name,binds:binds};
+};
+
+/* ---------- evaluator ---------- */
+function Rust(){this.structs={};this.enums={};this.fns={};this.methods={};}
+var BRK='__brk',CONT='__cont',RET='__ret';
+Rust.prototype.run=function(src){
+  this.out=[];this.structs={};this.enums={};this.fns={};this.methods={};
+  try{
+    var crate=new P(tokenize(src)).parse();var top=[];
+    for(var i=0;i<crate.items.length;i++){var it=crate.items[i];
+      if(it.k==='fn')this.fns[it.name]=it;
+      else if(it.k==='struct')this.structs[it.name]=it;
+      else if(it.k==='enum'){this.enums[it.name]=it;var self=this;it.variants.forEach(function(v){});}
+      else if(it.k==='impl'){var mt=this.methods[it.target]=this.methods[it.target]||{};it.methods.forEach(function(m){mt[m.name]=m;});}
+      else top.push(it);
+    }
+    var genv={__g:true};
+    for(var s=0;s<top.length;s++)this.exec(top[s],genv);
+    if(this.fns['main'])this.callFn(this.fns['main'],[],genv);
+    return {out:this.out.join(''),code:0};
+  }catch(e){if(e&&e.__ctrl)return {out:this.out.join(''),code:0};return {out:this.out.join(''),code:1,error:e.message};}
+};
+Rust.prototype.callFn=function(fn,args,genv,selfVal){
+  var env=Object.create(genv);var ai=0;
+  (fn.params||[]).forEach(function(pn){if(pn==='self'){env['self']=selfVal;}else{env[pn]=args[ai++];}});
+  var r=this.evalBlock(fn.body,env);
+  if(r&&r.__sig===RET)return r.v;
+  return r;
+};
+Rust.prototype.evalBlock=function(b,env){
+  var e2=Object.create(env);
+  for(var i=0;i<b.body.length;i++){var r=this.exec(b.body[i],e2);if(r&&r.__sig)return r;}
+  if(b.tail)return this.eval(b.tail,e2);
+  return undefined;
+};
+Rust.prototype.exec=function(s,env){
+  switch(s.k){
+    case 'let':{var v=s.val?this.eval(s.val,env):undefined;this.bindPat(s.pat,v,env);return null;}
+    case 'exprstmt':{var r=this.eval(s.e,env);if(r&&r.__sig)return r;return null;}
+    case 'assign':{var val=this.eval(s.val,env);this.assignTo(s.target,val,env);return null;}
+    case 'opassign':{var cur=this.eval(s.target,env);var rv=this.eval(s.val,env);this.assignTo(s.target,this.binop(s.op.slice(0,-1),cur,rv),env);return null;}
+    case 'return':return {__sig:RET,v:s.v?this.eval(s.v,env):undefined};
+    case 'break':return {__sig:BRK,v:s.v?this.eval(s.v,env):undefined};
+    case 'continue':return {__sig:CONT};
+    case 'fn':this.fns[s.name]=s;return null;
+    default:{var rr=this.eval(s,env);if(rr&&rr.__sig)return rr;return null;}
+  }
+};
+Rust.prototype.bindPat=function(pat,v,env){
+  if(pat.k==='bind')env[pat.name]=v;
+  else if(pat.k==='wild'){}
+  else if(pat.k==='tuplepat'){for(var i=0;i<pat.items.length;i++)this.bindPat(pat.items[i],v?v[i]:undefined,env);}
+};
+Rust.prototype.assignTo=function(t,val,env){
+  if(t.k==='id'){this.setVar(env,t.v,val);return;}
+  if(t.k==='index'){var o=this.eval(t.o,env);var i=this.eval(t.i,env);if(o)o[i]=val;return;}
+  if(t.k==='field'){var ob=this.eval(t.o,env);if(ob)ob[t.f]=val;return;}
+  if(t.k==='deref'){this.assignTo(t.e,val,env);return;}
+  if(t.k==='tupleidx'){var o2=this.eval(t.o,env);if(o2)o2[t.i]=val;return;}
+};
+Rust.prototype.setVar=function(env,name,val){var e=env;while(e){if(Object.prototype.hasOwnProperty.call(e,name)){e[name]=val;return;}e=Object.getPrototypeOf(e);}env[name]=val;};
+Rust.prototype.eval=function(n,env){
+  switch(n.k){
+    case 'num':return n.v;case 'str':return n.v;case 'bool':return n.v;case 'unit':return undefined;
+    case 'id':{var e=env;while(e){if(Object.prototype.hasOwnProperty.call(e,n.v))return e[n.v];e=Object.getPrototypeOf(e);}
+      if(this.fns[n.v])return {__fnref:this.fns[n.v]};return undefined;}
+    case 'ref':return this.eval(n.e,env);
+    case 'deref':return this.eval(n.e,env);
+    case 'un':{var v=this.eval(n.e,env);if(n.op==='-')return -this.num(v);if(n.op==='!')return (typeof v==='boolean')?!v:~this.num(v);return v;}
+    case 'bin':return this.binop(n.op,this.eval(n.l,env),this.eval(n.r,env));
+    case 'range':return {__range:1,lo:this.num(this.eval(n.lo,env)),hi:n.hi?this.num(this.eval(n.hi,env)):0,incl:n.incl};
+    case 'array':return n.items.map(it=>this.eval(it,env));
+    case 'arrayrepeat':{var el=this.eval(n.el,env);var c=this.num(this.eval(n.count,env));var a=[];for(var i=0;i<c;i++)a.push(el);return a;}
+    case 'tuple':return n.items.map(it=>this.eval(it,env));
+    case 'tupleidx':{var o=this.eval(n.o,env);return o?o[n.i]:undefined;}
+    case 'index':{var o2=this.eval(n.o,env);var ix=this.eval(n.i,env);if(o2&&o2.__range)return o2;if(typeof o2==='string')return o2[ix];return o2?o2[ix]:undefined;}
+    case 'field':{var ob=this.eval(n.o,env);return ob?ob[n.f]:undefined;}
+    case 'block':return this.evalBlock(n,env);
+    case 'if':{if(this.truthy(this.eval(n.cond,env)))return this.evalBlock(n.then,env);if(n.els)return n.els.k==='block'?this.evalBlock(n.els,env):this.eval(n.els,env);return undefined;}
+    case 'while':{var g=0;while(this.truthy(this.eval(n.cond,env))){var r=this.evalBlock(n.body,env);if(r&&r.__sig===BRK)break;if(r&&r.__sig===RET)return r;if(++g>1000000)break;}return undefined;}
+    case 'loop':{var g2=0;for(;;){var r2=this.evalBlock(n.body,env);if(r2&&r2.__sig===BRK)return r2.v;if(r2&&r2.__sig===RET)return r2;if(++g2>1000000)break;}return undefined;}
+    case 'for':return this.evalFor(n,env);
+    case 'match':return this.evalMatch(n,env);
+    case 'call':return this.evalCall(n,env);
+    case 'method':return this.evalMethod(n,env);
+    case 'macro':return this.evalMacro(n,env);
+    case 'structlit':return this.evalStructLit(n,env);
+    case 'path':return this.evalPath(n,env);
+    case 'closure':return {__closure:n,env:env};
+    case 'try':{var tv=this.eval(n.e,env);if(tv&&tv.__enum&&tv.variant==='Err')throw {__ctrl:1};if(tv&&tv.__enum&&tv.variant==='Some')return tv.data[0];if(tv&&tv.__enum&&tv.variant==='Ok')return tv.data[0];return tv;}
+    default:return undefined;
+  }
+};
+Rust.prototype.evalFor=function(n,env){
+  var it=this.eval(n.iter,env);var items;
+  if(it&&it.__range){items=[];var hi=it.incl?it.hi+1:it.hi;for(var i=it.lo;i<hi;i++)items.push(i);}
+  else if(Array.isArray(it))items=it;
+  else if(typeof it==='string')items=it.split('');
+  else items=[];
+  for(var j=0;j<items.length;j++){var e2=Object.create(env);this.bindPat(n.pat,items[j],e2);var r=this.evalBlock(n.body,e2);if(r&&r.__sig===BRK)break;if(r&&r.__sig===RET)return r;}
+  return undefined;
+};
+Rust.prototype.evalMatch=function(n,env){
+  var d=this.eval(n.disc,env);
+  for(var i=0;i<n.arms.length;i++){var arm=n.arms[i];
+    for(var p=0;p<arm.pats.length;p++){var e2=Object.create(env);if(this.matchPat(arm.pats[p],d,e2)){if(arm.guard&&!this.truthy(this.eval(arm.guard,e2)))continue;return arm.body.k==='block'?this.evalBlock(arm.body,e2):this.eval(arm.body,e2);}}
+  }
+  return undefined;
+};
+Rust.prototype.matchPat=function(pat,v,env){
+  if(pat.k==='wild')return true;
+  if(pat.k==='litpat')return this.eq(pat.v,v);
+  if(pat.k==='rangepat')return this.num(v)>=pat.lo&&this.num(v)<=pat.hi;
+  if(pat.k==='variantpat'){
+    if(v&&v.__enum){if(v.variant===pat.name){for(var i=0;i<pat.binds.length;i++)this.bindMatch(pat.binds[i],v.data?v.data[i]:undefined,env);return true;}return false;}
+    // Some/None/Ok/Err on bare values, or a binding name
+    if(pat.name==='None')return v===undefined||v===null||(v&&v.__enum&&v.variant==='None');
+    if((pat.name==='Some'||pat.name==='Ok'||pat.name==='Err')&&v&&v.__enum)return v.variant===pat.name&&(this.bindMatch(pat.binds[0],v.data[0],env),true);
+    // plain binding
+    if(pat.binds.length===0){env[pat.name]=v;return true;}
+    return false;
+  }
+  return false;
+};
+Rust.prototype.bindMatch=function(pat,v,env){if(!pat)return;if(pat.k==='variantpat'&&pat.binds.length===0)env[pat.name]=v;else if(pat.k==='wild'){}else this.matchPat(pat,v,env);};
+Rust.prototype.evalCall=function(n,env){
+  var self=this;var A=function(){return n.args.map(a=>self.eval(a,env));};
+  if(n.fn.k==='id'){
+    var name=n.fn.v;
+    if(this.fns[name])return this.callFn(this.fns[name],A(),this.genv(env));
+    if(this.enums['Option']||true){ if(name==='Some')return {__enum:1,variant:'Some',data:A()}; if(name==='None')return {__enum:1,variant:'None',data:[]}; if(name==='Ok')return {__enum:1,variant:'Ok',data:A()}; if(name==='Err')return {__enum:1,variant:'Err',data:A()}; }
+    if(name==='String')return '';
+    var fv=this.lookup(env,name);if(fv&&fv.__closure)return this.callClosure(fv,A());if(fv&&fv.__fnref)return this.callFn(fv.__fnref,A(),this.genv(env));
+    // tuple struct constructor
+    if(this.structs[name])return this.makeTupleStruct(name,A());
+  }
+  if(n.fn.k==='path'){return this.evalPathCall(n.fn,A(),n.args,env);}
+  var callee=this.eval(n.fn,env);
+  if(callee&&callee.__closure)return this.callClosure(callee,A());
+  if(callee&&callee.__fnref)return this.callFn(callee.__fnref,A(),this.genv(env));
+  return undefined;
+};
+Rust.prototype.callClosure=function(c,args){var e=Object.create(c.env);(c.__closure.params||[]).forEach((p,i)=>{e[p]=args[i];});var b=c.__closure.body;return b.k==='block'?this.evalBlock(b,e):this.eval(b,e);};
+Rust.prototype.makeTupleStruct=function(name,args){var o={__type:name};args.forEach((a,i)=>{o[i]=a;});return o;};
+Rust.prototype.evalPath=function(n,env){
+  // Enum::Variant  (unit variant)  or  Type::CONST
+  var base=n.o.k==='id'?n.o.v:null;
+  if(base&&this.enums[base])return {__enum:1,variant:n.seg,data:[]};
+  if(n.seg==='MAX')return 2147483647;if(n.seg==='MIN')return -2147483648;
+  if(base==='None'||n.seg==='None')return {__enum:1,variant:'None',data:[]};
+  return {__path:base,seg:n.seg};
+};
+Rust.prototype.evalPathCall=function(pathNode,args,argNodes,env){
+  var base=pathNode.o.k==='id'?pathNode.o.v:(pathNode.o.k==='path'?pathNode.o.seg:null);
+  var seg=pathNode.seg;
+  // Vec::new, String::from, etc.
+  if(base==='Vec'){if(seg==='new')return [];if(seg==='from')return (args[0]||[]).slice();}
+  if(base==='String'){if(seg==='new')return '';if(seg==='from')return ''+args[0];}
+  if(base==='HashMap'||base==='BTreeMap'){if(seg==='new')return {__map:1,m:{}};}
+  if(base==='HashSet'){if(seg==='new')return {__set:1,s:{}};}
+  // Enum::Variant(args)
+  if(base&&this.enums[base])return {__enum:1,variant:seg,data:args};
+  if(seg==='Some')return {__enum:1,variant:'Some',data:args};
+  if(seg==='Ok')return {__enum:1,variant:'Ok',data:args};
+  if(seg==='Err')return {__enum:1,variant:'Err',data:args};
+  // associated fn on a struct impl (Type::new)
+  if(base&&this.methods[base]&&this.methods[base][seg])return this.callFn(this.methods[base][seg],args,this.genv(env));
+  return undefined;
+};
+Rust.prototype.evalMethod=function(n,env){
+  var self=this;var o=this.eval(n.o,env);var args=n.args.map(a=>self.eval(a,env));var m=n.m;
+  // user method
+  if(o&&o.__type&&this.methods[o.__type]&&this.methods[o.__type][m])return this.callFn(this.methods[o.__type][m],args,this.genv(env),o);
+  // Vec methods
+  if(Array.isArray(o)){
+    if(m==='push'){o.push(args[0]);return undefined;}
+    if(m==='pop'){var v=o.pop();return v===undefined?{__enum:1,variant:'None',data:[]}:{__enum:1,variant:'Some',data:[v]};}
+    if(m==='len')return o.length;if(m==='is_empty')return o.length===0;
+    if(m==='contains')return o.indexOf(args[0]!==undefined?args[0]:args[0])>=0;
+    if(m==='iter'||m==='into_iter'||m==='iter_mut')return o.slice();
+    if(m==='sort'){o.sort((a,b)=>this.num(a)-this.num(b));return undefined;}
+    if(m==='reverse'){o.reverse();return undefined;}
+    if(m==='first')return o.length?{__enum:1,variant:'Some',data:[o[0]]}:{__enum:1,variant:'None',data:[]};
+    if(m==='last')return o.length?{__enum:1,variant:'Some',data:[o[o.length-1]]}:{__enum:1,variant:'None',data:[]};
+    if(m==='get'){var gi=this.num(args[0]);return (gi>=0&&gi<o.length)?{__enum:1,variant:'Some',data:[o[gi]]}:{__enum:1,variant:'None',data:[]};}
+    if(m==='sum')return o.reduce((t,x)=>t+this.num(x),0);
+    if(m==='count')return o.length;
+    if(m==='map'){var c=args[0];return o.map(x=>this.callClosure(c,[x]));}
+    if(m==='filter'){var c2=args[0];return o.filter(x=>this.truthy(this.callClosure(c2,[x])));}
+    if(m==='collect')return o.slice();
+    if(m==='max')return o.length?{__enum:1,variant:'Some',data:[Math.max.apply(null,o.map(x=>this.num(x)))]}:{__enum:1,variant:'None',data:[]};
+    if(m==='min')return o.length?{__enum:1,variant:'Some',data:[Math.min.apply(null,o.map(x=>this.num(x)))]}:{__enum:1,variant:'None',data:[]};
+    if(m==='join')return o.map(x=>this.fmt(x)).join(args[0]);
+    if(m==='clone')return o.slice();
+    if(m==='enumerate')return o.map((x,i)=>[i,x]);
+  }
+  // range methods
+  if(o&&o.__range){var items=[];var hi=o.incl?o.hi+1:o.hi;for(var i=o.lo;i<hi;i++)items.push(i);
+    if(m==='sum')return items.reduce((t,x)=>t+x,0);if(m==='collect')return items;if(m==='rev')return items.reverse();
+    if(m==='map')return items.map(x=>this.callClosure(args[0],[x]));if(m==='count')return items.length;
+    if(m==='filter')return items.filter(x=>this.truthy(this.callClosure(args[0],[x])));
+  }
+  // String/&str methods
+  if(typeof o==='string'){
+    if(m==='len')return o.length;if(m==='to_uppercase')return o.toUpperCase();if(m==='to_lowercase')return o.toLowerCase();
+    if(m==='to_string'||m==='to_owned'||m==='clone'||m==='into')return o;if(m==='trim')return o.trim();
+    if(m==='contains')return o.indexOf(''+args[0])>=0;if(m==='starts_with')return o.indexOf(''+args[0])===0;if(m==='ends_with')return o.endsWith(''+args[0]);
+    if(m==='push_str'){return undefined;}if(m==='replace')return o.split(args[0]).join(args[1]);
+    if(m==='split')return o.split(args[0]);if(m==='chars')return o.split('');if(m==='bytes')return o.split('').map(ch=>ch.charCodeAt(0));
+    if(m==='parse'){var num=parseFloat(o);return isNaN(num)?{__enum:1,variant:'Err',data:['parse error']}:{__enum:1,variant:'Ok',data:[num]};}
+    if(m==='repeat')return o.repeat(this.num(args[0]));if(m==='as_str')return o;if(m==='is_empty')return o.length===0;
+  }
+  // Option/Result methods
+  if(o&&o.__enum){
+    if(m==='unwrap'){if(o.variant==='Some'||o.variant==='Ok')return o.data[0];throw new Error('called unwrap on '+o.variant);}
+    if(m==='unwrap_or')return (o.variant==='Some'||o.variant==='Ok')?o.data[0]:args[0];
+    if(m==='is_some')return o.variant==='Some';if(m==='is_none')return o.variant==='None';
+    if(m==='is_ok')return o.variant==='Ok';if(m==='is_err')return o.variant==='Err';
+    if(m==='expect'){if(o.variant==='Some'||o.variant==='Ok')return o.data[0];throw new Error(''+args[0]);}
+  }
+  if(typeof o==='number'){
+    if(m==='pow')return Math.pow(o,this.num(args[0]));if(m==='abs')return Math.abs(o);
+    if(m==='to_string')return String(o);if(m==='sqrt')return Math.sqrt(o);
+    if(m==='wrapping_add')return o+this.num(args[0]);if(m==='checked_add')return {__enum:1,variant:'Some',data:[o+this.num(args[0])]};
+    if(m==='max')return Math.max(o,this.num(args[0]));if(m==='min')return Math.min(o,this.num(args[0]));
+  }
+  if(o&&o.__map){
+    if(m==='insert'){o.m[this.mk(args[0])]=args[1];return undefined;}
+    if(m==='get'){var kk=this.mk(args[0]);return (kk in o.m)?{__enum:1,variant:'Some',data:[o.m[kk]]}:{__enum:1,variant:'None',data:[]};}
+    if(m==='len')return Object.keys(o.m).length;if(m==='contains_key')return this.mk(args[0]) in o.m;
+  }
+  return undefined;
+};
+Rust.prototype.evalMacro=function(n,env){
+  var name=n.name;var self=this;
+  if(name==='println'||name==='print'){
+    if(n.args.length===0){this.out.push(name==='println'?'\n':'');return undefined;}
+    var fmt=this.eval(n.args[0],env);var rest=n.args.slice(1).map(a=>self.eval(a,env));
+    this.out.push(this.rustFmt(''+fmt,rest)+(name==='println'?'\n':''));return undefined;
+  }
+  if(name==='format'){var f=this.eval(n.args[0],env);var r=n.args.slice(1).map(a=>self.eval(a,env));return this.rustFmt(''+f,r);}
+  if(name==='vec'){return n.args.map(a=>self.eval(a,env));}
+  if(name==='panic'){throw new Error('panic: '+(n.args.length?this.fmt(this.eval(n.args[0],env)):''));}
+  if(name==='assert'||name==='assert_eq'||name==='debug_assert'){return undefined;}
+  return undefined;
+};
+Rust.prototype.evalStructLit=function(n,env){
+  var name=n.name.k==='id'?n.name.v:(n.name.k==='path'?n.name.seg:null);
+  var o={__type:name};var self=this;
+  n.fields.forEach(function(f){o[f.name]=f.val?self.eval(f.val,env):(name in env?undefined:self.lookup(env,f.name));});
+  return o;
+};
+Rust.prototype.genv=function(env){var e=env;while(e&&!e.__g)e=Object.getPrototypeOf(e);return e||env;};
+Rust.prototype.lookup=function(env,name){var e=env;while(e){if(Object.prototype.hasOwnProperty.call(e,name))return e[name];e=Object.getPrototypeOf(e);}return undefined;};
+Rust.prototype.binop=function(op,a,b){
+  switch(op){
+    case '+':if(typeof a==='string'||typeof b==='string')return this.fmt(a)+this.fmt(b);return this.num(a)+this.num(b);
+    case '-':return this.num(a)-this.num(b);case '*':return this.num(a)*this.num(b);
+    case '/':{var x=this.num(a),y=this.num(b);return (Number.isInteger(x)&&Number.isInteger(y))?Math.trunc(x/y):x/y;}
+    case '%':return this.num(a)%this.num(b);
+    case '==':return this.eq(a,b);case '!=':return !this.eq(a,b);
+    case '<':return this.num(a)<this.num(b);case '>':return this.num(a)>this.num(b);
+    case '<=':return this.num(a)<=this.num(b);case '>=':return this.num(a)>=this.num(b);
+    case '&&':return this.truthy(a)&&this.truthy(b);case '||':return this.truthy(a)||this.truthy(b);
+    case '&':return this.num(a)&this.num(b);case '|':return this.num(a)|this.num(b);case '^':return this.num(a)^this.num(b);
+    case '<<':return this.num(a)<<this.num(b);case '>>':return this.num(a)>>this.num(b);
+  }return undefined;
+};
+Rust.prototype.eq=function(a,b){if(typeof a==='number'||typeof b==='number')return this.num(a)===this.num(b);return a===b;};
+Rust.prototype.num=function(v){if(typeof v==='number')return v;if(typeof v==='boolean')return v?1:0;var f=parseFloat(v);return isNaN(f)?0:f;};
+Rust.prototype.truthy=function(v){if(typeof v==='boolean')return v;if(typeof v==='number')return v!==0;if(v===null||v===undefined)return false;if(Array.isArray(v))return v.length>0;if(typeof v==='string')return v.length>0;return true;};
+Rust.prototype.mk=function(k){return typeof k==='number'?'n:'+k:'s:'+k;};
+Rust.prototype.fmt=function(v){
+  if(v===undefined||v===null)return '()';
+  if(typeof v==='boolean')return v?'true':'false';
+  if(typeof v==='number')return String(v);
+  if(Array.isArray(v))return '['+v.map(x=>this.fmt(x)).join(', ')+']';
+  if(v&&v.__enum){if(v.data&&v.data.length)return v.variant+'('+v.data.map(x=>this.fmt(x)).join(', ')+')';return v.variant;}
+  if(v&&v.__map){var ks=Object.keys(v.m);return '{'+ks.map(k=>this.fmt(k.slice(2))+': '+this.fmt(v.m[k])).join(', ')+'}';}
+  if(v&&v.__type){var st=this.structs[v.__type];if(st&&!st.tuple)return v.__type+' { '+st.fields.map(f=>f+': '+this.fmt(v[f])).join(', ')+' }';if(st&&st.tuple)return v.__type+'('+st.fields.map(f=>this.fmt(v[f])).join(', ')+')';}
+  return String(v);
+};
+Rust.prototype.rustFmt=function(fmt,args){
+  var self=this,i=0;
+  return fmt.replace(/\{([^}]*)\}/g,function(_,spec){
+    var a;if(spec&&/^\d+$/.test(spec))a=args[parseInt(spec)];else a=args[i++];
+    if(/:\?|^\?$/.test(spec)||spec.indexOf('?')>=0)return self.fmtDebug(a);
+    var m=spec.match(/:.*?\.(\d+)/);if(m)return self.num(a).toFixed(parseInt(m[1]));
+    var mb=spec.match(/:.*?b$/);if(mb)return Math.trunc(self.num(a)).toString(2);
+    var mx=spec.match(/:.*?x$/);if(mx)return Math.trunc(self.num(a)).toString(16);
+    return self.fmt(a);
+  });
+};
+Rust.prototype.fmtDebug=function(v){if(typeof v==='string')return '"'+v+'"';return this.fmt(v);};
+if(typeof module!=='undefined')module.exports={Rust:Rust,tokenize:tokenize};
+global.Rust=Rust;
+})(typeof window!=='undefined'?window:globalThis);
+
+var CInterp=(typeof window!=='undefined'&&window.Rust)?window.Rust:Rust;
+
+/* ============ UI layer ============ */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escA(s){return esc(s).replace(/"/g,'&quot;');}
+var KW=/\b(int|char|float|double|long|short|unsigned|signed|void|const|static|struct|union|enum|typedef|if|else|for|while|do|return|break|continue|switch|case|default|sizeof|goto|NULL)\b/g;
+function hlWords(s){return esc(s).replace(KW,'<span class="tok-key">$1</span>');}
+function hl(code){
+  var re=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d+\.?\d*\b)/g;
+  var out='',last=0,m;
+  while((m=re.exec(code))){
+    out+=hlWords(code.slice(last,m.index));
+    if(m[1])out+='<span class="tok-com">'+esc(m[1])+'</span>';
+    else if(m[2])out+='<span class="tok-pre">'+esc(m[2])+'</span>';
+    else if(m[3])out+='<span class="tok-str">'+esc(m[3])+'</span>';
+    else if(m[4])out+='<span class="tok-num">'+esc(m[4])+'</span>';
+    last=re.lastIndex;
+  }
+  out+=hlWords(code.slice(last));
+  return out;
+}
+function codeblock(code,title){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'c')+'</span><div class="spacer" style="flex:1"></div>'
+    +'<button class="btn sm" onclick="sendToRunner(this)" data-code="'+escA(code)+'">► Run</button></div>'
+    +'<pre>'+hl(code)+'</pre></div>';
+}
+function staticblock(code,title,label){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'c')+'</span><div class="spacer" style="flex:1"></div><span style="color:#94a3b8;font-size:11px">'+(label||'illustrative')+'</span></div><pre>'+hl(code)+'</pre></div>';
+}
+function sendToRunner(btn){ document.getElementById('cinput').value=btn.getAttribute('data-code'); openTerm(); runConsole(); }
+
+function renderResult(r){
+  var h='';
+  if(r.out&&r.out.length)h+='<pre class="cout">'+esc(r.out)+'</pre>';
+  if(r.error)h+='<div class="err">error: '+esc(r.error)+'</div>';
+  if(!h)h='<div class="ok">(ran — no output. Use <code>printf</code> to print something.)</div>';
+  return h;
+}
+function runConsole(){ document.getElementById('result').innerHTML=renderResult(new CInterp().run(document.getElementById('cinput').value)); }
+function openTerm(){document.getElementById('termpanel').classList.add('open');document.body.classList.add('term-open');if(window.innerWidth<=1100)document.getElementById('termbackdrop').classList.add('show');var i=document.getElementById('cinput');if(i)i.focus();}
+function closeTerm(){document.getElementById('termpanel').classList.remove('open');document.body.classList.remove('term-open');document.getElementById('termbackdrop').classList.remove('show');}
+var QUICK=[['printf','printf("%d\\n", 42);'],['loop','int i; for(i=0;i<5;i++) printf("%d ", i);'],['array','int a[3]={1,2,3}; printf("%d", a[0]+a[2]);'],['pointer','int x=5; int *p=&x; *p=99; printf("%d", x);'],['func','int sq(int n){return n*n;} printf("%d", sq(7));']];
+function renderQuick(){document.getElementById('quickref').innerHTML=QUICK.map(function(q){return '<span class="chip" onclick="document.getElementById(\'cinput\').value=this.getAttribute(\'data-c\');runConsole();" data-c="'+escA(q[1])+'"><b>'+esc(q[0])+'</b></span>';}).join('');}
+
+/* ---------- render ---------- */
+var CUR=0;
+function renderSide(){
+  var el=document.getElementById('side');var h='';var part=null,mod=null;
+  LESSONS.forEach(function(L,i){
+    if(L.part!==part){part=L.part;h+='<div class="part">'+esc(part)+'</div>';mod=null;}
+    if(L.module!==mod){mod=L.module;h+='<div class="mod">'+esc(mod)+'</div>';}
+    var done=isDone(i)?' done':'';var active=i===CUR?' active':'';
+    h+='<a class="lesson'+done+active+'" onclick="go('+i+')"><span class="tick"'+(L.ref?' style="border:0;font-size:12px"':'')+'>'+(L.ref?'📘':(isDone(i)?'✓':''))+'</span>'+esc(L.title)+'</a>';
+  });
+  el.innerHTML=h;
+}
+function renderLesson(){
+  var L=LESSONS[CUR];
+  var h='<div class="lesson-head"><div class="crumb">'+esc(L.part)+' · '+esc(L.module)+'</div><h1>'+esc(L.title)+'</h1></div>';
+  h+='<div class="lesson-body">'+L.body+'</div>';
+  if(L.exercise){
+    var ex=L.exercise;
+    h+='<div class="exercise"><h3>✎ Your turn</h3><p>'+ex.prompt+'</p>'
+      +'<textarea id="exin" spellcheck="false">'+esc(ex.starter||'')+'</textarea>'
+      +'<div class="row"><button class="btn primary sm" onclick="checkExercise()">Check answer</button>'
+      +'<button class="btn sm" onclick="runExercise()">Just run it</button>'
+      +(ex.hint?'<button class="btn sm" onclick="document.getElementById(\'hint\').classList.toggle(\'hidden\')">Hint</button>':'')
+      +'<button class="btn sm" onclick="document.getElementById(\'exin\').value=this.getAttribute(\'data-s\');" data-s="'+escA(ex.solution)+'">Reveal solution</button>'
+      +'<span class="verdict" id="exverdict"></span></div>'
+      +(ex.hint?'<div id="hint" class="note hidden" style="margin-top:10px">'+ex.hint+'</div>':'')
+      +'<div class="exout" id="exout"></div></div>';
+  }
+  var isLast=CUR===LESSONS.length-1;
+  var nextBtn=isLast?'':'<button class="btn" onclick="go('+(CUR+1)+')">Next →</button>';
+  var navRight='';
+  if(L.ref||L.exercise||L.id==='quiz'){navRight=nextBtn;}
+  else{navRight=(isDone(CUR)?'<button class="btn" disabled>✓ Completed</button>':'<button class="btn primary" onclick="markRead()">Mark as done ✓</button>')+(nextBtn?' '+nextBtn:'');}
+  h+='<div class="lesson-nav"><button class="btn" onclick="go('+(CUR-1)+')" '+(CUR===0?'disabled':'')+'>← Previous</button><div style="display:flex;gap:8px;align-items:center">'+navRight+'</div></div>';
+  document.getElementById('content').innerHTML=h;
+  document.getElementById('content').scrollTop=0;
+  if(L.onRender)L.onRender();
+}
+function go(i){if(i<0||i>=LESSONS.length)return;CUR=i;renderSide();renderLesson();if(window.innerWidth<=900)document.querySelector('nav.side').classList.remove('open');}
+function markRead(){setDone(CUR);renderLesson();}
+
+function norm(s){return (s||'').replace(/\s+$/,'');}
+function runExercise(){ var r=new CInterp().run(document.getElementById('exin').value); document.getElementById('exout').textContent=(r.out||'')+(r.error?'\n[error] '+r.error:'')||'(no output)'; }
+function checkExercise(){
+  var ex=LESSONS[CUR].exercise,code=document.getElementById('exin').value;
+  if(!code.trim())return;
+  var got=new CInterp().run(code), want=new CInterp().run(ex.solution);
+  document.getElementById('exout').textContent=(got.out||'')+(got.error?'\n[error] '+got.error:'')||'(no output)';
+  var v=document.getElementById('exverdict');
+  if(got.error){v.className='verdict no';v.textContent='✗ error — '+got.error;return;}
+  if(norm(got.out)===norm(want.out)){v.className='verdict ok';v.textContent='✓ correct!';setDone(CUR);renderSide();updateProgress();}
+  else{v.className='verdict no';v.textContent='✗ not quite — output doesn\'t match yet.';}
+}
+
+var doneSet=new Set();
+function loadDone(){try{doneSet=new Set(JSON.parse(localStorage.getItem('rustlab_done')||'[]'));}catch(e){doneSet=new Set();}}
+function saveDone(){try{localStorage.setItem('rustlab_done',JSON.stringify(Array.from(doneSet)));}catch(e){}}
+function isDone(i){return doneSet.has(LESSONS[i].id);}
+function setDone(i){doneSet.add(LESSONS[i].id);saveDone();updateProgress();renderSide();}
+function updateProgress(){var total=LESSONS.filter(function(l){return !l.ref;}).length;var p=Math.round(100*doneSet.size/Math.max(1,total));document.getElementById('progfill').style.width=p+'%';document.getElementById('progtxt').textContent=p+'%';}
+document.getElementById('themebtn').onclick=function(){var r=document.documentElement;var cur=r.getAttribute('data-theme');var next=cur==='dark'?'light':(cur==='light'?'dark':'dark');r.setAttribute('data-theme',next);try{localStorage.setItem('rustlab_theme',next);}catch(e){}};
+try{var _t=localStorage.getItem('rustlab_theme');if(_t)document.documentElement.setAttribute('data-theme',_t);}catch(e){}
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){if(document.activeElement&&document.activeElement.id==='exin')checkExercise();else runConsole();}});
+
+/* ===================== QUIZ ===================== */
+var QUIZ=[
+ {s:"F",d:"Easy",q:"How do you make a variable mutable in Rust?",o:["var x","let mut x","mutable x","let x!"],c:"let mut x",e:"Variables are immutable by default; opt in with 'mut'."},
+ {s:"F",d:"Easy",q:"println! is a...",o:["function","macro (note the !)","keyword","type"],c:"macro (note the !)",e:"The ! marks a macro; {} are placeholders for arguments."},
+ {s:"F",d:"Easy",q:"let x = 5; x = 6; in Rust is...",o:["fine","a compile error (x is immutable)","a runtime panic","a warning"],c:"a compile error (x is immutable)",e:"Immutable by default — you'd need 'let mut x'."},
+ {s:"F",d:"Easy",q:"A function's return value with no semicolon is...",o:["discarded","the last expression (implicit return)","always 0","an error"],c:"the last expression (implicit return)",e:"The final expression (no ;) is returned; 'return' is for early exits."},
+ {s:"F",d:"Medium",q:"0..=5 is a range that...",o:["excludes 5","includes 5","is empty","counts down"],c:"includes 5",e:"..= is inclusive; 0..5 excludes the upper bound."},
+ {s:"F",d:"Medium",q:"match in Rust must be...",o:["sorted","exhaustive (cover every case)","under 10 arms","numeric"],c:"exhaustive (cover every case)",e:"The compiler rejects a match that misses a case — a safety feature."},
+ {s:"F",d:"Medium",q:"Rust represents a maybe-absent value with...",o:["null","Option<T> (Some/None)","nil","void"],c:"Option<T> (Some/None)",e:"Rust has no null; Option forces you to handle the None case."},
+ {s:"F",d:"Medium",q:"if in Rust is...",o:["a statement only","an expression that returns a value","a macro","deprecated"],c:"an expression that returns a value",e:"let x = if c { 1 } else { 2 }; works."},
+ {s:"F",d:"Hard",q:"Accessing v[99] on a short Vec...",o:["corrupts memory","panics (bounds-checked)","returns None","returns 0"],c:"panics (bounds-checked)",e:"Safe crash, never corruption; use v.get(99) for an Option."},
+ {s:"F",d:"Hard",q:"Recoverable errors use which type?",o:["Exception","Result<T,E> (Ok/Err)","Error*","panic"],c:"Result<T,E> (Ok/Err)",e:"Handle with match, ?, or unwrap; panics are for unrecoverable states."},
+ {s:"F",d:"Hard",q:"Rust iterators like .iter().filter().map() are...",o:["slow","zero-cost abstractions (as fast as a loop)","interpreted","GC'd"],c:"zero-cost abstractions (as fast as a loop)",e:"They compile to code as efficient as hand-written loops."},
+ {s:"F",d:"Impossible",q:"The ? operator in Rust...",o:["asks for input","propagates an error (early-returns Err/None)","is a ternary","prints debug"],c:"propagates an error (early-returns Err/None)",e:"It unwraps Ok/Some or returns the Err/None from the function."},
+ {s:"F",d:"Impossible",q:"'Shadowing' means...",o:["hiding a type","re-binding a name with let (even to a new type)","a lifetime","a trait"],c:"re-binding a name with let (even to a new type)",e:"let x = x.len(); re-binds x — distinct from mutation."},
+ {s:"S",d:"Easy",q:"Rust's headline security property is...",o:["it's interpreted","memory safety without a garbage collector","built-in antivirus","automatic encryption"],c:"memory safety without a garbage collector",e:"The borrow checker proves safety at compile time, zero runtime cost."},
+ {s:"S",d:"Easy",q:"In safe Rust, a double-free is...",o:["common","impossible — single owner frees once","a runtime check","a warning"],c:"impossible — single owner frees once",e:"Ownership guarantees exactly one free; the whole class is gone."},
+ {s:"S",d:"Medium",q:"The borrow checker's core rule is...",o:["no loops","either many &T OR one &mut T, never both","no recursion","one function per file"],c:"either many &T OR one &mut T, never both",e:"Aliasing XOR mutation — which makes data races impossible by construction."},
+ {s:"S",d:"Medium",q:"Which bug class is NOT prevented by safe Rust?",o:["use-after-free","data races","SQL injection","buffer overflow"],c:"SQL injection",e:"Memory safety ≠ logic safety; injection depends on input reaching a sink."},
+ {s:"S",d:"Medium",q:"The 'unsafe' keyword...",o:["disables the compiler","unlocks raw pointers/FFI — you uphold the invariants","speeds up builds","is never needed ever"],c:"unlocks raw pointers/FFI — you uphold the invariants",e:"Inside unsafe you can reintroduce C-style bugs — keep it tiny and audited."},
+ {s:"S",d:"Hard",q:"Why can calling unwrap() on attacker input be a security issue?",o:["it's slow","a panic aborts the thread — a DoS","it leaks memory","it's always UB"],c:"a panic aborts the thread — a DoS",e:"Prefer match/?/unwrap_or on untrusted input to avoid attacker-triggered panics."},
+ {s:"S",d:"Hard",q:"Integer overflow in a Rust RELEASE build by default...",o:["panics","wraps silently","is a compile error","returns None"],c:"wraps silently",e:"Debug panics; release wraps. Use checked_add/saturating_* for sensitive math."},
+ {s:"S",d:"Impossible",q:"Which tool flags Rust crates with known CVEs?",o:["cargo build","cargo audit (RustSec DB)","rustfmt","clippy only"],c:"cargo audit (RustSec DB)",e:"cargo audit + cargo deny are the supply-chain hygiene tools; Cargo.lock pins versions."},
+ {s:"S",d:"Impossible",q:"Why do CISA and the NSA recommend Rust for new code?",o:["it's trendy","it removes the memory-safety bug class (~70% of serious CVEs) without GC cost","it's the fastest","it has the most libraries"],c:"it removes the memory-safety bug class (~70% of serious CVEs) without GC cost",e:"Compile-time safety + native performance is the combination they're after."},
+ {s:"F",d:"Easy",q:"Which keeps using s1 after 'let s2 = s1;' for a String?",o:["nothing — s1 was moved","s1.clone()","s1.keep()","a semicolon"],c:"s1.clone()",e:"Assigning a String moves ownership; clone() makes a separate copy."},
+ {s:"S",d:"Easy",q:"Rust eliminates the 'billion-dollar mistake' by...",o:["banning pointers","having no null — using Option<T>","a null checker","runtime guards"],c:"having no null — using Option<T>",e:"No null means no null-pointer dereference bugs."},
+ {s:"F",d:"Medium",q:"Methods take &self to...",o:["take ownership","borrow the instance (read-only)","copy it","delete it"],c:"borrow the instance (read-only)",e:"&self borrows; &mut self borrows mutably; self takes ownership."},
+ {s:"S",d:"Medium",q:"'Fearless concurrency' in Rust comes from...",o:["a global lock","the borrow checker preventing data races at compile time","disabling threads","a special runtime"],c:"the borrow checker preventing data races at compile time",e:"Aliasing-XOR-mutation makes data races a compile error."}
+];
+var SECNAME={F:"Rust Foundations",S:"Rust Security"};
+var DCOLOR={Easy:"var(--good)",Medium:"var(--accent2)",Hard:"var(--warn)",Impossible:"var(--bad)"};
+var TIERS=[["F","Easy"],["F","Medium"],["F","Hard"],["F","Impossible"],["S","Easy"],["S","Medium"],["S","Hard"],["S","Impossible"]];
+var QSEQ=[],QI=0,QFIRST=0,QTRIED=false;
+function qshuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function buildQuizSeq(){QSEQ=[];TIERS.forEach(function(t){var g=QUIZ.filter(function(q){return q.s===t[0]&&q.d===t[1];});qshuffle(g);g.forEach(function(q){QSEQ.push(q);});});QI=0;QFIRST=0;}
+function renderQuizStep(){
+  var host=document.getElementById("quizbox");if(!host)return;
+  if(QI>=QSEQ.length){
+    var pct=Math.round(100*QFIRST/QSEQ.length);
+    host.innerHTML='<div class="note" style="text-align:center;font-size:16px"><div style="font-size:40px">\u{1F3C6}</div><b>Complete — all '+QSEQ.length+' questions solved.</b><br>First-try correct: <b>'+QFIRST+' / '+QSEQ.length+' ('+pct+'%)</b><br><small style="color:var(--muted)">'+(pct>=80?"Excellent command of C.":pct>=60?"Strong — review the few that tripped you.":"Good persistence — revisit the lessons and run it again.")+'</small><div style="margin-top:14px"><button class="btn primary" onclick="buildQuizSeq();renderQuizStep();">↺ Restart quiz</button></div></div>';
+    setDone(CUR);renderSide();return;
+  }
+  var q=QSEQ[QI];QTRIED=false;
+  var opts=qshuffle(q.o.slice());
+  var pct=Math.round(100*QI/QSEQ.length);
+  host.innerHTML=
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap"><small style="color:var(--muted);font-weight:700">Question '+(QI+1)+' of '+QSEQ.length+'</small>'
+    +'<span class="chip" style="font-size:11px;border:1px solid '+DCOLOR[q.d]+';border-radius:20px;padding:3px 10px"><b style="color:'+DCOLOR[q.d]+'">'+SECNAME[q.s]+'</b> &middot; <span style="color:'+DCOLOR[q.d]+'">'+q.d+'</span></span></div>'
+    +'<div class="progressbar" style="margin-bottom:18px"><span style="width:'+pct+'%"></span></div>'
+    +'<div class="exercise"><div style="font-size:16px;font-weight:600;margin-bottom:14px">'+esc(q.q)+'</div>'
+    +'<div id="qopts">'+opts.map(function(o){return '<button class="btn qopt" style="display:block;width:100%;text-align:left;margin:7px 0;padding:11px 14px" onclick="answerQuiz(this)" data-v="'+escA(o)+'">'+esc(o)+'</button>';}).join("")
+    +'</div><div id="qfeedback" style="margin-top:12px;min-height:20px"></div><div id="qnext" style="margin-top:12px"></div></div>';
+}
+function answerQuiz(btn){
+  var q=QSEQ[QI],chosen=btn.getAttribute("data-v"),fb=document.getElementById("qfeedback");
+  if(chosen===q.c){
+    btn.style.borderColor="var(--good)";btn.style.background="color-mix(in srgb,var(--good) 15%,transparent)";
+    if(!QTRIED)QFIRST++;
+    var bs=document.querySelectorAll("#qopts button");for(var i=0;i<bs.length;i++)bs[i].disabled=true;
+    fb.innerHTML='<span class="verdict ok">✓ Correct'+(QTRIED?"":" — first try!")+'</span> '+esc(q.e);
+    document.getElementById("qnext").innerHTML='<button class="btn primary" onclick="QI++;renderQuizStep();">'+(QI===QSEQ.length-1?"Finish ✓":"Next question →")+'</button>';
+  }else{
+    QTRIED=true;btn.style.borderColor="var(--bad)";btn.style.background="color-mix(in srgb,var(--bad) 12%,transparent)";btn.disabled=true;
+    fb.innerHTML='<span class="verdict no">✗ Not quite — try another answer.</span>';
+  }
+}
+
+/* ===================== LESSONS ===================== */
+var LESSONS=[
+/* ===== PART 1 — FOUNDATIONS ===== */
+{id:'intro',part:'Part 1 — Foundations',module:'Getting started',title:'fn main, println! & let',
+ body:`<p><b>Rust</b> is a systems language that guarantees <b>memory safety without a garbage collector</b> — the compiler's <i>borrow checker</i> proves your code is free of use-after-free, double-free, and data races <b>at compile time</b>. That's why CISA and the NSA now recommend it for new security-critical systems code, and why it's increasingly used for both secure infrastructure and (quietly) modern malware. This lab runs a Rust interpreter in your browser.</p>`
+ +codeblock(`fn main() {\n    let x = 5;\n    let y = 7;\n    println!("sum = {}", x + y);\n}`)
+ +`<p><code>println!</code> is a <b>macro</b> (the <code>!</code>): <code>{}</code> are placeholders filled by the following arguments. <code>let</code> binds a variable — <b>immutable by default</b>.</p>
+ <div class="note bad"><b>Immutable by default:</b> <code>let x = 5; x = 6;</code> is a <i>compile error</i>. You must opt into mutability with <code>let mut</code>. This single default prevents a huge class of accidental-mutation bugs.</div>`,
+ exercise:{prompt:`Bind <code>let n = 42;</code> and print it with <code>println!("{}", n)</code>.`,starter:`fn main() {\n    let n = 42;\n    \n}`,solution:`fn main() { let n = 42; println!("{}", n); }`,hint:`<code>println!("{}", n);</code>`}},
+
+{id:'types',part:'Part 1 — Foundations',module:'Values',title:'Types, mut & shadowing',
+ body:`<p>Rust's types: <code>i32</code>/<code>u8</code>/<code>i64</code> (sized integers), <code>f64</code>, <code>bool</code>, <code>char</code>, <code>&str</code>/<code>String</code>. Types are inferred but fixed. <code>mut</code> allows mutation; <b>shadowing</b> re-binds a name (even to a new type).</p>`
+ +codeblock(`let mut count = 0;\ncount += 1;\ncount += 1;\nprintln!("count = {}", count);\n\nlet spaces = "   ";        // &str\nlet spaces = spaces.len();  // shadow: now a number\nprintln!("len = {}", spaces);`)
+ +`<div class="note"><b>Sized integers matter for security:</b> <code>u8</code> is 0–255, <code>i32</code> is ±2.1 billion. Choosing the right width — and handling overflow — is explicit, which the security section revisits.</div>`,
+ exercise:{prompt:`Make <code>let mut x = 10;</code>, add 5 to it with <code>+=</code>, and print it (15).`,starter:`let mut x = 10;\n`,solution:`fn main() { let mut x = 10; x += 5; println!("{}", x); }`,hint:`<code>x += 5;</code> then print.`}},
+
+{id:'operators',part:'Part 1 — Foundations',module:'Expressions',title:'Operators',
+ body:`<p>Arithmetic <code>+ - * / %</code>, comparison <code>== != &lt; &gt; &lt;= &gt;=</code>, logic <code>&amp;&amp; || !</code>, bitwise <code>&amp; | ^ &lt;&lt; &gt;&gt;</code>.</p>`
+ +codeblock(`println!("{} {}", 17 / 5, 17 % 5);\nprintln!("{}", 1 << 4);\nprintln!("{}", 0xFF ^ 0x0F);\nprintln!("{:.2}", 10.0 / 3.0);`)
+ +`<div class="note"><b>Format specifiers</b> go inside the braces: <code>{:.2}</code> (2 decimals), <code>{:b}</code> (binary), <code>{:x}</code> (hex), <code>{:?}</code> (debug). Positional: <code>{0} {1}</code>.</div>`,
+ exercise:{prompt:`Print <code>(4 + 6) * 2</code> (20).`,starter:`fn main() {\n    \n}`,solution:`fn main() { println!("{}", (4 + 6) * 2); }`,hint:`<code>println!("{}", (4+6)*2);</code>`}},
+
+{id:'strings',part:'Part 1 — Foundations',module:'Text',title:'String & &str',
+ body:`<p>Rust has two string types: <code>&str</code> (a borrowed string slice, often a literal) and <code>String</code> (an owned, growable heap string). <code>format!</code> builds a <code>String</code> like <code>println!</code> builds output.</p>`
+ +codeblock(`let s = String::from("security");\nprintln!("{}", s.to_uppercase());\nprintln!("len = {}", s.len());\nprintln!("{}", s.contains("cur"));\nlet msg = format!("host={} port={}", "dc01", 389);\nprintln!("{}", msg);`),
+ exercise:{prompt:`Make <code>String::from("rust")</code> and print it uppercased (RUST).`,starter:`fn main() {\n    \n}`,solution:`fn main() { let s = String::from("rust"); println!("{}", s.to_uppercase()); }`,hint:`<code>s.to_uppercase()</code>`}},
+
+/* ===== PART 2 — OWNERSHIP ===== */
+{id:'ownership',part:'Part 2 — Ownership',module:'The core idea',title:'Ownership & move',
+ body:`<p>This is Rust's defining feature. Every value has exactly one <b>owner</b>. When the owner goes out of scope, the value is freed — <b>deterministically, no GC</b>. Assigning or passing a non-<code>Copy</code> value <b>moves</b> ownership; the old binding can no longer be used. <i>(Illustrative — these are compile-time rules.)</i></p>`
+ +staticblock(`let s1 = String::from("hello");\nlet s2 = s1;          // ownership MOVES to s2\nprintln!("{}", s1);   // COMPILE ERROR: s1 was moved\n\n// To keep using s1, clone it explicitly (a deep copy):\nlet s2 = s1.clone();  // now both are valid\n\n// Simple Copy types (integers) are copied, not moved:\nlet a = 5;\nlet b = a;            // a is still usable — i32 is Copy`,'rust','illustrative')
+ +`<div class="note bad"><b>Why this is a security superpower:</b> single ownership + automatic drop means <b>no double-free</b> (only one owner frees) and <b>no use-after-free</b> (you can't use a moved value). The compiler rejects the bug before the program ever runs.</div>`},
+
+{id:'borrowing',part:'Part 2 — Ownership',module:'References',title:'Borrowing & references',
+ body:`<p>Instead of moving, you can <b>borrow</b> with a reference <code>&</code>. The borrow-checker enforces one rule: you may have <b>either</b> many immutable borrows (<code>&T</code>) <b>or</b> exactly one mutable borrow (<code>&mut T</code>) — never both at once. <i>(Illustrative.)</i></p>`
+ +staticblock(`fn len_of(s: &String) -> usize {\n    s.len()          // borrows s, doesn't take ownership\n}\n\nlet s = String::from("hello");\nlet n = len_of(&s);  // lend a reference\nprintln!("{} {}", s, n);   // s still valid — only borrowed\n\n// The one rule the borrow checker enforces:\nlet mut v = vec![1, 2, 3];\nlet a = &v;          // immutable borrow\nlet b = &mut v;      // COMPILE ERROR: can't borrow mutably\nprintln!("{:?}", a); // while an immutable borrow is live`,'rust','illustrative')
+ +`<div class="note bad"><b>This rule eliminates data races by construction:</b> a data race needs two accesses, one of them a write, with no synchronization. "One mutable XOR many immutable" makes that impossible — so Rust's concurrency is "fearless". The compiler, not a runtime, is your guarantee.</div>`},
+
+{id:'borrowchecker',part:'Part 2 — Ownership',module:'Lifetimes',title:'What the borrow checker prevents',
+ body:`<p>Together, ownership + borrowing + <b>lifetimes</b> (how long references stay valid) let the compiler reject whole bug classes that plague C/C++ — with <b>zero runtime cost</b>. <i>(Illustrative.)</i></p>
+ <table class="tbl"><tr><th>C/C++ bug</th><th>In Rust</th></tr>
+ <tr><td>Use-after-free</td><td>compile error (value moved / borrow outlives owner)</td></tr>
+ <tr><td>Double free</td><td>impossible — single owner frees once</td></tr>
+ <tr><td>Dangling pointer</td><td>compile error (lifetime too short)</td></tr>
+ <tr><td>Buffer overflow</td><td>runtime bounds check → panic, not corruption</td></tr>
+ <tr><td>Data race</td><td>compile error (aliasing + mutation rule)</td></tr>
+ <tr><td>Null dereference</td><td>no null — use <code>Option&lt;T&gt;</code> instead</td></tr></table>`
+ +staticblock(`// Dangling reference — rejected at compile time:\nfn dangle() -> &String {\n    let s = String::from("hi");\n    &s                 // ERROR: s is dropped at end of fn,\n}                      // the reference would dangle\n// The fix: return the String (move ownership out), not a reference.`,'rust','illustrative')
+ +`<div class="note bad"><b>The headline:</b> the entire memory-corruption bug class that dominates C/C++ CVEs is a <b>compile error</b> in safe Rust — caught before shipping, with no garbage collector and no runtime overhead. That combination is why it's the recommended language for new memory-safe systems code.</div>`},
+
+/* ===== PART 3 — CONTROL FLOW & FUNCTIONS ===== */
+{id:'control',part:'Part 3 — Control flow',module:'Branching & loops',title:'if & loops are expressions',
+ body:`<p>In Rust, <code>if</code> is an <b>expression</b> — it returns a value. There are three loops: <code>loop</code> (infinite, can return a value via <code>break</code>), <code>while</code>, and <code>for x in iter</code>.</p>`
+ +codeblock(`let x = 8;\nlet label = if x > 5 { "big" } else { "small" };\nprintln!("{}", label);\n\nlet mut sum = 0;\nfor i in 1..=5 {          // inclusive range 1..=5\n    sum += i;\n}\nprintln!("sum = {}", sum);`)
+ +`<div class="note"><b><code>loop</code> can return a value:</b> <code>let r = loop { ...; break value; };</code> — useful for retry logic. Ranges: <code>0..n</code> excludes n, <code>0..=n</code> includes it.</div>`,
+ exercise:{prompt:`Sum <code>1..=5</code> with a <code>for</code> loop and print it (15).`,starter:`fn main() {\n    let mut sum = 0;\n    \n}`,solution:`fn main() { let mut sum = 0; for i in 1..=5 { sum += i; } println!("{}", sum); }`,hint:`<code>for i in 1..=5 { sum += i; }</code>`}},
+
+{id:'functions',part:'Part 3 — Control flow',module:'Functions',title:'Functions',
+ body:`<p>Functions declare parameter and return types. The <b>last expression</b> (no semicolon) is the return value — <code>return</code> is only needed for early exits.</p>`
+ +codeblock(`fn square(n: i32) -> i32 {\n    n * n            // no semicolon = return value\n}\n\nfn max_of(a: i32, b: i32) -> i32 {\n    if a > b { a } else { b }\n}\n\nfn main() {\n    println!("{} {}", square(6), max_of(3, 9));\n}`),
+ exercise:{prompt:`Write <code>fn cube(n: i32) -> i32</code> returning <code>n*n*n</code> and print <code>cube(3)</code> (27).`,starter:`fn cube(n: i32) -> i32 {\n    \n}\nfn main() {\n    \n}`,solution:`fn cube(n: i32) -> i32 { n * n * n }\nfn main() { println!("{}", cube(3)); }`,hint:`Last expression <code>n*n*n</code> with no semicolon is the return.`}},
+
+{id:'match',part:'Part 3 — Control flow',module:'Pattern matching',title:'match',
+ body:`<p><code>match</code> is Rust's powerful switch — it must be <b>exhaustive</b> (cover every case), which the compiler enforces. It matches literals, ranges, and destructures enums.</p>`
+ +codeblock(`let score = 75;\nlet grade = match score {\n    90..=100 => "A",\n    60..=89  => "Pass",\n    _        => "Fail",\n};\nprintln!("{}", grade);\n\nlet n = 2;\nmatch n {\n    1 => println!("one"),\n    2 => println!("two"),\n    _ => println!("other"),\n}`)
+ +`<div class="note"><b>Exhaustiveness is a safety feature:</b> add a new enum variant and every <code>match</code> that forgot to handle it won't compile — you can't silently miss a case.</div>`,
+ exercise:{prompt:`<code>match</code> on <code>let n = 3;</code> — print <code>three</code> for 3, <code>other</code> for the wildcard <code>_</code>.`,starter:`fn main() {\n    let n = 3;\n    \n}`,solution:`fn main() { let n = 3; match n { 3 => println!("three"), _ => println!("other"), } }`,hint:`<code>match n { 3 => ..., _ => ... }</code>`}},
+
+/* ===== PART 4 — DATA ===== */
+{id:'structs',part:'Part 4 — Data & types',module:'Structs',title:'Structs & impl',
+ body:`<p>A <code>struct</code> groups fields; an <code>impl</code> block adds methods. Methods take <code>&self</code> (borrow), <code>&mut self</code> (mutable borrow), or <code>self</code> (take ownership).</p>`
+ +codeblock(`struct Rect {\n    w: i32,\n    h: i32,\n}\n\nimpl Rect {\n    fn new(w: i32, h: i32) -> Rect {\n        Rect { w: w, h: h }\n    }\n    fn area(&self) -> i32 {\n        self.w * self.h\n    }\n}\n\nfn main() {\n    let r = Rect::new(4, 5);\n    println!("{}", r.area());\n}`),
+ exercise:{prompt:`Give <code>struct Sq { side: i32 }</code> a method <code>area(&self)</code> returning <code>side*side</code>. Print <code>Sq { side: 6 }.area()</code> (36).`,starter:`struct Sq { side: i32 }\nimpl Sq {\n    \n}\nfn main() {\n    \n}`,solution:`struct Sq { side: i32 }\nimpl Sq { fn area(&self) -> i32 { self.side * self.side } }\nfn main() { let s = Sq { side: 6 }; println!("{}", s.area()); }`,hint:`<code>fn area(&self) -> i32 { self.side * self.side }</code>`}},
+
+{id:'enums',part:'Part 4 — Data & types',module:'Enums',title:'Enums & Option',
+ body:`<p>Rust enums are powerful — each variant can carry data. Two built-in enums are central: <code>Option&lt;T&gt;</code> (<code>Some(v)</code> or <code>None</code> — Rust's answer to null) and <code>Result&lt;T, E&gt;</code> (<code>Ok</code>/<code>Err</code>).</p>`
+ +codeblock(`let v = vec![10, 20, 30];\nmatch v.first() {\n    Some(x) => println!("first = {}", x),\n    None    => println!("empty"),\n}\n\nlet maybe: Option<i32> = Some(5);\nprintln!("{}", maybe.unwrap_or(0));`)
+ +`<div class="note bad"><b>No null, no null-pointer bugs:</b> Rust has no <code>null</code>. A value that might be absent is an <code>Option</code>, and the compiler forces you to handle the <code>None</code> case — the "billion-dollar mistake" simply can't happen.</div>`,
+ exercise:{prompt:`Make <code>let o: Option&lt;i32&gt; = Some(7);</code> and print <code>o.unwrap_or(0)</code> (7).`,starter:`fn main() {\n    \n}`,solution:`fn main() { let o: Option<i32> = Some(7); println!("{}", o.unwrap_or(0)); }`,hint:`<code>o.unwrap_or(0)</code>`}},
+
+{id:'vectors',part:'Part 4 — Data & types',module:'Collections',title:'Vec & iterators',
+ body:`<p><code>Vec&lt;T&gt;</code> is the growable array. Rust's <b>iterators</b> are lazy and composable — <code>.iter().filter(...).map(...).sum()</code> — and compile to code as fast as a hand-written loop (zero-cost abstraction).</p>`
+ +codeblock(`let mut v = vec![1, 2, 3];\nv.push(4);\nprintln!("len = {}", v.len());\n\nlet sum: i32 = v.iter().sum();\nprintln!("sum = {}", sum);\n\nlet big: i32 = v.iter().filter(|x| *x > &2).sum();\nprintln!("big sum = {}", big);`)
+ +`<div class="note bad"><b>Bounds-checked:</b> <code>v[99]</code> panics with a clear message — a safe crash, never memory corruption. For fallible access use <code>v.get(99)</code>, which returns <code>Option</code>.</div>`,
+ exercise:{prompt:`Make <code>vec![1,2,3]</code>, push <code>4</code>, and print its length (4).`,starter:`fn main() {\n    let mut v = vec![1, 2, 3];\n    \n}`,solution:`fn main() { let mut v = vec![1, 2, 3]; v.push(4); println!("{}", v.len()); }`,hint:`<code>v.push(4);</code> then <code>v.len()</code>.`}},
+
+{id:'errors',part:'Part 4 — Data & types',module:'Error handling',title:'Result & error handling',
+ body:`<p>Recoverable errors are <code>Result&lt;T, E&gt;</code> — <code>Ok(value)</code> or <code>Err(error)</code>. You handle it with <code>match</code>, <code>unwrap()</code> (panics on error), or the <code>?</code> operator (propagate). This makes error paths explicit and visible.</p>`
+ +codeblock(`fn safe_div(a: i32, b: i32) -> Result<i32, String> {\n    if b == 0 {\n        return Err(String::from("divide by zero"));\n    }\n    Ok(a / b)\n}\n\nfn main() {\n    match safe_div(10, 2) {\n        Ok(v)  => println!("result = {}", v),\n        Err(e) => println!("error: {}", e),\n    }\n}`)
+ +`<div class="note"><b>Panics are a DoS vector:</b> <code>unwrap()</code> on an <code>Err</code>/<code>None</code> panics (aborts the thread). In a server, attacker-triggered panics are a denial-of-service — so prefer <code>match</code>, <code>?</code>, or <code>unwrap_or</code> over <code>unwrap()</code> on untrusted input.</div>`,
+ exercise:{prompt:`Write <code>safe_div</code> as shown and print the result of <code>safe_div(20, 4)</code> (result = 5).`,starter:`fn safe_div(a: i32, b: i32) -> Result<i32, String> {\n    \n}\nfn main() {\n    \n}`,solution:`fn safe_div(a: i32, b: i32) -> Result<i32, String> { if b == 0 { return Err(String::from("div by zero")); } Ok(a / b) }\nfn main() { match safe_div(20, 4) { Ok(v) => println!("result = {}", v), Err(e) => println!("error: {}", e), } }`,hint:`Return <code>Ok(a/b)</code> on success, <code>Err(...)</code> on zero.`}},
+
+/* ===== PART 5 — SECURITY ===== */
+{id:'sec-intro',part:'Part 5 — Rust security',module:'The promise',title:'Memory safety without GC',
+ body:`<p>Rust's security value proposition is unique: the memory-corruption bug class that dominates C/C++ vulnerabilities — roughly <b>70% of serious CVEs</b> at Microsoft and Google — is <b>eliminated at compile time</b>, with no garbage collector and no runtime overhead.</p>
+ <table class="tbl"><tr><th>Approach</th><th>Memory safety</th><th>Cost</th></tr>
+ <tr><td>C / C++</td><td>manual — bugs everywhere</td><td>fast, unsafe</td></tr>
+ <tr><td>Java / Go</td><td>GC at runtime</td><td>safe, GC pauses</td></tr>
+ <tr><td><b>Rust</b></td><td><b>compile-time (borrow checker)</b></td><td><b>fast AND safe</b></td></tr></table>
+ <div class="note bad"><b>Why it matters now:</b> CISA and the NSA explicitly recommend memory-safe languages for new development, naming Rust. Android, Windows, the Linux kernel, and Chromium are all adopting it for security-critical components. Learning Rust is learning where secure systems programming is heading.</div>`},
+
+{id:'sec-safety',part:'Part 5 — Rust security',module:'What safe Rust gives you',title:'The guarantees (and their limits)',
+ body:`<p>In <b>safe</b> Rust (the default), the compiler guarantees <b>no</b>: buffer overflows, use-after-free, double-free, data races, or null-pointer dereferences. What it does <b>not</b> guarantee is just as important to know:</p>
+ <table class="tbl"><tr><th>Safe Rust prevents</th><th>Safe Rust does NOT prevent</th></tr>
+ <tr><td>Memory corruption</td><td>Logic bugs</td></tr>
+ <tr><td>Data races</td><td>Deadlocks</td></tr>
+ <tr><td>Use-after-free</td><td>Injection (SQL, command)</td></tr>
+ <tr><td>Null deref</td><td>Integer overflow (in release)</td></tr>
+ <tr><td>Dangling pointers</td><td>Panics / resource exhaustion (DoS)</td></tr></table>
+ <div class="note bad"><b>Don't over-trust the badge:</b> "written in Rust" means memory-safe, <i>not</i> "secure". A Rust web app can still have SQL injection, SSRF, auth bugs, and DoS. Memory safety removes one (huge) class — the rest of secure coding still applies.</div>`},
+
+{id:'sec-unsafe',part:'Part 5 — Rust security',module:'Where safety stops',title:'⚠ unsafe Rust',
+ body:`<p>Sometimes you need operations the borrow checker can't verify — raw pointers, FFI to C, hardware access. The <code>unsafe</code> keyword unlocks them, and <b>you</b> become responsible for upholding the invariants. <i>(Illustrative.)</i></p>`
+ +staticblock(`unsafe {\n    let p = data.as_ptr();\n    let x = *p.add(index);   // raw pointer deref — NO bounds check here\n}\n\n// FFI: calling C is inherently unsafe\nextern "C" { fn strlen(s: *const u8) -> usize; }\nlet n = unsafe { strlen(ptr) };`,'rust','illustrative')
+ +`<div class="note bad"><b><code>unsafe</code> is where Rust CVEs live.</b> Inside an <code>unsafe</code> block you can reintroduce every C-style memory bug. Rules: keep <code>unsafe</code> blocks tiny and audited, wrap them in a safe API that upholds the invariants, document why they're sound, and run <b>Miri</b> (the UB detector) on them. Most application code needs zero <code>unsafe</code>.</div>`},
+
+{id:'sec-injection',part:'Part 5 — Rust security',module:'Logic-layer bugs',title:'⚠ Injection still applies',
+ body:`<p>Memory safety does nothing for <b>injection</b> — it depends entirely on whether untrusted input reaches a dangerous sink. A Rust app is exactly as vulnerable to SQL and command injection as any other if written carelessly. <i>(Illustrative.)</i></p>`
+ +staticblock(`// VULNERABLE: command injection\nCommand::new("sh").arg("-c").arg(format!("ping {}", user)).output();\n// SAFER: pass args directly, no shell\nCommand::new("ping").arg("-c").arg("1").arg(user).output();\n\n// VULNERABLE: SQL via format!\nlet q = format!("SELECT * FROM users WHERE name = '{}'", name);\n// SAFE: parameterized (sqlx / diesel)\nsqlx::query("SELECT * FROM users WHERE name = $1").bind(name);`,'rust','illustrative')
+ +`<div class="note bad"><b>Rules (same as everywhere):</b> never build a shell string from input — use <code>Command::new(prog).arg(x)</code> with separate args. Use parameterized queries (<code>sqlx</code>/<code>diesel</code>), validate and canonicalize paths and URLs, and escape output for its context. Rust gives you memory safety for free; injection defense is still on you.</div>`},
+
+{id:'sec-supply',part:'Part 5 — Rust security',module:'Overflow & supply chain',title:'Integer overflow, panics & cargo',
+ body:`<p>The remaining Rust-specific footguns and defenses:</p>
+ <ul>
+ <li><b>Integer overflow:</b> in <b>debug</b> builds it panics (caught); in <b>release</b> builds it <b>wraps silently</b> by default. For security-sensitive arithmetic use <code>checked_add</code> (returns <code>Option</code>), <code>saturating_*</code>, or <code>wrapping_*</code> explicitly.</li>
+ <li><b>Panics = DoS:</b> <code>unwrap()</code>/<code>expect()</code>/array indexing on attacker input can panic and abort — handle errors instead.</li>
+ <li><b>Supply chain:</b> <code>cargo</code> pulls crates from crates.io; typosquatting and malicious crates are real.</li>
+ </ul>`
+ +staticblock(`// Overflow-safe arithmetic on untrusted input:\nmatch a.checked_add(b) {\n    Some(sum) => use_it(sum),\n    None      => return Err("overflow"),   // handled, not silent\n}\n\n// Supply-chain hygiene:\n//   cargo audit        # flags crates with known CVEs (RustSec DB)\n//   cargo deny         # policy: licenses, bans, duplicate/old deps\n//   Cargo.lock pins exact versions + hashes`,'rust','illustrative')
+ +`<div class="note bad"><b>Defense checklist:</b> use <code>checked_*</code>/<code>saturating_*</code> for sensitive math, avoid <code>unwrap()</code> on untrusted input, commit <code>Cargo.lock</code>, run <code>cargo audit</code> + <code>cargo deny</code> in CI, run <b>Miri</b> on any <code>unsafe</code>, and keep <code>#![forbid(unsafe_code)]</code> on crates that don't need it. Memory safety is the floor, not the ceiling.</div>`},
+
+{id:'cheatsheet',ref:true,part:'Reference',module:'Reference',title:'📘 Cheat sheet',
+ body:`<p>One-screen reference.</p>
+ <h2>Basics</h2>
+ <table class="tbl"><tr><th>Syntax</th><th>Meaning</th></tr>
+ <tr><td><code>let x = 5;</code> / <code>let mut x</code></td><td>immutable / mutable binding</td></tr>
+ <tr><td><code>println!("{}", x)</code></td><td>print (macro)</td></tr>
+ <tr><td><code>fn f(n: i32) -> i32 { n }</code></td><td>fn; last expr = return</td></tr>
+ <tr><td><code>for i in 0..n</code> / <code>0..=n</code></td><td>exclusive / inclusive range</td></tr>
+ <tr><td><code>match x { p => e, _ => e }</code></td><td>exhaustive pattern match</td></tr></table>
+ <h2>Data & ownership</h2>
+ <table class="tbl"><tr><th>Form</th><th>Meaning</th></tr>
+ <tr><td><code>&T</code> / <code>&mut T</code></td><td>borrow (shared / exclusive)</td></tr>
+ <tr><td><code>vec![1,2]</code> / <code>.push()</code></td><td>Vec</td></tr>
+ <tr><td><code>Option&lt;T&gt;</code>: <code>Some/None</code></td><td>maybe-value (no null)</td></tr>
+ <tr><td><code>Result&lt;T,E&gt;</code>: <code>Ok/Err</code></td><td>recoverable error</td></tr>
+ <tr><td><code>struct</code> + <code>impl</code></td><td>data + methods</td></tr></table>
+ <h2>Security</h2>
+ <table class="tbl"><tr><th>Concept</th><th>Note</th></tr>
+ <tr><td>safe Rust</td><td>no overflow/UAF/race/null — compile-time</td></tr>
+ <tr><td><code>unsafe</code></td><td>where guarantees stop — keep tiny, run Miri</td></tr>
+ <tr><td>injection</td><td>NOT prevented — parameterize, no shell strings</td></tr>
+ <tr><td><code>checked_add</code>, no <code>unwrap()</code> on input</td><td>overflow / DoS defense</td></tr>
+ <tr><td><code>cargo audit</code> / <code>deny</code></td><td>supply-chain</td></tr></table>`},
+
+{id:'quiz',part:'Reference',module:'Assessment',title:'🎯 Quiz',
+ body:`<p>Shuffled questions across Rust foundations, ownership, and security, Easy → Impossible. First-try score is tracked.</p><div id="quizbox"></div>`,
+ onRender:function(){buildQuizSeq();renderQuizStep();}}
+];
+
+/* ---------- boot ---------- */
+loadDone();renderSide();renderQuick();updateProgress();go(0);
+</script>
+</body>
+</html>

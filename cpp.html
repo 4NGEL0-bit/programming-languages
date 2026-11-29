@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C++ Lab — Learn C++ by Running It</title>
+<meta name="description" content="An interactive C++ course with a real in-browser interpreter: cout, classes, vectors, then the security side. Part of the G.M.I programming-languages series.">
+<style>
+:root{
+  --bg:#fdf0f8; --panel:#fef7fc; --ink:#2e0f28; --muted:#8a5b7e; --line:#f3d4ea;
+  --accent:#c026d3; --accent2:#e879f9; --good:#15a34a; --bad:#e11d48; --warn:#d97706;
+  --code-bg:#1f0b1c; --code-ink:#f3dcee; --code-key:#f0abfc; --code-str:#ffd98a; --code-num:#ffc46b; --code-com:#9a6e90;
+  --radius:14px; --shadow:0 6px 24px rgba(120,20,100,.13);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#190712; --panel:#250f1f; --ink:#f6e0f1; --muted:#cf9cc0; --line:#3f1f36; --accent:#e879f9; --accent2:#c026d3; --code-bg:#140510; --shadow:0 6px 24px rgba(0,0,0,.5); }
+}
+:root[data-theme="dark"]{ --bg:#190712; --panel:#250f1f; --ink:#f6e0f1; --muted:#cf9cc0; --line:#3f1f36; --accent:#e879f9; --accent2:#c026d3; --code-bg:#140510; --shadow:0 6px 24px rgba(0,0,0,.5); }
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
+code,pre,.mono{font-family:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+a{color:var(--accent);text-decoration:none}
+.hidden{display:none !important}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
+.logo .mark{width:34px;height:30px;border-radius:8px;background:linear-gradient(135deg,#e879f9,#a21caf);display:grid;place-items:center;color:#fff;font-weight:800;font-size:12px}
+.logo small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:.5px}
+header .spacer{flex:1}
+.progresswrap{display:flex;align-items:center;gap:10px;min-width:180px}
+.progressbar{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.progressbar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn:disabled{opacity:.75;cursor:default}
+.btn.qopt:hover:not(:disabled){border-color:var(--accent);background:var(--bg)}
+.shell{flex:1;display:flex;min-height:0}
+nav.side{width:290px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 10px}
+.side .part{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:16px 10px 6px;font-weight:800}
+.side .mod{font-size:12px;color:var(--muted);margin:10px 10px 2px;font-weight:700}
+.side a.lesson{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;color:var(--ink);cursor:pointer;font-size:13.5px}
+.side a.lesson:hover{background:var(--bg)}
+.side a.lesson.active{background:color-mix(in srgb,var(--accent) 15%,transparent);color:var(--accent);font-weight:700}
+.side a.lesson .tick{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex-shrink:0;display:grid;place-items:center;font-size:10px}
+.side a.lesson.done .tick{background:var(--good);border-color:var(--good);color:#fff}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.content{flex:1;overflow:auto;padding:30px 40px 60px;max-width:860px;width:100%;margin:0 auto}
+.lesson-head .crumb{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.lesson-head h1{font-size:28px;margin:6px 0 4px}
+.lesson-body h2{font-size:19px;margin:26px 0 8px}
+.lesson-body h3{font-size:15px;margin:18px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.lesson-body p{margin:10px 0}.lesson-body ul,.lesson-body ol{margin:10px 0 10px 22px}.lesson-body li{margin:4px 0}
+.lesson-body code{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);padding:1px 6px;border-radius:6px;font-size:13px}
+.note{border-left:3px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 12%,transparent);padding:10px 14px;border-radius:8px;margin:14px 0}
+.note.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.note.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.note b{color:var(--ink)}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:12px;background:var(--panel)}
+table.tbl{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
+table.tbl th,table.tbl td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+table.tbl th{background:var(--bg);font-weight:700}
+.codeblock{background:var(--code-bg);border-radius:12px;margin:14px 0;overflow:hidden;box-shadow:var(--shadow)}
+.codeblock .cbhead{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.codeblock .cbhead .t{color:#d08fc4;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+.codeblock pre{margin:0;padding:14px 16px;color:var(--code-ink);font-size:13px;line-height:1.7;overflow:auto;white-space:pre}
+.tok-key{color:var(--code-key);font-weight:600}.tok-str{color:var(--code-str)}.tok-num{color:var(--code-num)}.tok-com{color:var(--code-com);font-style:italic}.tok-pre{color:#c4b5fd}
+.exercise{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:22px 0;background:var(--panel)}
+.exercise h3{margin:0 0 6px;color:var(--accent);text-transform:none;letter-spacing:0;font-size:15px}
+.exercise textarea{width:100%;min-height:100px;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical}
+.exercise .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.verdict{font-weight:700;font-size:13px}.verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
+.exout{margin-top:10px;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;font-family:"SF Mono",monospace;font-size:12.5px;white-space:pre-wrap;min-height:10px}
+.lesson-nav{display:flex;justify-content:space-between;margin-top:40px;gap:10px}
+.termtoggle{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:44;background:linear-gradient(180deg,var(--accent),var(--accent2));color:#fff;border:0;border-radius:12px 0 0 12px;padding:16px 9px;cursor:pointer;font-weight:800;font-size:12px;writing-mode:vertical-rl;letter-spacing:2px;text-transform:uppercase;box-shadow:-5px 0 18px rgba(120,20,100,.22)}
+.termtoggle:hover{filter:brightness(1.08);padding-right:12px}
+.termbackdrop{position:fixed;inset:0;background:rgba(25,7,18,.4);z-index:45;opacity:0;visibility:hidden;transition:opacity .2s}
+.termbackdrop.show{opacity:1;visibility:visible}
+.termpanel{position:fixed;top:0;right:0;bottom:0;width:480px;max-width:94vw;background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 34px rgba(40,8,30,.25);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:46}
+.termpanel.open{transform:none}
+.termpanel .thead{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.termpanel .thead .title{font-weight:800;font-size:14px;letter-spacing:.3px}
+.termpanel .thead .title b{color:var(--accent2)}
+.termpanel .editor{display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+.termpanel .editor textarea{height:200px;border:0;background:var(--code-bg);color:var(--code-ink);padding:12px 14px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical;outline:none}
+.termpanel .editbar{display:flex;gap:8px;padding:9px 12px;align-items:center;flex-wrap:wrap}
+.termpanel .result{flex:1;overflow:auto;padding:12px 14px}
+main{transition:margin-right .3s cubic-bezier(.4,0,.2,1)}
+@media (min-width:1101px){ body.term-open main{margin-right:480px} }
+.result .err{color:var(--bad);font-family:"SF Mono",monospace;font-size:12.5px;white-space:pre-wrap;background:color-mix(in srgb,var(--bad) 8%,transparent);padding:8px 10px;border-radius:8px}
+.result .ok{color:var(--muted);font-size:12px;margin-bottom:6px}
+.result pre.cout{margin:0;color:var(--code-ink);background:var(--code-bg);padding:10px 12px;border-radius:8px;font-size:12.5px;white-space:pre-wrap;line-height:1.6}
+.quickref{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+.quickref .chip{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:3px 10px;background:var(--panel);cursor:pointer}
+.quickref .chip:hover{border-color:var(--accent)}.quickref .chip b{color:var(--accent)}
+@media (max-width:900px){ nav.side{position:fixed;left:0;top:55px;bottom:0;z-index:40;transform:translateX(-100%);transition:transform .25s} nav.side.open{transform:none} .content{padding:20px 16px 50px} }
+.menu-btn{display:none}
+@media (max-width:900px){.menu-btn{display:inline-block}}
+</style>
+</head>
+<body>
+<header>
+  <button class="btn sm menu-btn" onclick="document.querySelector('nav.side').classList.toggle('open')">☰</button>
+  <div class="logo"><span class="mark">C++</span><div>C++&nbsp;Lab<small>learn by running real code · G.M.I</small></div></div>
+  <a class="btn sm" href="index.html" title="Back to all languages" style="text-decoration:none">← All labs</a>
+  <div class="spacer"></div>
+  <div class="progresswrap"><div class="progressbar"><span id="progfill"></span></div><small id="progtxt" style="color:var(--muted)">0%</small></div>
+  <button class="btn sm" id="themebtn" title="Toggle theme">◐</button>
+</header>
+<div class="shell">
+  <nav class="side" id="side"></nav>
+  <main>
+    <div class="content" id="content"></div>
+    <button class="termtoggle" id="termtoggle" onclick="openTerm()">▦ C++ Runner</button>
+    <div class="termbackdrop" id="termbackdrop" onclick="closeTerm()"></div>
+    <aside class="termpanel" id="termpanel" aria-label="C++ runner">
+      <div class="thead"><span class="title">C++ <b>Runner</b></span><div class="spacer" style="flex:1"></div>
+        <button class="btn sm" onclick="document.getElementById('cppinput').value='';document.getElementById('result').innerHTML='';">↺ Clear</button>
+        <button class="btn sm" onclick="closeTerm()">✕</button></div>
+      <div class="quickref" id="quickref"></div>
+      <div class="editor"><textarea id="cppinput" spellcheck="false" placeholder="cout << &quot;Hello, world&quot;;"></textarea>
+        <div class="editbar"><button class="btn primary sm" onclick="runConsole()">► Run</button><small style="color:var(--muted)">Real C++ interpreter — <span class="kbd">Ctrl/⌘+Enter</span></small></div></div>
+      <div class="result" id="result"><div class="ok">Output appears here. Press <b>► Run</b> on any example. (<code>#include</code> / <code>using namespace std;</code> optional.)</div></div>
+    </aside>
+  </main>
+</div>
+<script>
+/* ============ Mini C++/Java-family interpreter (testable, no DOM) ============ */
+var PP_TYPES={'int':1,'char':1,'float':1,'double':1,'long':1,'short':1,'unsigned':1,'signed':1,'void':1,'const':1,'bool':1,'auto':1,'string':1,'String':1,'size_t':1,'static':1,'public':1,'private':1,'protected':1,'final':1,'vector':1,'var':1};
+function pptok(src){
+  var i=0,n=src.length,toks=[];
+  var ops=['<<=','>>=','->','++','--','<<','>>','<=','>=','==','!=','&&','||','+=','-=','*=','/=','%=','&=','|=','^=','::'];
+  while(i<n){
+    var c=src[i];
+    if(c===' '||c==='\t'||c==='\n'||c==='\r'){i++;continue;}
+    if(c==='/'&&src[i+1]==='/'){while(i<n&&src[i]!=='\n')i++;continue;}
+    if(c==='/'&&src[i+1]==='*'){i+=2;while(i<n&&!(src[i]==='*'&&src[i+1]==='/'))i++;i+=2;continue;}
+    if(c==='#'){while(i<n&&src[i]!=='\n')i++;continue;}
+    if(/[0-9]/.test(c)||(c==='.'&&/[0-9]/.test(src[i+1]||''))){var num='',j=i;if(src[j]==='0'&&(src[j+1]==='x'||src[j+1]==='X')){num='0x';j+=2;while(j<n&&/[0-9a-fA-F]/.test(src[j]))num+=src[j++];toks.push({t:'NUM',v:parseInt(num,16)});i=j;continue;}while(j<n&&/[0-9.]/.test(src[j]))num+=src[j++];if('fFlLdD'.indexOf(src[j])>=0)j++;toks.push({t:'NUM',v:parseFloat(num)});i=j;continue;}
+    if(c==='"'){var j=i+1,s='';while(j<n&&src[j]!=='"'){if(src[j]==='\\'){var e=src[j+1];s+=(e==='n'?'\n':e==='t'?'\t':e==='\\'?'\\':e==='"'?'"':e);j+=2;continue;}s+=src[j++];}j++;toks.push({t:'STR',v:s});i=j;continue;}
+    if(c==="'"){var j=i+1,ch;if(src[j]==='\\'){var e=src[j+1];ch=(e==='n'?10:e==='t'?9:e==='0'?0:e==='\\'?92:e.charCodeAt(0));j+=2;}else{ch=src.charCodeAt(j);j++;}j++;toks.push({t:'NUM',v:ch,chr:true});i=j;continue;}
+    if(/[A-Za-z_]/.test(c)){var id='',j=i;while(j<n&&/[A-Za-z0-9_]/.test(src[j]))id+=src[j++];toks.push({t:'ID',v:id});i=j;continue;}
+    var matched=null;for(var L=3;L>=2;L--){var sub=src.substr(i,L);if(ops.indexOf(sub)>=0){matched=sub;break;}}
+    if(matched){toks.push({t:'OP',v:matched});i+=matched.length;continue;}
+    toks.push({t:'OP',v:c});i++;
+  }
+  toks.push({t:'EOF',v:null});return toks;
+}
+function PParser(toks){this.t=toks;this.p=0;this.classes={};}
+PParser.prototype.peek=function(){return this.t[this.p];};
+PParser.prototype.la=function(k){return this.t[this.p+k]||{t:'EOF'};};
+PParser.prototype.next=function(){return this.t[this.p++];};
+PParser.prototype.isOp=function(v){var k=this.t[this.p];return k.t==='OP'&&k.v===v;};
+PParser.prototype.isId=function(v){var k=this.t[this.p];return k.t==='ID'&&k.v===v;};
+PParser.prototype.eat=function(v){var k=this.t[this.p];if(k.v===v){this.p++;return k;}throw new Error("expected '"+v+"' got '"+(k.v===null?'EOF':k.v)+"'");};
+var PPREC={'=':1,'+=':1,'-=':1,'*=':1,'/=':1,'%=':1,'|=':1,'&=':1,'^=':1,'?':2,'||':3,'&&':4,'|':5,'^':6,'&':7,'==':8,'!=':8,'<':9,'>':9,'<=':9,'>=':9,'<<':10,'>>':10,'+':11,'-':11,'*':12,'/':12,'%':12};
+var PRIGHT={'=':1,'+=':1,'-=':1,'*=':1,'/=':1,'%=':1,'|=':1,'&=':1,'^=':1};
+var PASSIGN={'=':1,'+=':1,'-=':1,'*=':1,'/=':1,'%=':1,'|=':1,'&=':1,'^=':1};
+PParser.prototype.parseProgram=function(){var st=[];while(this.peek().t!=='EOF'){var s=this.parseTop();if(s)st.push(s);}return st;};
+PParser.prototype.skipQual=function(){ // skip std:: and using/namespace noise is handled at statement level
+};
+PParser.prototype.parseTop=function(){
+  var k=this.peek();
+  if(k.t==='ID'&&k.v==='using'){while(this.peek().t!=='EOF'&&!this.isOp(';'))this.next();this.semi();return null;}
+  if(k.t==='ID'&&k.v==='namespace'){while(this.peek().t!=='EOF'&&!this.isOp('{'))this.next();return this.parseBlock();}
+  if(k.t==='ID'&&(k.v==='class'||k.v==='struct'))return this.parseClass();
+  return this.parseStatement();
+};
+PParser.prototype.parseBlock=function(){if(this.isOp('{')){this.eat('{');var b=[];while(!this.isOp('}')&&this.peek().t!=='EOF'){var s=this.parseTop();if(s)b.push(s);}this.eat('}');return {k:'block',body:b};}return this.parseStatement();};
+PParser.prototype.isTypeStart=function(){var k=this.peek();return k.t==='ID'&&(PP_TYPES[k.v]||this.classes[k.v]);};
+PParser.prototype.readName=function(){ // handle std::cout etc -> last segment
+  var name=this.next().v; while(this.isOp('::')){this.eat('::');name=this.next().v;} return name;
+};
+PParser.prototype.skipTemplate=function(){ if(this.isOp('<')){var d=0;this.eat('<');d=1;while(d>0&&this.peek().t!=='EOF'){if(this.isOp('<'))d++;else if(this.isOp('>'))d--;this.next();}} };
+PParser.prototype.parseClass=function(){
+  this.next();var name=this.next().v; if(this.isOp(':')){this.next();while(!this.isOp('{')&&this.peek().t!=='EOF')this.next();}
+  this.classes[name]=1; this.eat('{');
+  var fields=[],methods={},ctor=null;
+  while(!this.isOp('}')&&this.peek().t!=='EOF'){
+    if(this.peek().t==='ID'&&(this.peek().v==='public'||this.peek().v==='private'||this.peek().v==='protected')){this.next();if(this.isOp(':'))this.next();continue;}
+    if(this.isOp(';')){this.next();continue;}
+    // member: could be ctor (name == class), method, or field
+    if(this.isId(name)&&this.la(1).t==='OP'&&this.la(1).v==='('){ // constructor
+      this.next();var params=this.parseParams();var body=this.parseBlock();ctor={k:'func',name:name,params:params,body:body};continue;
+    }
+    this.parseTypePrefix();
+    var mname=this.next().v;
+    if(this.isOp('(')){var params2=this.parseParams();var body2=this.parseBlock();methods[mname]={k:'func',name:mname,params:params2,body:body2};}
+    else { var init=null; if(this.isOp('=')){this.eat('=');init=this.parseExpr(2);} fields.push({name:mname,init:init}); this.semi(); }
+  }
+  this.eat('}');this.semi();
+  return {k:'classdef',name:name,fields:fields,methods:methods,ctor:ctor};
+};
+PParser.prototype.parseParams=function(){this.eat('(');var params=[];while(!this.isOp(')')){this.parseTypePrefix();if(this.isOp(')'))break;var pn=this.next().v;if(this.isOp('[')){this.eat('[');if(!this.isOp(']'))this.parseExpr(0);this.eat(']');}params.push(pn);if(this.isOp(','))this.eat(',');}this.eat(')');return params;};
+PParser.prototype.parseStatement=function(){
+  var k=this.peek();
+  if(k.t==='OP'&&k.v===';'){this.next();return {k:'empty'};}
+  if(k.t==='OP'&&k.v==='{')return this.parseBlock();
+  if(k.t==='ID'){
+    if(k.v==='cout'||k.v==='std'&&this.la(1).v==='::'&&this.la(2).v==='cout'){ if(k.v==='std'){this.next();this.eat('::');} this.next(); var parts=[]; while(this.isOp('<<')){this.eat('<<');parts.push(this.parseExpr(11));} this.semi(); return {k:'cout',parts:parts}; }
+    if(k.v==='System'){ // Java System.out.println(...)
+      this.next();while(this.isOp('.')){this.next();this.next();} if(this.isOp('(')){var a=this.parseArgsRaw();this.semi();return {k:'println',args:a,nl:true};} }
+    if(PP_TYPES[k.v]||this.classes[k.v]){ if(!(k.v==='string'&&this.la(1).t==='OP'&&(this.la(1).v==='('||this.la(1).v==='.'))) return this.parseDeclOrFunc(); }
+    switch(k.v){
+      case 'if':{this.next();this.eat('(');var c=this.parseExpr(0);this.eat(')');var th=this.parseBlock();var el=null;if(this.isId('else')){this.next();el=this.parseBlock();}return {k:'if',c:c,th:th,el:el};}
+      case 'while':{this.next();this.eat('(');var c=this.parseExpr(0);this.eat(')');return {k:'while',c:c,body:this.parseBlock()};}
+      case 'for':return this.parseFor();
+      case 'do':{this.next();var body=this.parseBlock();this.eat('while');this.eat('(');var c=this.parseExpr(0);this.eat(')');this.semi();return {k:'dowhile',c:c,body:body};}
+      case 'return':{this.next();var v=this.isOp(';')?null:this.parseExpr(0);this.semi();return {k:'return',v:v};}
+      case 'break':{this.next();this.semi();return {k:'break'};}
+      case 'continue':{this.next();this.semi();return {k:'continue'};}
+      case 'switch':{this.next();this.eat('(');var d=this.parseExpr(0);this.eat(')');this.eat('{');var cases=[];var def=null;
+        while(!this.isOp('}')&&this.peek().t!=='EOF'){
+          if(this.isId('case')){this.next();var tv=this.parseExpr(0);this.eat(':');var cb=[];while(!this.isId('case')&&!this.isId('default')&&!this.isOp('}')&&this.peek().t!=='EOF')cb.push(this.parseStatement());cases.push({test:tv,body:cb});}
+          else if(this.isId('default')){this.next();this.eat(':');var db=[];while(!this.isId('case')&&!this.isId('default')&&!this.isOp('}')&&this.peek().t!=='EOF')db.push(this.parseStatement());def={body:db};}
+          else this.next();
+        }
+        this.eat('}');return {k:'switch',disc:d,cases:cases,def:def};}
+    }
+  }
+  var e=this.parseExpr(0);this.semi();return {k:'expr',e:e};
+};
+PParser.prototype.parseFor=function(){this.next();this.eat('(');
+  // detect range-for: type name : expr
+  var save=this.p;
+  if(this.isTypeStart()){ this.parseTypePrefix(); if(this.peek().t==='ID'&&this.la(1).t==='OP'&&this.la(1).v===':'){ var vn=this.next().v; this.eat(':'); var it=this.parseExpr(0); this.eat(')'); var body=this.parseBlock(); return {k:'foreach',vn:vn,it:it,body:body}; } this.p=save; }
+  var init=this.isOp(';')?null:(this.isTypeStart()?this.parseDecl():this.parseExpr(0));this.eat(';');
+  var cond=this.isOp(';')?null:this.parseExpr(0);this.eat(';');
+  var upd=this.isOp(')')?null:this.parseExpr(0);this.eat(')');
+  return {k:'for',init:init,cond:cond,upd:upd,body:this.parseBlock()};
+};
+PParser.prototype.semi=function(){if(this.isOp(';'))this.next();};
+PParser.prototype.parseDeclOrFunc=function(){var save=this.p;this.parseTypePrefix();var nm=this.peek();if(nm.t==='ID'&&this.la(1).t==='OP'&&this.la(1).v==='('){var j=this.p+2,depth=1;while(j<this.t.length&&depth>0){var tv=this.t[j].v;if(tv==='(')depth++;else if(tv===')')depth--;j++;}var after=this.t[j]||{};if(after.v==='{'){this.p=save;return this.parseFunc();}}this.p=save;var d=this.parseDecl();this.semi();return d;};
+PParser.prototype.parseTypePrefix=function(){var star=false;while((this.peek().t==='ID'&&(PP_TYPES[this.peek().v]||this.classes[this.peek().v]))||(this.isOp('&'))){if(this.isOp('&')){this.next();continue;}var tn=this.next().v;this.lastType=tn;while(this.isOp('::')){this.eat('::');this.lastType=this.next().v;}this.skipTemplate();if(!PP_TYPES[tn]&&!this.classes[tn]){break;}}while(this.isOp('*')){this.next();star=true;}return star;};
+PParser.prototype.parseDecl=function(){var save=this.p;this.lastType=null;this.parseTypePrefix();var typeName=this.lastType;var decls=[];
+  for(;;){while(this.isOp('*')||this.isOp('&'))this.next();var name=this.next().v;var arr=null,init=null,ctorArgs=null;
+    if(this.isOp('[')){this.eat('[');arr=this.isOp(']')?-1:this.parseExpr(0);this.eat(']');}
+    if(this.isOp('(')){ctorArgs=this.parseArgsRaw();}
+    else if(this.isOp('=')){this.eat('=');if(this.isOp('{')){this.eat('{');var items=[];while(!this.isOp('}')){items.push(this.parseExpr(2));if(this.isOp(','))this.eat(',');}this.eat('}');init={k:'initlist',items:items};}else init=this.parseExpr(2);}
+    decls.push({name:name,arr:arr,init:init,ctorArgs:ctorArgs,type:typeName});
+    if(this.isOp(',')){this.eat(',');continue;}break;
+  }
+  return {k:'decl',decls:decls};
+};
+PParser.prototype.parseArgsRaw=function(){this.eat('(');var args=[];while(!this.isOp(')')){args.push(this.parseExpr(2));if(this.isOp(','))this.eat(',');}this.eat(')');return args;};
+PParser.prototype.parseFunc=function(){this.parseTypePrefix();var name=this.next().v;var params=this.parseParams();var body=this.parseBlock();return {k:'func',name:name,params:params,body:body};};
+PParser.prototype.parseExpr=function(minbp){var left=this.parseUnary();for(;;){var k=this.peek();if(k.t!=='OP')break;var op=k.v;
+  if(op==='?'){if(minbp>2)break;this.next();var th=this.parseExpr(0);this.eat(':');var el=this.parseExpr(2);left={k:'tern',c:left,t:th,e:el};continue;}
+  var bp=PPREC[op];if(bp===undefined||bp<minbp)break;this.next();var rbp=PRIGHT[op]?bp:bp+1;var right=this.parseExpr(rbp);
+  if(PASSIGN[op])left={k:'assign',op:op,target:left,val:right};else left={k:'bin',op:op,l:left,r:right};}return left;};
+PParser.prototype.parseUnary=function(){var k=this.peek();
+  if(k.t==='OP'&&(k.v==='!'||k.v==='-'||k.v==='+'||k.v==='~')){this.next();return {k:'un',op:k.v,e:this.parseUnary()};}
+  if(k.t==='OP'&&(k.v==='++'||k.v==='--')){this.next();return {k:'pre',op:k.v,e:this.parseUnary()};}
+  if(k.t==='ID'&&k.v==='new'){this.next();var cn=this.readName();this.skipTemplate();var args=this.isOp('(')?this.parseArgsRaw():[];return {k:'new',cls:cn,args:args};}
+  return this.parsePostfix();
+};
+PParser.prototype.parsePostfix=function(){var e=this.parsePrimary();for(;;){
+  if(this.isOp('[')){this.eat('[');var idx=this.parseExpr(0);this.eat(']');e={k:'index',o:e,i:idx};}
+  else if(this.isOp('(')){var args=this.parseArgsRaw();e={k:'call',callee:e,args:args};}
+  else if(this.isOp('.')||this.isOp('->')){this.next();var mn=this.next().v;e={k:'member',o:e,name:mn};}
+  else if(this.isOp('++')||this.isOp('--')){var op=this.next().v;e={k:'post',op:op,e:e};}
+  else break;}return e;};
+PParser.prototype.parsePrimary=function(){var k=this.next();
+  if(k.t==='NUM')return {k:'num',v:k.v};
+  if(k.t==='STR')return {k:'str',v:k.v};
+  if(k.t==='OP'&&k.v==='('){var e=this.parseExpr(0);this.eat(')');return e;}
+  if(k.t==='OP'&&k.v==='{'){var items=[];while(!this.isOp('}')){items.push(this.parseExpr(2));if(this.isOp(','))this.eat(',');}this.eat('}');return {k:'initlist',items:items};}
+  if(k.t==='ID'){var name=k.v;while(this.isOp('::')){this.eat('::');name=this.next().v;}
+    if(name==='true')return {k:'bool',v:true};if(name==='false')return {k:'bool',v:false};if(name==='nullptr'||name==='NULL'||name==='null')return {k:'num',v:0};
+    if(name==='endl')return {k:'str',v:'\n'};
+    return {k:'id',name:name};}
+  throw new Error("unexpected '"+(k.v===null?'EOF':k.v)+"'");
+};
+/* ---- evaluator ---- */
+function PP(){this.out='';this.funcs=Object.create(null);this.classes=Object.create(null);}
+var PBRK={brk:1},PCONT={cont:1};
+PP.prototype.run=function(code){this.out='';try{var toks=pptok(code);var P=new PParser(toks);var prog=P.parseProgram();var top=[];for(var i=0;i<prog.length;i++){var s=prog[i];if(s.k==='func')this.funcs[s.name]=s;else if(s.k==='classdef')this.classes[s.name]=s;else top.push(s);}var g=Object.create(null);if(this.funcs['main']){this.callFn(this.funcs['main'],[],null);}else{for(var j=0;j<top.length;j++){var r=this.exec(top[j],g);if(r&&r.ret!==undefined)break;}}return {out:this.out};}catch(e){return {out:this.out,error:(e&&e.message)?e.message:String(e)};}};
+PP.prototype.execBlock=function(node,env){var body=node.k==='block'?node.body:[node];for(var i=0;i<body.length;i++){var r=this.exec(body[i],env);if(r)return r;}return null;};
+PP.prototype.exec=function(s,env){switch(s.k){
+  case 'empty':case 'func':case 'classdef':return null;
+  case 'block':return this.execBlock(s,env);
+  case 'expr':this.eval(s.e,env);return null;
+  case 'cout':for(var i=0;i<s.parts.length;i++)this.out+=ppStr(this.eval(s.parts[i],env));return null;
+  case 'println':for(var i=0;i<s.args.length;i++)this.out+=ppStr(this.eval(s.args[i],env));if(s.nl)this.out+='\n';return null;
+  case 'decl':for(var d=0;d<s.decls.length;d++)this.declOne(s.decls[d],env);return null;
+  case 'if':if(ptruthy(this.eval(s.c,env)))return this.execBlock(s.th,env);else if(s.el)return this.execBlock(s.el,env);return null;
+  case 'while':{var g=0;while(ptruthy(this.eval(s.c,env))){if(g++>1000000)throw new Error('loop limit');var r=this.execBlock(s.body,env);if(r){if(r.brk)break;if(r.cont)continue;return r;}}return null;}
+  case 'dowhile':{var g=0;do{if(g++>1000000)throw new Error('loop limit');var r=this.execBlock(s.body,env);if(r){if(r.brk)break;if(r.cont)continue;return r;}}while(ptruthy(this.eval(s.c,env)));return null;}
+  case 'for':{var le=Object.create(env);if(s.init){if(s.init.k==='decl')this.exec(s.init,le);else this.eval(s.init,le);}var g=0;while(s.cond?ptruthy(this.eval(s.cond,le)):true){if(g++>1000000)throw new Error('loop limit');var r=this.execBlock(s.body,le);if(r){if(r.brk)break;if(!r.cont)return r;}if(s.upd)this.eval(s.upd,le);}return null;}
+  case 'foreach':{var it=this.eval(s.it,env);var arr=Array.isArray(it)?it:(typeof it==='string'?it.split(''):[]);for(var q=0;q<arr.length;q++){var le2=Object.create(env);le2[s.vn]=arr[q];var r=this.execBlock(s.body,le2);if(r){if(r.brk)break;if(r.cont)continue;return r;}}return null;}
+  case 'return':return {ret:s.v?this.eval(s.v,env):0};
+  case 'break':return PBRK;case 'continue':return PCONT;
+  case 'switch':{var dv=pnum(this.eval(s.disc,env));var matched=false;var le=Object.create(env);
+    for(var ci=0;ci<s.cases.length;ci++){
+      if(!matched&&pnum(this.eval(s.cases[ci].test,le))===dv)matched=true;
+      if(matched){var bd=s.cases[ci].body;for(var bi=0;bi<bd.length;bi++){var r=this.exec(bd[bi],le);if(r){if(r.brk)return null;return r;}}}
+    }
+    if(!matched&&s.def){var bd2=s.def.body;for(var di=0;di<bd2.length;di++){var r2=this.exec(bd2[di],le);if(r2){if(r2.brk)return null;return r2;}}}
+    return null;}
+}return null;};
+PP.prototype.declOne=function(d,env){
+  if(d.arr!==null){var sz=d.arr===-1?0:this.eval(d.arr,env);var arr=[];if(d.init&&d.init.k==='initlist')arr=d.init.items.map(function(x){return this.eval(x,env);},this);for(var z=arr.length;z<sz;z++)arr.push(0);env[d.name]=arr;return;}
+  if(d.type&&d.type==='vector'){var v=[];if(d.init&&d.init.k==='initlist')v=d.init.items.map(function(x){return this.eval(x,env);},this);env[d.name]=v;return;}
+  if(d.type&&this.classes[d.type]){env[d.name]=this.construct(d.type,(d.ctorArgs||[]).map(function(x){return this.eval(x,env);},this));return;}
+  if(d.init){if(d.init.k==='initlist')env[d.name]=d.init.items.map(function(x){return this.eval(x,env);},this);else env[d.name]=this.eval(d.init,env);return;}
+  env[d.name]=(d.type==='string'||d.type==='String')?'':0;
+};
+PP.prototype.construct=function(cn,args){var cd=this.classes[cn];var obj={__cls:cn};for(var i=0;i<cd.fields.length;i++)obj[cd.fields[i].name]=cd.fields[i].init?this.eval(cd.fields[i].init,Object.create(null)):0;if(cd.ctor)this.runMethod(cd.ctor,obj,args);return obj;};
+PP.prototype.runMethod=function(fn,obj,args){var local=Object.create(null);for(var k in obj)if(k!=='__cls')local[k]=obj[k];local.__this=obj;for(var i=0;i<fn.params.length;i++)local[fn.params[i]]=args[i]!==undefined?args[i]:0;var r=this.execBlock(fn.body,local);for(var k2 in obj)if(k2!=='__cls'&&local[k2]!==undefined)obj[k2]=local[k2];return (r&&r.ret!==undefined)?r.ret:0;};
+function ptruthy(v){return !(v===0||v===false||v===null||v===undefined||v==='');}
+PP.prototype.scopeOf=function(name,env){var e=env;while(e){if(Object.prototype.hasOwnProperty.call(e,name))return e;e=Object.getPrototypeOf(e);}return env;};
+PP.prototype.lval=function(n,env){if(n.k==='id')return {c:this.scopeOf(n.name,env),k:n.name};if(n.k==='index'){var o=this.eval(n.o,env);return {c:o,k:this.eval(n.i,env)|0};}if(n.k==='member'){var o=this.eval(n.o,env);return {c:o,k:n.name};}throw new Error('invalid lvalue');};
+PP.prototype.eval=function(n,env){switch(n.k){
+  case 'num':return n.v;case 'str':return n.v;case 'bool':return n.v;
+  case 'initlist':return n.items.map(function(x){return this.eval(x,env);},this);
+  case 'id':{if(n.name==='this')return env.__this||0;var s=this.scopeOf(n.name,env);return Object.prototype.hasOwnProperty.call(s,n.name)?s[n.name]:0;}
+  case 'index':{var o=this.eval(n.o,env);var i=this.eval(n.i,env)|0;if(typeof o==='string')return o[i]||'';return (o&&o[i]!==undefined)?o[i]:0;}
+  case 'un':{var v=this.eval(n.e,env);if(n.op==='!')return ptruthy(v)?false:true;if(n.op==='-')return -pnum(v);if(n.op==='~')return ~pnum(v);return pnum(v);}
+  case 'tern':return ptruthy(this.eval(n.c,env))?this.eval(n.t,env):this.eval(n.e,env);
+  case 'pre':{var lv=this.lval(n.e,env);var nv=pnum(lv.c[lv.k])+(n.op==='++'?1:-1);lv.c[lv.k]=nv;return nv;}
+  case 'post':{var lv=this.lval(n.e,env);var old=pnum(lv.c[lv.k]);lv.c[lv.k]=old+(n.op==='++'?1:-1);return old;}
+  case 'assign':{var lv=this.lval(n.target,env);var val;if(n.op==='=')val=this.eval(n.val,env);else{var cur=lv.c[lv.k];var r=this.eval(n.val,env);switch(n.op){case '+=':val=(typeof cur==='string'?cur+ppStr(r):pnum(cur)+pnum(r));break;case '-=':val=pnum(cur)-pnum(r);break;case '*=':val=pnum(cur)*pnum(r);break;case '/=':val=pnum(r)===0?0:pnum(cur)/pnum(r);break;case '%=':val=pnum(cur)%pnum(r);break;case '|=':val=pnum(cur)|pnum(r);break;case '&=':val=pnum(cur)&pnum(r);break;case '^=':val=pnum(cur)^pnum(r);break;default:val=r;}}lv.c[lv.k]=val;return val;}
+  case 'bin':return this.bin(n,env);
+  case 'new':return this.construct(n.cls,n.args.map(function(x){return this.eval(x,env);},this));
+  case 'member':return this.member(n,env,null);
+  case 'call':return this.call(n,env);
+}throw new Error('eval? '+n.k);};
+function pnum(v){if(typeof v==='number')return v;if(typeof v==='boolean')return v?1:0;if(v===null||v===undefined)return 0;if(typeof v==='string'){var m=v.match(/^-?\d+(\.\d+)?/);return m?parseFloat(m[0]):0;}return 0;}
+function ppStr(v){if(v===null||v===undefined)return '';if(typeof v==='boolean')return v?'1':'0';if(typeof v==='number')return String(v);if(Array.isArray(v))return '['+v.map(ppStr).join(', ')+']';if(v&&v.__cls)return v.__cls+'{}';return String(v);}
+PP.prototype.bin=function(n,env){var op=n.op;if(op==='&&')return ptruthy(this.eval(n.l,env))?ptruthy(this.eval(n.r,env)):false;if(op==='||')return ptruthy(this.eval(n.l,env))?true:ptruthy(this.eval(n.r,env));
+  var a=this.eval(n.l,env),b=this.eval(n.r,env);
+  if(op==='+'&&(typeof a==='string'||typeof b==='string'))return ppStr(a)+ppStr(b);
+  switch(op){case '+':return pnum(a)+pnum(b);case '-':return pnum(a)-pnum(b);case '*':return pnum(a)*pnum(b);case '/':return pnum(b)===0?0:(Number.isInteger(a)&&Number.isInteger(b)?Math.trunc(pnum(a)/pnum(b)):pnum(a)/pnum(b));case '%':return pnum(a)%pnum(b);
+  case '==':return (typeof a==='string'||typeof b==='string')?ppStr(a)===ppStr(b):pnum(a)===pnum(b);case '!=':return (typeof a==='string'||typeof b==='string')?ppStr(a)!==ppStr(b):pnum(a)!==pnum(b);
+  case '<':return pnum(a)<pnum(b);case '>':return pnum(a)>pnum(b);case '<=':return pnum(a)<=pnum(b);case '>=':return pnum(a)>=pnum(b);
+  case '&':return pnum(a)&pnum(b);case '|':return pnum(a)|pnum(b);case '^':return pnum(a)^pnum(b);case '<<':return pnum(a)<<pnum(b);case '>>':return pnum(a)>>pnum(b);}throw new Error('bad op '+op);};
+PP.prototype.member=function(n,env,callArgs){var o=this.eval(n.o,env);var name=n.name;
+  if(callArgs!==null){ // method call
+    if(Array.isArray(o)){ if(name==='push_back'||name==='add'||name==='push'){o.push(callArgs[0]);return 0;} if(name==='size'||name==='length')return o.length; if(name==='at'||name==='get')return o[callArgs[0]|0]; if(name==='pop_back'){return o.pop();} }
+    if(typeof o==='string'){ if(name==='size'||name==='length')return o.length; if(name==='substr'||name==='substring')return callArgs[1]!==undefined?o.substr(callArgs[0],callArgs[1]):o.substr(callArgs[0]); if(name==='charAt')return o.charAt(callArgs[0]); if(name==='toUpperCase'||name==='upper')return o.toUpperCase(); if(name==='length')return o.length; }
+    if(o&&o.__cls){var cd=this.classes[o.__cls];if(cd&&cd.methods[name])return this.runMethod(cd.methods[name],o,callArgs);}
+    throw new Error('no method '+name+'()');
+  }
+  if(Array.isArray(o)){if(name==='size'||name==='length')return o.length;}
+  if(typeof o==='string'){if(name==='length'||name==='size')return o.length;}
+  if(o&&typeof o==='object')return o[name]!==undefined?o[name]:0;
+  return 0;
+};
+PP.prototype.call=function(n,env){
+  if(n.callee.k==='member'){var args=n.args.map(function(x){return this.eval(x,env);},this);return this.member(n.callee,env,args);}
+  var name=n.callee.k==='id'?n.callee.name:null;var args=n.args.map(function(x){return this.eval(x,env);},this);
+  if(this.funcs[name])return this.callFn(this.funcs[name],args,null);
+  if(PPBUILTIN[name])return PPBUILTIN[name](args,this);
+  throw new Error('unknown function '+name+'()');
+};
+PP.prototype.callFn=function(fn,args,thisObj){var local=Object.create(null);if(thisObj)local.__this=thisObj;for(var i=0;i<fn.params.length;i++)local[fn.params[i]]=args[i]!==undefined?args[i]:0;var r=this.execBlock(fn.body,local);return (r&&r.ret!==undefined)?r.ret:0;};
+var PPBUILTIN={
+  printf:function(a,I){var f=String(a[0]),ai=1;I.out+=f.replace(/%([.0-9]*)([difsxc%])/g,function(m,fl,t){if(t==='%')return '%';var v=a[ai++];if(t==='d'||t==='i')return String(Math.trunc(pnum(v)));if(t==='f')return pnum(v).toFixed(fl.indexOf('.')>=0?parseInt(fl.split('.')[1],10):6);if(t==='s')return ppStr(v);if(t==='c')return String.fromCharCode(pnum(v));if(t==='x')return (pnum(v)>>>0).toString(16);return m;});return 0;},
+  abs:function(a){return Math.abs(pnum(a[0]));},sqrt:function(a){return Math.sqrt(pnum(a[0]));},pow:function(a){return Math.pow(pnum(a[0]),pnum(a[1]));},
+  max:function(a){return Math.max(pnum(a[0]),pnum(a[1]));},min:function(a){return Math.min(pnum(a[0]),pnum(a[1]));},
+  to_string:function(a){return ppStr(a[0]);},stoi:function(a){return Math.trunc(pnum(a[0]));},
+  "System.out.println":function(){return 0;}
+};
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escA(s){return esc(s).replace(/"/g,'&quot;');}
+var KW=/\b(class|struct|public|private|protected|int|char|float|double|bool|void|auto|const|string|vector|for|if|else|while|do|return|break|continue|new|delete|using|namespace|cout|cin|endl|true|false|nullptr|this|template|virtual|static|sizeof|switch|case|unsigned|long|short|unique_ptr|shared_ptr|make_unique|make_shared)\b/g;
+function hlWords(s){return esc(s).replace(KW,'<span class="tok-key">$1</span>');}
+function hl(code){
+  var re=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d+\.?\d*\b)/g;
+  var out='',last=0,m;
+  while((m=re.exec(code))){out+=hlWords(code.slice(last,m.index));if(m[1])out+='<span class="tok-com">'+esc(m[1])+'</span>';else if(m[2])out+='<span class="tok-pre">'+esc(m[2])+'</span>';else if(m[3])out+='<span class="tok-str">'+esc(m[3])+'</span>';else if(m[4])out+='<span class="tok-num">'+esc(m[4])+'</span>';last=re.lastIndex;}
+  out+=hlWords(code.slice(last));return out;
+}
+function codeblock(code,title){return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'cpp')+'</span><div class="spacer" style="flex:1"></div><button class="btn sm" onclick="sendToRunner(this)" data-code="'+escA(code)+'">► Run</button></div><pre>'+hl(code)+'</pre></div>';}
+function staticblock(code,title,label){return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'cpp')+'</span><div class="spacer" style="flex:1"></div><span style="color:#d08fc4;font-size:11px">'+(label||'illustrative')+'</span></div><pre>'+hl(code)+'</pre></div>';}
+function sendToRunner(btn){document.getElementById('cppinput').value=btn.getAttribute('data-code');openTerm();runConsole();}
+function renderResult(r){var h='';if(r.out&&r.out.length)h+='<pre class="cout">'+esc(r.out)+'</pre>';if(r.error)h+='<div class="err">error: '+esc(r.error)+'</div>';if(!h)h='<div class="ok">(ran — no output. Use <code>cout</code> to print something.)</div>';return h;}
+function runConsole(){document.getElementById('result').innerHTML=renderResult(new PP().run(document.getElementById('cppinput').value));}
+function openTerm(){document.getElementById('termpanel').classList.add('open');document.body.classList.add('term-open');if(window.innerWidth<=1100)document.getElementById('termbackdrop').classList.add('show');var i=document.getElementById('cppinput');if(i)i.focus();}
+function closeTerm(){document.getElementById('termpanel').classList.remove('open');document.body.classList.remove('term-open');document.getElementById('termbackdrop').classList.remove('show');}
+var QUICK=[['cout','cout << "Hello" << endl;'],['vector','vector<int> v={1,2,3}; cout << v.size();'],['class','class P{public:int x;int dbl(){return x*2;}}; P p; p.x=7; cout << p.dbl();'],['range','int s=0; for(int x : {1,2,3,4}) s+=x; cout << s;'],['string','string s="hi"; cout << s + "!";']];
+function renderQuick(){document.getElementById('quickref').innerHTML=QUICK.map(function(q){return '<span class="chip" onclick="document.getElementById(\'cppinput\').value=this.getAttribute(\'data-c\');runConsole();" data-c="'+escA(q[1])+'"><b>'+esc(q[0])+'</b></span>';}).join('');}
+
+var CUR=0;
+function renderSide(){var el=document.getElementById('side');var h='';var part=null,mod=null;LESSONS.forEach(function(L,i){if(L.part!==part){part=L.part;h+='<div class="part">'+esc(part)+'</div>';mod=null;}if(L.module!==mod){mod=L.module;h+='<div class="mod">'+esc(mod)+'</div>';}var done=isDone(i)?' done':'';var active=i===CUR?' active':'';h+='<a class="lesson'+done+active+'" onclick="go('+i+')"><span class="tick"'+(L.ref?' style="border:0;font-size:12px"':'')+'>'+(L.ref?'📘':(isDone(i)?'✓':''))+'</span>'+esc(L.title)+'</a>';});el.innerHTML=h;}
+function renderLesson(){var L=LESSONS[CUR];var h='<div class="lesson-head"><div class="crumb">'+esc(L.part)+' · '+esc(L.module)+'</div><h1>'+esc(L.title)+'</h1></div><div class="lesson-body">'+L.body+'</div>';
+  if(L.exercise){var ex=L.exercise;h+='<div class="exercise"><h3>✎ Your turn</h3><p>'+ex.prompt+'</p><textarea id="exin" spellcheck="false">'+esc(ex.starter||'')+'</textarea><div class="row"><button class="btn primary sm" onclick="checkExercise()">Check answer</button><button class="btn sm" onclick="runExercise()">Just run it</button>'+(ex.hint?'<button class="btn sm" onclick="document.getElementById(\'hint\').classList.toggle(\'hidden\')">Hint</button>':'')+'<button class="btn sm" onclick="document.getElementById(\'exin\').value=this.getAttribute(\'data-s\');" data-s="'+escA(ex.solution)+'">Reveal solution</button><span class="verdict" id="exverdict"></span></div>'+(ex.hint?'<div id="hint" class="note hidden" style="margin-top:10px">'+ex.hint+'</div>':'')+'<div class="exout" id="exout"></div></div>';}
+  var isLast=CUR===LESSONS.length-1;var nextBtn=isLast?'':'<button class="btn" onclick="go('+(CUR+1)+')">Next →</button>';var navRight='';
+  if(L.ref||L.exercise||L.id==='quiz')navRight=nextBtn;else navRight=(isDone(CUR)?'<button class="btn" disabled>✓ Completed</button>':'<button class="btn primary" onclick="markRead()">Mark as done ✓</button>')+(nextBtn?' '+nextBtn:'');
+  h+='<div class="lesson-nav"><button class="btn" onclick="go('+(CUR-1)+')" '+(CUR===0?'disabled':'')+'>← Previous</button><div style="display:flex;gap:8px;align-items:center">'+navRight+'</div></div>';
+  document.getElementById('content').innerHTML=h;document.getElementById('content').scrollTop=0;if(L.onRender)L.onRender();}
+function go(i){if(i<0||i>=LESSONS.length)return;CUR=i;renderSide();renderLesson();if(window.innerWidth<=900)document.querySelector('nav.side').classList.remove('open');}
+function markRead(){setDone(CUR);renderLesson();}
+function norm(s){return (s||'').replace(/\s+$/,'');}
+function runExercise(){var r=new PP().run(document.getElementById('exin').value);document.getElementById('exout').textContent=(r.out||'')+(r.error?'\n[error] '+r.error:'')||'(no output)';}
+function checkExercise(){var ex=LESSONS[CUR].exercise,code=document.getElementById('exin').value;if(!code.trim())return;var got=new PP().run(code),want=new PP().run(ex.solution);document.getElementById('exout').textContent=(got.out||'')+(got.error?'\n[error] '+got.error:'')||'(no output)';var v=document.getElementById('exverdict');if(got.error){v.className='verdict no';v.textContent='✗ error — '+got.error;return;}if(norm(got.out)===norm(want.out)){v.className='verdict ok';v.textContent='✓ correct!';setDone(CUR);renderSide();updateProgress();}else{v.className='verdict no';v.textContent='✗ not quite — output doesn\'t match yet.';}}
+var doneSet=new Set();
+function loadDone(){try{doneSet=new Set(JSON.parse(localStorage.getItem('cpplab_done')||'[]'));}catch(e){doneSet=new Set();}}
+function saveDone(){try{localStorage.setItem('cpplab_done',JSON.stringify(Array.from(doneSet)));}catch(e){}}
+function isDone(i){return doneSet.has(LESSONS[i].id);}
+function setDone(i){doneSet.add(LESSONS[i].id);saveDone();updateProgress();renderSide();}
+function updateProgress(){var total=LESSONS.filter(function(l){return !l.ref;}).length;var p=Math.round(100*doneSet.size/Math.max(1,total));document.getElementById('progfill').style.width=p+'%';document.getElementById('progtxt').textContent=p+'%';}
+document.getElementById('themebtn').onclick=function(){var r=document.documentElement;var cur=r.getAttribute('data-theme');var next=cur==='dark'?'light':(cur==='light'?'dark':'dark');r.setAttribute('data-theme',next);try{localStorage.setItem('cpplab_theme',next);}catch(e){}};
+try{var _t=localStorage.getItem('cpplab_theme');if(_t)document.documentElement.setAttribute('data-theme',_t);}catch(e){}
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){if(document.activeElement&&document.activeElement.id==='exin')checkExercise();else runConsole();}});
+
+var QUIZ=[
+ {s:"F",d:"Easy",q:"Which prints to the console in C++?",o:["printf only","cout <<","print()","echo"],c:"cout <<",e:"std::cout with the << insertion operator."},
+ {s:"F",d:"Easy",q:"endl does what?",o:["ends the program","inserts a newline (and flushes)","clears output","ends a loop"],c:"inserts a newline (and flushes)",e:"'\\n' also works; endl additionally flushes the stream."},
+ {s:"F",d:"Easy",q:"std::string is...",o:["a char array you manage by hand","a managed string class","a number","a pointer"],c:"a managed string class",e:"Unlike C strings, it owns and resizes its own memory."},
+ {s:"F",d:"Easy",q:"A vector<int> is...",o:["a fixed array","a dynamic (resizable) array","a linked list","a map"],c:"a dynamic (resizable) array",e:"push_back grows it; size() gives the count."},
+ {s:"F",d:"Easy",q:"You add to a vector with...",o:["v.add(x)","v.push_back(x)","v.append(x)","v << x"],c:"v.push_back(x)",e:"push_back appends an element."},
+ {s:"F",d:"Medium",q:"A class groups...",o:["only functions","data (members) and behaviour (methods) together","only variables","files"],c:"data (members) and behaviour (methods) together",e:"The core of object-oriented programming."},
+ {s:"F",d:"Medium",q:"A constructor is...",o:["a destructor","a special method run when an object is created","a static method","a free function"],c:"a special method run when an object is created",e:"It has the class's name and no return type."},
+ {s:"F",d:"Medium",q:"Range-based for 'for(int x : v)' iterates over...",o:["indices","each element of v","the size","nothing"],c:"each element of v",e:"A concise way to visit every element."},
+ {s:"F",d:"Medium",q:"public vs private members: private are...",o:["faster","accessible only inside the class","global","const"],c:"accessible only inside the class",e:"Encapsulation hides internal state behind a public interface."},
+ {s:"F",d:"Medium",q:"'string a=\"x\"; a + \"y\"' gives...",o:["an error","\"xy\"","\"x y\"","0"],c:"\"xy\"",e:"operator+ concatenates std::strings."},
+ {s:"F",d:"Hard",q:"The 'rule of three/five' is about correctly defining...",o:["three loops","destructor, copy/move constructor & assignment when managing a resource","three classes","three includes"],c:"destructor, copy/move constructor & assignment when managing a resource",e:"If you manage memory, you usually need all of them (or =default/=delete)."},
+ {s:"F",d:"Hard",q:"A reference (int& r = x) differs from a pointer in that it...",o:["can be null","must bind on init and can't be reseated","needs *","is slower"],c:"must bind on init and can't be reseated",e:"References are aliases; no null, no rebinding."},
+ {s:"F",d:"Hard",q:"RAII means a resource's lifetime is tied to...",o:["the heap","an object's scope (acquired in ctor, released in dtor)","a global flag","the GC"],c:"an object's scope (acquired in ctor, released in dtor)",e:"Destructors free resources automatically — the backbone of safe C++."},
+ {s:"F",d:"Impossible",q:"std::move actually...",o:["moves memory","casts to an rvalue reference so a move constructor can steal resources","copies","frees memory"],c:"casts to an rvalue reference so a move constructor can steal resources",e:"It enables moves; it doesn't move anything by itself."},
+ {s:"F",d:"Impossible",q:"Why can a dangling reference to a local be returned without a compile error?",o:["it's valid","the language allows it but it's undefined behavior after the scope ends","references can't dangle","the compiler fixes it"],c:"the language allows it but it's undefined behavior after the scope ends",e:"Returning a reference/pointer to a local is a classic UB bug."},
+ {s:"S",d:"Easy",q:"C++ inherits which dangerous C trait?",o:["garbage collection","manual memory & no array bounds checks","interpreted execution","dynamic typing"],c:"manual memory & no array bounds checks",e:"Raw arrays/pointers overflow just like in C."},
+ {s:"S",d:"Easy",q:"vector::at(i) differs from vector[i] because at()...",o:["is faster","does bounds checking (throws out_of_range)","is const","returns a pointer"],c:"does bounds checking (throws out_of_range)",e:"[] is unchecked; at() is safe but slightly slower."},
+ {s:"S",d:"Easy",q:"After 'delete p;', using p again is a...",o:["double free","use-after-free (dangling pointer)","memory leak","no-op"],c:"use-after-free (dangling pointer)",e:"Set p = nullptr after delete; better, avoid raw new/delete."},
+ {s:"S",d:"Medium",q:"The modern C++ way to avoid manual new/delete bugs is...",o:["malloc","smart pointers (unique_ptr/shared_ptr)","global variables","goto"],c:"smart pointers (unique_ptr/shared_ptr)",e:"They free memory automatically (RAII), preventing leaks and use-after-free."},
+ {s:"S",d:"Medium",q:"A memory leak in C++ happens when...",o:["you read freed memory","you new something and never delete it","you use a reference","the stack overflows"],c:"you new something and never delete it",e:"The allocation is lost; smart pointers prevent this."},
+ {s:"S",d:"Medium",q:"unique_ptr enforces...",o:["shared ownership","single ownership (auto-freed, non-copyable)","no ownership","reference counting"],c:"single ownership (auto-freed, non-copyable)",e:"shared_ptr is the reference-counted shared-ownership version."},
+ {s:"S",d:"Medium",q:"Prefer std::string over char[] because it...",o:["is faster","manages its own size/memory, avoiding overflow","uses less memory","is const"],c:"manages its own size/memory, avoiding overflow",e:"It resizes safely; no manual NUL-termination or bounds worries."},
+ {s:"S",d:"Hard",q:"A shared_ptr cycle (A->B->A) causes...",o:["a crash","a memory leak (refcounts never reach 0)","a dangling pointer","faster frees"],c:"a memory leak (refcounts never reach 0)",e:"Break cycles with weak_ptr."},
+ {s:"S",d:"Hard",q:"Iterator invalidation happens when you...",o:["read a vector","modify a container (e.g. push_back) while iterating, reallocating it","use at()","call size()"],c:"modify a container (e.g. push_back) while iterating, reallocating it",e:"Stored iterators/pointers can dangle after a reallocation."},
+ {s:"S",d:"Impossible",q:"A 'type confusion' bug via a bad static_cast/reinterpret_cast lets an attacker...",o:["slow the program","treat memory as the wrong type, reaching fields/vtables they shouldn't","leak nothing","fix alignment"],c:"treat memory as the wrong type, reaching fields/vtables they shouldn't",e:"Corrupting/confusing a vtable pointer can yield control-flow hijack."},
+ {s:"S",d:"Impossible",q:"Overwriting a C++ object's vtable pointer can give an attacker...",o:["a faster call","control of a virtual call target (code execution)","a memory leak","a canary"],c:"control of a virtual call target (code execution)",e:"Virtual dispatch reads the vtable; corrupt it and the next virtual call jumps anywhere."},
+ {s:"F",d:"Easy",q:"Which operator sends a value to cout?",o:[">>","<<","->","::"],c:"<<",e:"cout << x streams x to standard output; endl adds a newline."},
+ {s:"F",d:"Easy",q:"A range-based for loop 'for (int x : v)' does what?",o:["counts to v","visits each element of v","runs v times exactly","sorts v"],c:"visits each element of v",e:"It iterates every element directly — cleaner and safer than index math."},
+ {s:"F",d:"Medium",q:"flags |= 4 ...",o:["clears bit 2","sets bit 2","divides by 4","does nothing"],c:"sets bit 2",e:"|= ORs the bit in; 4 is bit index 2."},
+ {s:"F",d:"Medium",q:"Passing a big object as 'const T&' instead of 'T' avoids...",o:["a compile error","an expensive copy","using the heap","inheritance"],c:"an expensive copy",e:"A reference binds to the original; const makes it read-only. No copy is made."},
+ {s:"F",d:"Hard",q:"A 'virtual' method is resolved...",o:["at compile time","at runtime via the vtable","never","by the linker only"],c:"at runtime via the vtable",e:"The object's hidden vtable pointer selects the correct override at run time."},
+ {s:"S",d:"Easy",q:"Which is memory-safe for growing text?",o:["char buf[64]","std::string","gets()","a raw char*"],c:"std::string",e:"std::string manages and grows its own storage — no fixed-buffer overflow."},
+ {s:"S",d:"Medium",q:"v.at(i) differs from v[i] because it...",o:["is faster","checks bounds and throws on overflow","skips NULs","copies the vector"],c:"checks bounds and throws on overflow",e:"operator[] is unchecked (UB out of range); at() throws std::out_of_range."},
+ {s:"S",d:"Medium",q:"The modern C++ way to avoid forgotten delete / double free is...",o:["malloc","smart pointers (unique_ptr/shared_ptr)","goto","longer variable names"],c:"smart pointers (unique_ptr/shared_ptr)","e":"RAII wrappers free exactly once, automatically, with clear ownership."},
+ {s:"S",d:"Hard",q:"Corrupting a polymorphic object's vtable pointer lets an attacker...",o:["slow the program","redirect a virtual call to chosen code","leak nothing","free memory twice"],c:"redirect a virtual call to chosen code",e:"Vtable hijacking turns a virtual dispatch into attacker-controlled execution — CFI defends it."},
+ {s:"S",d:"Impossible",q:"Treating an object as an unrelated type after reinterpret_cast is...",o:["type confusion","a memory leak","a canary","safe if const"],c:"type confusion",e:"The program reads one type's memory as another — a powerful primitive in browser/JS-engine exploits."}
+];
+var SECNAME={F:"C++ Foundations",S:"Memory & Safety"};
+var DCOLOR={Easy:"var(--good)",Medium:"var(--accent2)",Hard:"var(--warn)",Impossible:"var(--bad)"};
+var TIERS=[["F","Easy"],["F","Medium"],["F","Hard"],["F","Impossible"],["S","Easy"],["S","Medium"],["S","Hard"],["S","Impossible"]];
+var QSEQ=[],QI=0,QFIRST=0,QTRIED=false;
+function qshuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function buildQuizSeq(){QSEQ=[];TIERS.forEach(function(t){var g=QUIZ.filter(function(q){return q.s===t[0]&&q.d===t[1];});qshuffle(g);g.forEach(function(q){QSEQ.push(q);});});QI=0;QFIRST=0;}
+function renderQuizStep(){var host=document.getElementById("quizbox");if(!host)return;if(QI>=QSEQ.length){var pct=Math.round(100*QFIRST/QSEQ.length);host.innerHTML='<div class="note" style="text-align:center;font-size:16px"><div style="font-size:40px">\u{1F3C6}</div><b>Complete — all '+QSEQ.length+' questions solved.</b><br>First-try correct: <b>'+QFIRST+' / '+QSEQ.length+' ('+pct+'%)</b><br><small style="color:var(--muted)">'+(pct>=80?"Excellent command of C++.":pct>=60?"Strong — review the few that tripped you.":"Good persistence — revisit the lessons.")+'</small><div style="margin-top:14px"><button class="btn primary" onclick="buildQuizSeq();renderQuizStep();">↺ Restart quiz</button></div></div>';setDone(CUR);renderSide();return;}
+  var q=QSEQ[QI];QTRIED=false;var opts=qshuffle(q.o.slice());var pct=Math.round(100*QI/QSEQ.length);
+  host.innerHTML='<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap"><small style="color:var(--muted);font-weight:700">Question '+(QI+1)+' of '+QSEQ.length+'</small><span class="chip" style="font-size:11px;border:1px solid '+DCOLOR[q.d]+';border-radius:20px;padding:3px 10px"><b style="color:'+DCOLOR[q.d]+'">'+SECNAME[q.s]+'</b> &middot; <span style="color:'+DCOLOR[q.d]+'">'+q.d+'</span></span></div><div class="progressbar" style="margin-bottom:18px"><span style="width:'+pct+'%"></span></div><div class="exercise"><div style="font-size:16px;font-weight:600;margin-bottom:14px">'+esc(q.q)+'</div><div id="qopts">'+opts.map(function(o){return '<button class="btn qopt" style="display:block;width:100%;text-align:left;margin:7px 0;padding:11px 14px" onclick="answerQuiz(this)" data-v="'+escA(o)+'">'+esc(o)+'</button>';}).join("")+'</div><div id="qfeedback" style="margin-top:12px;min-height:20px"></div><div id="qnext" style="margin-top:12px"></div></div>';}
+function answerQuiz(btn){var q=QSEQ[QI],chosen=btn.getAttribute("data-v"),fb=document.getElementById("qfeedback");if(chosen===q.c){btn.style.borderColor="var(--good)";btn.style.background="color-mix(in srgb,var(--good) 15%,transparent)";if(!QTRIED)QFIRST++;var bs=document.querySelectorAll("#qopts button");for(var i=0;i<bs.length;i++)bs[i].disabled=true;fb.innerHTML='<span class="verdict ok">✓ Correct'+(QTRIED?"":" — first try!")+'</span> '+esc(q.e);document.getElementById("qnext").innerHTML='<button class="btn primary" onclick="QI++;renderQuizStep();">'+(QI===QSEQ.length-1?"Finish ✓":"Next question →")+'</button>';}else{QTRIED=true;btn.style.borderColor="var(--bad)";btn.style.background="color-mix(in srgb,var(--bad) 12%,transparent)";btn.disabled=true;fb.innerHTML='<span class="verdict no">✗ Not quite — try another answer.</span>';}}
+
+var LESSONS=[
+/* ===== PART 1 — FOUNDATIONS ===== */
+{id:'intro',part:'Part 1 — Foundations',module:'Getting started',title:'cout & variables',
+ body:`<p><b>C++</b> is C with zero-overhead abstractions: classes, templates, the STL, and RAII, while keeping C's direct access to memory. It runs the engines of the world — browsers, databases, game engines, trading systems, compilers. This lab runs a real <b>C++ interpreter</b> in your browser; <code>#include</code>, <code>using namespace std;</code> and <code>main()</code> are optional.</p>
+ <p>Open the <b>C++ Runner</b> and run:</p>`
+ +codeblock(`int x = 5;\nint y = 7;\ncout << "sum = " << x + y << endl;`)
+ +`<p><code>cout</code> is the output stream; <code>&lt;&lt;</code> chains values into it; <code>endl</code> is a newline. Unlike C's <code>printf</code>, there are no format specifiers — the stream knows each type.</p>
+ <div class="note"><b>Still statically typed:</b> every variable has a declared type. <code>auto</code> lets the compiler deduce it, but the type is still fixed at compile time.</div>`,
+ exercise:{prompt:`Declare <code>int n = 42;</code> and print it with <code>cout</code>.`,starter:`int n = 42;\n`,solution:`int n = 42;\ncout << n;`,hint:`<code>cout &lt;&lt; n;</code>`}},
+
+{id:'types',part:'Part 1 — Foundations',module:'Getting started',title:'Types, auto & const',
+ body:`<p>C++ has C's primitives (<code>int</code>, <code>double</code>, <code>char</code>, <code>bool</code>) plus <code>auto</code> (deduced) and <code>const</code> (immutable).</p>`
+ +codeblock(`auto pi = 3.14;      // deduced as double\nconst int MAX = 100; // can't be reassigned\nbool ok = true;\ncout << pi << " " << MAX << " " << ok;`)
+ +`<div class="note"><b>Prefer <code>const</code> by default.</b> Immutability prevents a whole class of bugs and lets the compiler optimize. Reach for mutable only when you must.</div>`,
+ exercise:{prompt:`Use <code>auto</code> to hold the value <code>2 * 21</code> and print it (42).`,starter:`auto n = \n`,solution:`auto n = 2 * 21;\ncout << n;`,hint:`<code>auto n = 2 * 21;</code>`}},
+
+{id:'operators',part:'Part 1 — Foundations',module:'Expressions',title:'Operators',
+ body:`<p>Arithmetic <code>+ - * / %</code>, comparison <code>== != &lt; &gt; &lt;= &gt;=</code>, logic <code>&amp;&amp; || !</code>, compound <code>+= -= *= /=</code>, increment <code>++ --</code>.</p>`
+ +codeblock(`int a = 17;\ncout << a / 5 << " " << a % 5 << endl;\na += 3;\ncout << a;`)
+ +`<div class="note warn"><b>Integer division truncates</b> (like C): <code>7 / 2</code> is <code>3</code>. Make one operand a <code>double</code> for real division.</div>`,
+ exercise:{prompt:`Compute <code>(4 + 6) * 2</code> and print it (20).`,starter:`cout << `,solution:`cout << (4 + 6) * 2;`,hint:`<code>cout &lt;&lt; (4+6)*2;</code>`}},
+
+{id:'bitwise',part:'Part 1 — Foundations',module:'Expressions',title:'Bitwise operators',
+ body:`<p>Bit-level operators — vital for flags, protocols, graphics, and low-level/security work. <code>&amp;</code> AND, <code>|</code> OR, <code>^</code> XOR, <code>~</code> NOT, <code>&lt;&lt;</code>/<code>&gt;&gt;</code> shift.</p>`
+ +codeblock(`int flags = 0;\nflags |= 4;   // set bit 2\nflags |= 1;   // set bit 0\ncout << flags << endl;         // 5\ncout << (1 << 4) << endl;      // 16\ncout << (0xFF ^ 0x0F);         // 240`)
+ +`<div class="note"><b>XOR is reversible:</b> <code>x ^ k ^ k == x</code> — the core of the simplest stream ciphers.</div>`,
+ exercise:{prompt:`XOR <code>0xAB</code> with key <code>0xCD</code>, then XOR again with <code>0xCD</code> to recover it. Print the result (171).`,starter:`int x = 0xAB, k = 0xCD;\n`,solution:`int x = 0xAB, k = 0xCD;\nint c = x ^ k;\ncout << (c ^ k);`,hint:`XOR twice with the same key returns the original.`}},
+
+{id:'strings',part:'Part 1 — Foundations',module:'Text',title:'std::string',
+ body:`<p>Unlike C's raw char arrays, <code>std::string</code> is a safe, growable text type that manages its own memory. Concatenate with <code>+</code>, measure with <code>.length()</code>, slice with <code>.substr()</code>.</p>`
+ +codeblock(`string name = "Ilyas";\nstring greet = "Hello, " + name + "!";\ncout << greet << endl;\ncout << "length: " << name.length();`)
+ +`<div class="note"><b>This is the first security win of C++ over C:</b> <code>std::string</code> grows automatically and tracks its own length — no manual <code>strcpy</code> into a fixed buffer, so the classic overflow simply doesn't happen here.</div>`,
+ exercise:{prompt:`Build <code>string s = "cyber" + "sec"</code> (concatenate) and print it, then its length on the next line. Use <code>+</code> and <code>.length()</code>.`,starter:`string a = "cyber";\nstring b = "sec";\n`,solution:`string a = "cyber"; string b = "sec";\nstring s = a + b;\ncout << s << endl << s.length();`,hint:`<code>a + b</code> concatenates; <code>s.length()</code> counts.`}},
+
+/* ===== PART 2 — CONTROL FLOW ===== */
+{id:'conditionals',part:'Part 2 — Control flow',module:'Branching',title:'if / else & ternary',
+ body:`<p>Branch on conditions. The ternary <code>cond ? a : b</code> is a compact if/else expression.</p>`
+ +codeblock(`int score = 72;\nif (score >= 90) cout << "A";\nelse if (score >= 60) cout << "Pass";\nelse cout << "Fail";\ncout << endl;\ncout << (score >= 50 ? "ok" : "no");`),
+ exercise:{prompt:`Set <code>int x = 8;</code> and print <code>big</code> if x &gt; 5 else <code>small</code> using a ternary.`,starter:`int x = 8;\n`,solution:`int x = 8;\ncout << (x > 5 ? "big" : "small");`,hint:`<code>x > 5 ? "big" : "small"</code>`}},
+
+{id:'switch',part:'Part 2 — Control flow',module:'Branching',title:'switch / case',
+ body:`<p><code>switch</code> dispatches on an integer. Each <code>case</code> runs until <code>break</code>; omit it and execution <b>falls through</b> to the next case.</p>`
+ +codeblock(`int day = 3;\nswitch (day) {\n  case 1: cout << "Mon"; break;\n  case 2: cout << "Tue"; break;\n  case 3: cout << "Wed"; break;\n  default: cout << "?";\n}`),
+ exercise:{prompt:`<code>switch</code> on <code>int n = 2;</code> — print <code>two</code> for case 2, <code>other</code> in default.`,starter:`int n = 2;\n`,solution:`int n = 2;\nswitch(n){ case 1: cout<<"one"; break; case 2: cout<<"two"; break; default: cout<<"other"; }`,hint:`Each case needs a <code>break;</code>.`}},
+
+{id:'loops',part:'Part 2 — Control flow',module:'Iteration',title:'for, while, do-while',
+ body:`<p>The three loop forms:</p>`
+ +codeblock(`int sum = 0;\nfor (int i = 1; i <= 5; i++) sum += i;\ncout << "sum=" << sum << endl;\n\nint n = 16, steps = 0;\nwhile (n > 1) { n /= 2; steps++; }\ncout << steps << " halvings";`),
+ exercise:{prompt:`Use a <code>for</code> loop to sum 1..5 and print it (15).`,starter:`int sum = 0;\n`,solution:`int sum = 0;\nfor (int i = 1; i <= 5; i++) sum += i;\ncout << sum;`,hint:`Add <code>i</code> to <code>sum</code> each pass.`}},
+
+{id:'rangefor',part:'Part 2 — Control flow',module:'Iteration',title:'Range-for, break & continue',
+ body:`<p>The <b>range-based for</b> walks every element of a container directly — cleaner and safer than index arithmetic. <code>break</code> leaves the loop; <code>continue</code> skips to the next pass.</p>`
+ +codeblock(`int total = 0;\nfor (int x : {10, 20, 30, 40}) {\n  if (x == 30) continue;   // skip 30\n  total += x;\n}\ncout << total;   // 70`),
+ exercise:{prompt:`Sum the values <code>{1,2,3,4,5}</code> with a range-for, but <code>break</code> once the running total passes 6. (1+2+3=6, +4 → 10, break: output 10.)`,starter:`int t = 0;\n`,solution:`int t = 0;\nfor (int x : {1,2,3,4,5}) { t += x; if (t > 6) break; }\ncout << t;`,hint:`Add, then <code>if (t > 6) break;</code>.`}},
+
+/* ===== PART 3 — FUNCTIONS ===== */
+{id:'functions',part:'Part 3 — Functions',module:'Defining functions',title:'Functions',
+ body:`<p>Return type, name, parameters, body.</p>`
+ +codeblock(`int square(int n) { return n * n; }\nint maxOf(int a, int b) { return a > b ? a : b; }\ncout << square(6) << " " << maxOf(3, 9);`)
+ +`<div class="note"><b>Overloading (illustrative):</b> real C++ lets several functions share a name with different parameter types — <code>print(int)</code> and <code>print(string)</code> coexist. The compiler picks by argument types.</div>`,
+ exercise:{prompt:`Write <code>int cube(int n)</code> returning <code>n*n*n</code> and print <code>cube(3)</code> (27).`,starter:`int cube(int n) {\n  \n}\n`,solution:`int cube(int n){ return n*n*n; }\ncout << cube(3);`,hint:`<code>return n*n*n;</code>`}},
+
+{id:'recursion',part:'Part 3 — Functions',module:'Defining functions',title:'Recursion',
+ body:`<p>A function calling itself, with a base case to stop.</p>`
+ +codeblock(`int fact(int n) {\n  if (n <= 1) return 1;\n  return n * fact(n - 1);\n}\ncout << fact(5);`),
+ exercise:{prompt:`Write recursive <code>int fib(int n)</code> (0,1,1,2,3,5,…) and print <code>fib(10)</code> (55).`,starter:`int fib(int n) {\n  \n}\n`,solution:`int fib(int n){ if(n<2) return n; return fib(n-1)+fib(n-2); }\ncout << fib(10);`,hint:`Base case <code>n &lt; 2</code> returns <code>n</code>.`}},
+
+{id:'references',part:'Part 3 — Functions',module:'Passing data',title:'References & pass-by-reference',
+ body:`<p>A <b>reference</b> (<code>T&amp;</code>) is an alias for an existing variable. Pass a container by reference and the function edits the caller's object directly — no copy.</p>`
+ +codeblock(`void addTwo(vector<int>& v) {\n  v.push_back(1);\n  v.push_back(2);\n}\nvector<int> nums = {10};\naddTwo(nums);          // modifies the caller's vector\ncout << nums.size();   // 3`)
+ +`<div class="note"><b>Why it matters:</b> passing big objects <i>by value</i> copies them (slow). <code>const T&amp;</code> passes a read-only reference — fast and safe. Passing by value vs reference is one of the most common C++ performance decisions.</div>`,
+ exercise:{prompt:`Write <code>void append(vector&lt;int&gt;&amp; v)</code> that pushes <code>99</code>. Call it on a vector <code>{1,2}</code> and print the new size (3).`,starter:`void append(vector<int>& v) {\n  \n}\nvector<int> v = {1, 2};\n`,solution:`void append(vector<int>& v){ v.push_back(99); }\nvector<int> v = {1,2};\nappend(v);\ncout << v.size();`,hint:`<code>v.push_back(99);</code> then call <code>append(v);</code>`}},
+
+/* ===== PART 4 — COLLECTIONS ===== */
+{id:'vectors',part:'Part 4 — Collections',module:'Containers',title:'std::vector',
+ body:`<p><code>vector&lt;T&gt;</code> is a growable array — the STL workhorse. It manages its own memory and knows its size.</p>`
+ +codeblock(`vector<int> v = {10, 20, 30};\nv.push_back(40);\ncout << "size=" << v.size() << endl;\nint sum = 0;\nfor (int x : v) sum += x;\ncout << "sum=" << sum;`),
+ exercise:{prompt:`Make <code>vector&lt;int&gt; v = {1,2,3};</code>, push <code>4</code> and <code>5</code>, then print its size (5).`,starter:`vector<int> v = {1, 2, 3};\n`,solution:`vector<int> v = {1,2,3};\nv.push_back(4); v.push_back(5);\ncout << v.size();`,hint:`<code>v.push_back(x)</code> twice, then <code>v.size()</code>.`}},
+
+{id:'vectorops',part:'Part 4 — Collections',module:'Containers',title:'Indexing & iteration',
+ body:`<p>Access elements by index with <code>[]</code>, or safely with <code>.at()</code> (which checks bounds). Iterate with range-for or an index loop.</p>`
+ +codeblock(`vector<int> v = {5, 10, 15, 20};\ncout << v[0] << " " << v.at(3) << endl;\nint mx = v[0];\nfor (int x : v) if (x > mx) mx = x;\ncout << "max=" << mx;`)
+ +`<div class="note warn"><b>Preview of a security point:</b> <code>v[i]</code> does <i>no</i> bounds check (fast, dangerous); <code>v.at(i)</code> throws on out-of-range (safe). More in the security section.</div>`,
+ exercise:{prompt:`Given <code>vector&lt;int&gt; v = {3,1,4,1,5};</code>, find and print the maximum (5) with a range-for.`,starter:`vector<int> v = {3,1,4,1,5};\nint mx = v[0];\n`,solution:`vector<int> v = {3,1,4,1,5}; int mx = v[0];\nfor (int x : v) if (x > mx) mx = x;\ncout << mx;`,hint:`Track the largest seen so far.`}},
+
+{id:'strproc',part:'Part 4 — Collections',module:'Text',title:'String processing',
+ body:`<p>Strings are iterable and sliceable. Walk characters with range-for; extract parts with <code>.substr(pos, len)</code>.</p>`
+ +codeblock(`string s = "password123";\nint digits = 0;\nfor (char c : s) if (c >= '0' && c <= '9') digits++;\ncout << "digits: " << digits << endl;\ncout << "first 4: " << s.substr(0, 4);`),
+ exercise:{prompt:`Count the vowels... simpler: count how many characters in <code>"hello"</code> equal <code>'l'</code> (2). Range-for over the string.`,starter:`string s = "hello";\nint n = 0;\n`,solution:`string s = "hello"; int n = 0;\nfor (char c : s) if (c == 'l') n++;\ncout << n;`,hint:`Compare each <code>c</code> to <code>'l'</code>.`}},
+
+/* ===== PART 5 — OOP ===== */
+{id:'classes',part:'Part 5 — Object-oriented C++',module:'Classes',title:'Classes & objects',
+ body:`<p>A <b>class</b> bundles data (fields) with behavior (methods). An <b>object</b> is an instance.</p>`
+ +codeblock(`class Rectangle {\npublic:\n  int w;\n  int h;\n  int area() { return w * h; }\n};\n\nRectangle r;\nr.w = 4;\nr.h = 5;\ncout << r.area();`),
+ exercise:{prompt:`Write a class <code>Square</code> with an <code>int side;</code> and a method <code>area()</code> returning <code>side*side</code>. Make one with side 6 and print its area (36).`,starter:`class Square {\npublic:\n  int side;\n  \n};\n`,solution:`class Square { public: int side; int area(){ return side*side; } };\nSquare s; s.side = 6;\ncout << s.area();`,hint:`<code>int area(){ return side*side; }</code>`}},
+
+{id:'constructors',part:'Part 5 — Object-oriented C++',module:'Classes',title:'Constructors',
+ body:`<p>A <b>constructor</b> runs when an object is created, initializing its fields. It has the class's name and no return type.</p>`
+ +codeblock(`class Point {\npublic:\n  int x;\n  int y;\n  Point(int a, int b) { x = a; y = b; }\n  int sum() { return x + y; }\n};\n\nPoint p(3, 4);\ncout << p.sum();`),
+ exercise:{prompt:`Give class <code>Account</code> a field <code>int balance;</code> and a constructor <code>Account(int b)</code> that sets it. Create <code>Account a(500);</code> and print the balance.`,starter:`class Account {\npublic:\n  int balance;\n  \n};\n`,solution:`class Account { public: int balance; Account(int b){ balance = b; } };\nAccount a(500);\ncout << a.balance;`,hint:`<code>Account(int b){ balance = b; }</code>`}},
+
+{id:'encapsulation',part:'Part 5 — Object-oriented C++',module:'Design',title:'Encapsulation',
+ body:`<p>Mark data <code>private</code> and expose controlled <code>public</code> methods. The class enforces its own invariants — callers can't put it in a bad state.</p>`
+ +codeblock(`class Counter {\npublic:\n  int value;\n  Counter() { value = 0; }\n  void inc() { value++; }\n  int get() { return value; }\n};\n\nCounter c;\nc.inc(); c.inc(); c.inc();\ncout << c.get();`)
+ +`<div class="note"><b>Security angle:</b> encapsulation is a defensive tool. A <code>BankAccount</code> whose balance is <code>private</code> and only changes through <code>deposit()</code>/<code>withdraw()</code> (which validate) can't be driven negative by a careless caller.</div>`,
+ exercise:{prompt:`Give <code>Counter</code> a <code>dec()</code> that decrements. Start at 0, call <code>inc()</code> twice and <code>dec()</code> once, print <code>get()</code> (1).`,starter:`class Counter {\npublic:\n  int value;\n  Counter(){ value = 0; }\n  void inc(){ value++; }\n  int get(){ return value; }\n};\n`,solution:`class Counter { public: int value; Counter(){ value=0; } void inc(){ value++; } void dec(){ value--; } int get(){ return value; } };\nCounter c; c.inc(); c.inc(); c.dec();\ncout << c.get();`,hint:`Add <code>void dec(){ value--; }</code>.`}},
+
+{id:'inheritance',part:'Part 5 — Object-oriented C++',module:'Hierarchies',title:'Inheritance',
+ body:`<p>A derived class <b>inherits</b> a base class's members and can add or override behavior. <i>(Shown illustratively.)</i></p>`
+ +staticblock(`class Animal {\npublic:\n  string name;\n  Animal(string n) { name = n; }\n  string speak() { return name + " makes a sound"; }\n};\n\nclass Dog : public Animal {\npublic:\n  Dog(string n) : Animal(n) {}\n  string speak() { return name + " barks"; }   // override\n};\n\nDog d("Rex");\ncout << d.speak();   // "Rex barks"`,'cpp','illustrative')
+ +`<div class="note"><b>Is-a relationship:</b> a <code>Dog</code> <i>is an</i> <code>Animal</code>, so it can be used anywhere an <code>Animal</code> is expected — the foundation of polymorphism.</div>`},
+
+{id:'polymorphism',part:'Part 5 — Object-oriented C++',module:'Hierarchies',title:'Virtual & polymorphism',
+ body:`<p>A <code>virtual</code> method is resolved at <b>runtime</b> based on the object's real type, via a hidden table of function pointers (the <b>vtable</b>). <i>(Illustrative.)</i></p>`
+ +staticblock(`class Shape {\npublic:\n  virtual double area() { return 0; }   // virtual -> overridable\n};\nclass Circle : public Shape {\npublic:\n  double r;\n  Circle(double radius) { r = radius; }\n  double area() { return 3.14159 * r * r; }\n};\n\nShape* s = new Circle(2.0);\ncout << s->area();   // calls Circle::area via the vtable -> 12.566`,'cpp','illustrative')
+ +`<div class="note bad"><b>The vtable is an attack surface:</b> every polymorphic object holds a pointer to its vtable. Corrupt that pointer (via a heap overflow or use-after-free) and a <code>virtual</code> call jumps wherever the attacker wants — <b>vtable hijacking</b>. This is why C++ exploitation so often targets the vtable, and why CFI exists.</div>`},
+
+/* ===== PART 6 — MODERN C++ & MEMORY ===== */
+{id:'pointers',part:'Part 6 — Memory & modern C++',module:'Raw memory',title:'Pointers & new',
+ body:`<p>C++ keeps C's raw pointers (<code>T*</code>, <code>&amp;</code> address-of, <code>*</code> deref) and adds <code>new</code>/<code>delete</code> for heap objects.</p>`
+ +codeblock(`class Point {\npublic:\n  int x;\n  int y;\n  Point(int a, int b) { x = a; y = b; }\n  int sum() { return x + y; }\n};\n\nPoint* p = new Point(3, 4);\ncout << p->sum();     // -> is deref + member access`)
+ +staticblock(`int* arr = new int[100];   // heap array\n// ... use arr ...\ndelete[] arr;              // must release it — or leak`,'cpp','illustrative')
+ +`<div class="note bad"><b>Every <code>new</code> needs exactly one <code>delete</code>.</b> Forget it → leak. Use after <code>delete</code> → use-after-free. The modern answer (next lessons) is to almost never write raw <code>new</code>/<code>delete</code>.</div>`,
+ onRender:null},
+
+{id:'raii',part:'Part 6 — Memory & modern C++',module:'Ownership',title:'RAII',
+ body:`<p><b>RAII</b> — Resource Acquisition Is Initialization — is C++'s central idea: tie a resource's lifetime to an object's scope. The constructor acquires; the <b>destructor</b> releases automatically when the object goes out of scope. No manual cleanup, no leaks, even when exceptions fire.</p>`
+ +staticblock(`class File {\n  int handle;\npublic:\n  File(string path)  { handle = open(path); }   // acquire\n  ~File()            { close(handle); }          // release — automatic\n};\n\nvoid work() {\n  File f("data.txt");   // opened here\n  // ... use f ...\n}                       // f.~File() runs automatically — file closed`,'cpp','illustrative')
+ +`<div class="note"><b>RAII is why modern C++ leaks far less than C.</b> Containers (<code>vector</code>, <code>string</code>), locks, and smart pointers all use it — resources free themselves.</div>`},
+
+{id:'smartptr',part:'Part 6 — Memory & modern C++',module:'Ownership',title:'Smart pointers',
+ body:`<p>Smart pointers are RAII wrappers around raw pointers — they <code>delete</code> for you. <i>(Illustrative.)</i></p>
+ <table class="tbl"><tr><th>Type</th><th>Meaning</th></tr>
+ <tr><td><code>unique_ptr&lt;T&gt;</code></td><td>sole owner; frees on scope exit; can't be copied</td></tr>
+ <tr><td><code>shared_ptr&lt;T&gt;</code></td><td>reference-counted; frees when the last owner dies</td></tr>
+ <tr><td><code>weak_ptr&lt;T&gt;</code></td><td>non-owning observer; breaks reference cycles</td></tr></table>`
+ +staticblock(`#include <memory>\n\nauto p = make_unique<Point>(3, 4);\ncout << p->sum();\n// no delete needed — freed automatically when p goes out of scope`,'cpp','illustrative')
+ +`<div class="note bad"><b>Smart pointers eliminate most memory bugs by construction:</b> no forgotten <code>delete</code> (no leak), no double <code>delete</code>, and clear ownership. Modern C++ guidance: <b>never</b> use raw <code>new</code>/<code>delete</code> for ownership — use <code>unique_ptr</code>/<code>shared_ptr</code>.</div>`},
+
+{id:'templates',part:'Part 6 — Memory & modern C++',module:'Generics',title:'Templates & the STL',
+ body:`<p><b>Templates</b> generate code for any type — one definition, many instantiations, all resolved at compile time with zero runtime cost. The entire STL (<code>vector</code>, <code>map</code>, <code>sort</code>, …) is templates. <i>(Illustrative.)</i></p>`
+ +staticblock(`template <typename T>\nT maxOf(T a, T b) { return a > b ? a : b; }\n\ncout << maxOf(3, 9) << endl;        // T = int\ncout << maxOf(2.5, 1.1) << endl;    // T = double\n\n// STL algorithms:\n#include <algorithm>\nvector<int> v = {3, 1, 2};\nsort(v.begin(), v.end());   // {1, 2, 3}`,'cpp','illustrative')
+ +`<div class="note"><b>Zero-overhead abstraction:</b> a templated <code>sort</code> is as fast as a hand-written one — the generality costs nothing at runtime. This is C++'s signature trade-off: complexity at compile time for speed at run time.</div>`},
+
+/* ===== PART 7 — SECURITY ===== */
+{id:'sec-memory',part:'Part 7 — Memory safety',module:'C++ vs C',title:'Memory safety: C++ vs C',
+ body:`<p>C++ inherits every memory bug of C — <b>and</b> gives you tools to avoid them. The security story is about choosing the safe tool.</p>
+ <table class="tbl"><tr><th>Dangerous (C-style)</th><th>Safe (modern C++)</th></tr>
+ <tr><td><code>char buf[64]; strcpy(buf, in);</code></td><td><code>std::string s = in;</code> (auto-grows)</td></tr>
+ <tr><td><code>int* p = new int[n]; ... delete[] p;</code></td><td><code>vector&lt;int&gt; v(n);</code> (RAII)</td></tr>
+ <tr><td><code>arr[i]</code> (no check)</td><td><code>v.at(i)</code> (bounds-checked)</td></tr>
+ <tr><td>raw <code>new</code>/<code>delete</code></td><td><code>unique_ptr</code>/<code>shared_ptr</code></td></tr></table>
+ <div class="note bad"><b>The catch:</b> C++ lets you write unsafe C-style code just as easily. Overflows, use-after-free, and type confusion are all still possible — and C++'s extra features (vtables, templates) add new corruption targets. Safety is a discipline, not a default.</div>`},
+
+{id:'sec-overflow',part:'Part 7 — Memory safety',module:'Classic bugs',title:'Buffer overflows',
+ body:`<p>Drop to C-style fixed buffers and the classic overflow returns in full force — <code>std::string</code> would have grown, but a raw array won't.</p>`
+ +staticblock(`char buf[8];\nstrcpy(buf, "this is way too long");   // writes past buf[7]\n// overwrites adjacent stack memory, eventually the return address`,'cpp','illustrative')
+ +`<p>The same string in <code>std::string</code> is a non-event — it reallocates to fit. The fix is to never use the fixed buffer in the first place.</p>`
+ +codeblock(`string s = "";\nfor (int i = 0; i < 20; i++) s += "A";\ncout << "safe length: " << s.length();   // grows to 20, no overflow`),
+ exercise:{prompt:`Build a 10-character string of <code>'X'</code> by appending in a loop (<code>s += "X"</code>) — a <code>std::string</code> grows safely where a fixed buffer would overflow. Print its length (10).`,starter:`string s = "";\n`,solution:`string s = "";\nfor (int i = 0; i < 10; i++) s += "X";\ncout << s.length();`,hint:`<code>s += "X";</code> inside a 10-iteration loop.`}},
+
+{id:'sec-bounds',part:'Part 7 — Memory safety',module:'Classic bugs',title:'Bounds: [] vs .at()',
+ body:`<p>Vector and string indexing comes in two flavors, and the difference is a security decision.</p>
+ <table class="tbl"><tr><th>Access</th><th>Out of range</th></tr>
+ <tr><td><code>v[i]</code></td><td class="tok-str"><b>undefined behavior</b> — reads/writes past the buffer, no error</td></tr>
+ <tr><td><code>v.at(i)</code></td><td>throws <code>std::out_of_range</code> — a clean, catchable failure</td></tr></table>`
+ +codeblock(`vector<int> v = {1, 2, 3};\nint sum = 0;\nfor (int i = 0; i < v.size(); i++) sum += v.at(i);   // bounds-checked\ncout << sum;`)
+ +`<div class="note bad"><b>Use <code>.at()</code> on any index you don't fully control</b> (parsed input, network data, user-supplied offsets). <code>operator[]</code> is for hot loops where you've already proven the index is in range.</div>`,
+ exercise:{prompt:`Sum <code>vector&lt;int&gt; v = {4,5,6};</code> using <code>v.at(i)</code> in an index loop and print it (15).`,starter:`vector<int> v = {4,5,6};\nint sum = 0;\n`,solution:`vector<int> v = {4,5,6}; int sum = 0;\nfor (int i = 0; i < v.size(); i++) sum += v.at(i);\ncout << sum;`,hint:`<code>sum += v.at(i);</code>`}},
+
+{id:'sec-uaf',part:'Part 7 — Memory safety',module:'Heap bugs',title:'Use-after-free & dangling',
+ body:`<p>A pointer that outlives the object it points to is <b>dangling</b>. Using it is use-after-free — the freed memory may already belong to something (or someone) else.</p>`
+ +staticblock(`Point* p = new Point(1, 2);\ndelete p;            // memory released\ncout << p->sum();    // USE-AFTER-FREE: p is dangling\ndelete p;            // DOUBLE DELETE: heap corruption`,'cpp','illustrative')
+ +`<div class="note bad"><b>The modern fix removes the whole class of bug:</b> a <code>unique_ptr</code> frees exactly once, automatically, and can't be used after it's gone. <code>weak_ptr</code> lets you observe a <code>shared_ptr</code> object and check whether it's still alive before using it. Raw <code>delete</code> is where these bugs live — so don't write it.</div>`},
+
+{id:'sec-intoverflow',part:'Part 7 — Memory safety',module:'Arithmetic bugs',title:'Integer overflow & type confusion',
+ body:`<p>C++ integers wrap like C's. A size computed from attacker input can overflow to a small value, under-allocate, and set up a heap overflow. <b>Type confusion</b> — treating an object as the wrong type after a bad cast — is a second C++-specific hazard.</p>`
+ +codeblock(`int count = 100000;\nint sz = count * count;   // overflows int\ncout << "wrapped size: " << sz;`)
+ +`<div class="note bad"><b>Type confusion:</b> a C-style or <code>reinterpret_cast</code> can make the program read a <code>Dog</code>'s memory as a <code>Cat</code>, including its vtable pointer — a powerful exploit primitive in browsers and JS engines. Prefer <code>static_cast</code>/<code>dynamic_cast</code> (checked) and never <code>reinterpret_cast</code> across unrelated types.</div>`,
+ exercise:{prompt:`Demonstrate wrap: set <code>int big = 2000000000;</code>, add <code>1000000000</code>, print the (negative, wrapped) result.`,starter:`int big = 2000000000;\n`,solution:`int big = 2000000000;\ncout << (big + 1000000000);`,hint:`The sum exceeds INT_MAX and wraps negative.`}},
+
+{id:'sec-defense',part:'Part 7 — Memory safety',module:'Defense',title:'Writing safe modern C++',
+ body:`<p>The modern C++ security posture is a set of defaults that remove bug classes wholesale:</p>
+ <table class="tbl"><tr><th>Do</th><th>Instead of</th></tr>
+ <tr><td><code>std::string</code> / <code>std::vector</code></td><td>raw <code>char[]</code> / <code>new T[]</code></td></tr>
+ <tr><td><code>unique_ptr</code> / <code>shared_ptr</code></td><td>raw <code>new</code>/<code>delete</code></td></tr>
+ <tr><td><code>.at()</code>, range-for, <code>std::span</code></td><td>unchecked <code>[i]</code> and pointer math</td></tr>
+ <tr><td><code>static_cast</code> / <code>dynamic_cast</code></td><td>C-style and <code>reinterpret_cast</code></td></tr>
+ <tr><td><code>const</code> by default, RAII everywhere</td><td>mutable state + manual cleanup</td></tr></table>
+ <div class="note"><b>Build &amp; test hard:</b> <code>-Wall -Wextra -fstack-protector-strong -D_FORTIFY_SOURCE=2</code>, plus sanitizers <code>-fsanitize=address,undefined</code> in CI, and a fuzzer (libFuzzer). The C++ Core Guidelines + the Guidelines Support Library (GSL) codify these rules.</div>
+ <div class="note bad"><b>Industry reality:</b> even disciplined C++ can't give the <i>guarantees</i> Rust does. For new, security-critical code, regulators (CISA/NSA) now point to memory-safe languages. Use C++ for its power and ecosystem — and when you do, lean entirely on RAII, smart pointers, and the STL.</div>`},
+
+{id:'sec-mitigations',part:'Part 7 — Memory safety',module:'Defense',title:'Exploit mitigations',
+ body:`<p>The same binary-level defenses as C, plus C++-specific ones:</p>
+ <table class="tbl"><tr><th>Mitigation</th><th>Stops</th></tr>
+ <tr><td>Stack canary</td><td>stack buffer overflow of the return address</td></tr>
+ <tr><td>NX / DEP</td><td>executing injected shellcode (forces ROP)</td></tr>
+ <tr><td>ASLR / PIE</td><td>hardcoded addresses — attacker must leak first</td></tr>
+ <tr><td>RELRO</td><td>GOT overwrite</td></tr>
+ <tr><td><b>CFI</b> (Control-Flow Integrity)</td><td><b>vtable hijacking</b> &amp; corrupted function pointers</td></tr>
+ <tr><td>Vtable verification (VTV)</td><td>calls through a tampered vtable</td></tr></table>
+ <div class="note"><b>Defense in depth:</b> no single mitigation is complete, but canary + ASLR + NX + RELRO + CFI together turn most memory bugs from "reliable exploit" into "crash." Combine them with the safe-by-construction habits above.</div>`},
+
+{id:'cheatsheet',ref:true,part:'Reference',module:'Reference',title:'📘 Cheat sheet',
+ body:`<p>One-screen reference.</p>
+ <h2>Basics</h2>
+ <table class="tbl"><tr><th>Syntax</th><th>Meaning</th></tr>
+ <tr><td><code>cout &lt;&lt; x &lt;&lt; endl;</code></td><td>output</td></tr>
+ <tr><td><code>auto</code> / <code>const</code></td><td>deduced type / immutable</td></tr>
+ <tr><td><code>switch(n){case 1: ... break;}</code></td><td>integer dispatch</td></tr>
+ <tr><td><code>for (int x : v)</code></td><td>range-for</td></tr></table>
+ <h2>Containers & OOP</h2>
+ <table class="tbl"><tr><th>Form</th><th>Meaning</th></tr>
+ <tr><td><code>vector&lt;int&gt; v = {1,2};</code></td><td>growable array</td></tr>
+ <tr><td><code>v.push_back(x)</code> / <code>v.at(i)</code></td><td>append / checked access</td></tr>
+ <tr><td><code>string s = "hi";</code></td><td>safe text</td></tr>
+ <tr><td><code>class C { public: ... };</code></td><td>class with members</td></tr>
+ <tr><td><code>C(int a){ ... }</code></td><td>constructor</td></tr></table>
+ <h2>Memory safety</h2>
+ <table class="tbl"><tr><th>Do</th><th>Not</th></tr>
+ <tr><td><code>string</code> / <code>vector</code></td><td>raw <code>char[]</code> / <code>new[]</code></td></tr>
+ <tr><td><code>unique_ptr</code> / <code>shared_ptr</code></td><td>raw <code>new</code>/<code>delete</code></td></tr>
+ <tr><td><code>.at(i)</code></td><td>unchecked <code>[i]</code></td></tr>
+ <tr><td><code>static_cast</code></td><td><code>reinterpret_cast</code></td></tr></table>`},
+
+{id:'quiz',part:'Reference',module:'Assessment',title:'🎯 Quiz',
+ body:`<p>Shuffled questions across C++ foundations, OOP, modern C++, and memory safety, Easy → Impossible. First-try score is tracked.</p><div id="quizbox"></div>`,
+ onRender:function(){buildQuizSeq();renderQuizStep();}}
+];
+loadDone();renderSide();renderQuick();updateProgress();go(0);
+</script>
+</body>
+</html>

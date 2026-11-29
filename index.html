@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Programming Languages Lab — Learn by Running It</title>
+<meta name="description" content="An interactive, offline suite of programming-language labs — foundations + security for SQL, JavaScript, Python, HTML/CSS, Bash, PHP, Assembly, C, C++, Java and Solidity. Run real code in the browser. By G.M.I.">
+<style>
+:root{
+  --bg:#0a0e17; --bg2:#0d1320; --panel:rgba(20,28,43,.72); --panel-solid:#141c2b;
+  --ink:#e7edf5; --muted:#8a99b0; --line:rgba(130,165,205,.11);
+  --accent:#5b8cff; --good:#34d399; --radius:16px; --shadow:0 10px 40px rgba(0,0,0,.45);
+}
+:root[data-theme="light"]{
+  --bg:#eef1f6; --bg2:#e6eaf1; --panel:rgba(255,255,255,.82); --panel-solid:#fff;
+  --ink:#1e293b; --muted:#5a6b82; --line:rgba(30,41,59,.1); --shadow:0 10px 36px rgba(30,41,59,.12);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:
+    radial-gradient(1200px 600px at 12% -5%, rgba(91,140,255,.12), transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, rgba(192,38,211,.10), transparent 50%),
+    var(--bg);
+  color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+code,.mono{font-family:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1160px;margin:0 auto;padding:0 22px 70px}
+header{display:flex;align-items:center;gap:14px;padding:22px 0 10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:13px}
+.brand .mark{width:46px;height:46px;border-radius:13px;background:linear-gradient(135deg,#5b8cff,#c026d3);display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;box-shadow:0 6px 20px rgba(91,140,255,.4)}
+.brand h1{font-size:20px;margin:0;letter-spacing:.2px}
+.brand .sub{color:var(--muted);font-size:12.5px;margin-top:1px}
+header .spacer{flex:1}
+.tbtn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:9px 13px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;backdrop-filter:blur(8px)}
+.tbtn:hover{border-color:var(--accent)}
+.hero{margin:18px 0 8px;padding:22px 24px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);backdrop-filter:blur(12px);box-shadow:var(--shadow)}
+.hero h2{margin:0 0 4px;font-size:17px}
+.hero p{margin:0;color:var(--muted);font-size:13.5px;max-width:720px}
+.overall{display:flex;align-items:center;gap:20px;margin-top:18px;flex-wrap:wrap}
+.ring{--p:0;width:88px;height:88px;border-radius:50%;flex-shrink:0;
+  background:conic-gradient(var(--good) calc(var(--p)*1%), rgba(130,165,205,.14) 0);
+  display:grid;place-items:center;position:relative}
+.ring::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--panel-solid)}
+.ring .rn{position:relative;font-weight:800;font-size:20px}
+.ostat{display:flex;gap:26px;flex-wrap:wrap}
+.ostat .n{font-size:26px;font-weight:800;line-height:1}
+.ostat .l{color:var(--muted);font-size:12px;margin-top:3px;text-transform:uppercase;letter-spacing:.6px}
+.section-h{display:flex;align-items:baseline;gap:10px;margin:30px 2px 12px}
+.section-h h3{margin:0;font-size:14px;text-transform:uppercase;letter-spacing:1.3px;color:var(--muted)}
+.section-h .hint{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:15px}
+.card{position:relative;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);backdrop-filter:blur(10px);padding:17px 17px 15px;overflow:hidden;transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;cursor:pointer;display:block}
+.card:hover{transform:translateY(-3px);border-color:var(--ac);box-shadow:0 14px 34px rgba(0,0,0,.33)}
+.card .glow{position:absolute;top:-40px;right:-40px;width:130px;height:130px;border-radius:50%;background:var(--ac);opacity:.16;filter:blur(18px)}
+.card .top{display:flex;align-items:center;gap:11px;position:relative}
+.card .ci{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff;background:var(--ac);flex-shrink:0;box-shadow:0 4px 14px color-mix(in srgb,var(--ac) 50%,transparent)}
+.card .ct{font-weight:700;font-size:15px}
+.card .ctag{font-size:11px;color:var(--muted);margin-top:1px}
+.card .desc{color:var(--muted);font-size:12.5px;margin:11px 0 12px;min-height:34px}
+.card .bar{height:7px;border-radius:5px;background:rgba(130,165,205,.14);overflow:hidden}
+.card .bar>span{display:block;height:100%;width:0;background:var(--ac);border-radius:5px;transition:width .5s ease}
+.card .meta{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11.5px;color:var(--muted)}
+.card .done{color:var(--good);font-weight:700}
+.card .badge{position:absolute;top:13px;right:14px;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:3px 8px;border-radius:20px;border:1px solid var(--line);background:var(--panel-solid);color:var(--muted)}
+.card .badge.sec{color:#fb7185;border-color:rgba(251,113,133,.35)}
+.revise .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+.rcard{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px 14px;cursor:pointer;display:flex;align-items:center;gap:11px;transition:border-color .15s}
+.rcard:hover{border-color:var(--ac)}
+.rcard .rdot{width:10px;height:10px;border-radius:50%;background:var(--ac);flex-shrink:0}
+.rcard .rt{font-weight:600;font-size:13.5px}
+.rcard .rs{font-size:11px;color:var(--muted)}
+footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+footer .sig{font-weight:700;letter-spacing:1px}
+@media (max-width:560px){ .brand h1{font-size:17px} .ostat{gap:18px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <span class="mark">&lt;/&gt;</span>
+    <div><h1>Programming Languages Lab</h1><div class="sub">Learn by running real code — foundations &amp; security · offline</div></div>
+  </div>
+  <div class="spacer"></div>
+  <button class="tbtn" id="themebtn" title="Toggle theme">◐ Theme</button>
+</header>
+
+<div class="hero">
+  <h2>Fourteen languages. Run everything in your browser.</h2>
+  <p>Each lab pairs a real in-browser runner (interpreter, renderer, or CPU/EVM emulator) with lessons, graded exercises, and a tiered quiz — every language taken from the basics through its security side. Fifteen labs, all offline. Pick one and start stepping through code.</p>
+  <div class="overall">
+    <div class="ring" id="ring"><span class="rn" id="ringpct">0%</span></div>
+    <div class="ostat">
+      <div><div class="n" id="statDone">0</div><div class="l">Lessons done</div></div>
+      <div><div class="n" id="statTotal">0</div><div class="l">Total lessons</div></div>
+      <div><div class="n" id="statLabs">0 / 12</div><div class="l">Labs started</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="section-h"><h3>All labs</h3><span class="hint">click a card to open · progress saves automatically</span></div>
+<div class="grid" id="grid"></div>
+
+<div class="section-h revise"><h3>Daily revision</h3><span class="hint">least-practiced first — chip away a little each day</span></div>
+<div class="revise"><div class="grid" id="revise"></div></div>
+
+<footer>
+  <span>Programming Languages Lab · self-contained HTML · works offline</span>
+  <span class="sig">G.M.I</span>
+</footer>
+</div>
+
+<script>
+/* Each lab: file, title, short tag, descriptor, accent color, progress key, non-ref lesson total, security? */
+var LABS=[
+ {f:"sql-course.html",   name:"SQL",        mark:"SQL", tag:"Queries & data",       desc:"SELECT to injection — query a real in-browser SQLite database.", ac:"#4f46e5", key:"sqllab_done",  total:34, sec:true},
+ {f:"sql-security-lab.html",name:"SQL Security",mark:"!", tag:"Attack / audit / defend", desc:"A dedicated red-vs-blue lab on SQL injection and hardening.", ac:"#4338ca", key:"sqlseclab_done", total:12, sec:true},
+ {f:"javascript.html",   name:"JavaScript", mark:"JS",  tag:"The web language",      desc:"Runs natively in the browser — syntax, the DOM, then web-security.", ac:"#b8860b", key:"jslab_done",  total:24, sec:true},
+ {f:"python.html",       name:"Python",     mark:"Py",  tag:"Scripting & tooling",   desc:"Real CPython via Pyodide — from basics to offensive-security scripting.", ac:"#2e7d32", key:"pylab_done",  total:19, sec:true},
+ {f:"html-css.html",     name:"HTML / CSS", mark:"&lt;&gt;", tag:"Structure & style", desc:"Live sandboxed rendering — markup, layout, and client-side pitfalls.", ac:"#e8551f", key:"htmllab_done",total:17, sec:true},
+ {f:"bash.html",         name:"Bash",       mark:"$_",  tag:"The shell",             desc:"A virtual filesystem + shell interpreter — scripting and recon.", ac:"#dc2626", key:"bashlab_done",total:18, sec:true},
+ {f:"php.html",          name:"PHP",        mark:"php", tag:"Server-side web",       desc:"Custom PHP interpreter — the language behind most of the web's bugs.", ac:"#7c3aed", key:"phplab_done", total:21, sec:true},
+ {f:"assembly.html",     name:"Assembly",   mark:"ASM", tag:"The bare metal",        desc:"A stepping CPU emulator — registers, the stack, and exploitation.", ac:"#0d9488", key:"asmlab_done", total:20, sec:true},
+ {f:"c.html",            name:"C",          mark:"C",   tag:"Systems & memory",      desc:"Real interpreter with pointers and a modeled heap — then memory safety.", ac:"#44566b", key:"clab_done",  total:33, sec:true},
+ {f:"cpp.html",          name:"C++",        mark:"C++", tag:"Systems + OOP",         desc:"Classes, vectors, RAII — plus vtable hijacking and type confusion.", ac:"#c026d3", key:"cpplab_done",total:32, sec:true},
+ {f:"java.html",         name:"Java",       mark:"J",   tag:"JVM & Android",         desc:"Memory-safe by design — so the security is injection & deserialization.", ac:"#8a5a2b", key:"javalab_done",total:30, sec:true},
+ {f:"solidity.html",     name:"Solidity",   mark:"◆",   tag:"Smart contracts",       desc:"An EVM-ish simulator — contracts, transactions, and reentrancy.", ac:"#3d4450", key:"sollab_done", total:19, sec:true},
+ {f:"powershell.html",   name:"PowerShell", mark:"PS",  tag:"Windows & AD",          desc:"The object pipeline — plus the attacker's favourite shell (AMSI, LOLBins).", ac:"#2b5c8a", key:"pwshlab_done", total:18, sec:true},
+ {f:"go.html",           name:"Go",         mark:"Go",  tag:"Cloud & tooling",       desc:"A full Go interpreter — goroutines, and why C2s are written in it.", ac:"#00a8c6", key:"golab_done", total:20, sec:true},
+ {f:"rust.html",         name:"Rust",       mark:"Rs",  tag:"Memory-safe systems",   desc:"Ownership & the borrow checker — memory safety without a GC.", ac:"#b7410e", key:"rustlab_done", total:20, sec:true}
+];
+function doneCount(key){ try{ var a=JSON.parse(localStorage.getItem(key)||"[]"); return Array.isArray(a)?a.length:0; }catch(e){ return 0; } }
+function render(){
+  var grid=document.getElementById("grid"), totalDone=0, totalAll=0, started=0;
+  grid.innerHTML=LABS.map(function(L){
+    var d=Math.min(doneCount(L.key),L.total); var pct=L.total?Math.round(100*d/L.total):0;
+    totalDone+=d; totalAll+=L.total; if(d>0)started++;
+    return '<a class="card" href="'+L.f+'" style="--ac:'+L.ac+'">'+
+      '<span class="glow"></span>'+
+      (L.sec?'<span class="badge sec">+ security</span>':'')+
+      '<div class="top"><span class="ci">'+L.mark+'</span><div><div class="ct">'+L.name+'</div><div class="ctag">'+L.tag+'</div></div></div>'+
+      '<div class="desc">'+L.desc+'</div>'+
+      '<div class="bar"><span style="width:'+pct+'%"></span></div>'+
+      '<div class="meta"><span>'+L.total+' lessons</span><span class="'+(d>0?'done':'')+'">'+(d>0?('✓ '+d+' done'):'not started')+'</span></div>'+
+      '</a>';
+  }).join("");
+  // overall
+  var opct=totalAll?Math.round(100*totalDone/totalAll):0;
+  document.getElementById("statDone").textContent=totalDone;
+  document.getElementById("statTotal").textContent=totalAll;
+  document.getElementById("statLabs").textContent=started+" / "+LABS.length;
+  var ring=document.getElementById("ring"); ring.style.setProperty("--p",opct);
+  document.getElementById("ringpct").textContent=opct+"%";
+  // revision: sort by completion ratio ascending, show up to 6 least-done
+  var rev=LABS.map(function(L){ var d=Math.min(doneCount(L.key),L.total); return {L:L,d:d,r:L.total?d/L.total:0}; })
+    .sort(function(a,b){ return a.r-b.r; }).slice(0,6);
+  document.getElementById("revise").innerHTML=rev.map(function(x){
+    var left=x.L.total-x.d;
+    return '<a class="rcard" href="'+x.L.f+'" style="--ac:'+x.L.ac+'"><span class="rdot"></span><div><div class="rt">'+x.L.name+'</div><div class="rs">'+(x.d===0?'start it':(left+' lesson'+(left===1?'':'s')+' left'))+'</div></div></a>';
+  }).join("");
+}
+document.getElementById("themebtn").onclick=function(){
+  var r=document.documentElement, cur=r.getAttribute("data-theme");
+  var next=cur==="light"?"dark":"light"; r.setAttribute("data-theme",next);
+  try{localStorage.setItem("pllab_theme",next);}catch(e){}
+};
+try{var t=localStorage.getItem("pllab_theme"); if(t)document.documentElement.setAttribute("data-theme",t);}catch(e){}
+render();
+// re-read progress when returning to the tab (e.g. after finishing lessons in another)
+document.addEventListener("visibilitychange",function(){ if(!document.hidden)render(); });
+window.addEventListener("focus",render);
+</script>
+</body>
+</html>

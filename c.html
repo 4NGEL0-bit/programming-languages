@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C Lab — Learn C by Running It</title>
+<meta name="description" content="An interactive C course with a real in-browser C interpreter: syntax, control flow, functions, pointers, then the security side. Part of the G.M.I programming-languages series.">
+<style>
+:root{
+  --bg:#eef1f5; --panel:#f8fafc; --ink:#1e293b; --muted:#64748b; --line:#dbe2ea;
+  --accent:#44566b; --accent2:#7b8ca0; --good:#15a34a; --bad:#e11d48; --warn:#d97706;
+  --code-bg:#0f172a; --code-ink:#cbd5e1; --code-key:#e2e8f0; --code-str:#a7f3d0; --code-num:#fdba74; --code-com:#64748b;
+  --radius:14px; --shadow:0 6px 24px rgba(30,41,59,.13);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1220; --panel:#131c2e; --ink:#e2e8f0; --muted:#94a3b8; --line:#273449;
+    --accent:#94a3b8; --accent2:#64748b; --code-bg:#070d18; --shadow:0 6px 24px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1220; --panel:#131c2e; --ink:#e2e8f0; --muted:#94a3b8; --line:#273449;
+  --accent:#94a3b8; --accent2:#64748b; --code-bg:#070d18; --shadow:0 6px 24px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
+code,pre,.mono{font-family:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+a{color:var(--accent);text-decoration:none}
+.hidden{display:none !important}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
+.logo .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#64748b,#334155);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.logo small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:.5px}
+header .spacer{flex:1}
+.progresswrap{display:flex;align-items:center;gap:10px;min-width:180px}
+.progressbar{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.progressbar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn:disabled{opacity:.75;cursor:default}
+.btn.qopt:hover:not(:disabled){border-color:var(--accent);background:var(--bg)}
+.shell{flex:1;display:flex;min-height:0}
+nav.side{width:290px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 10px}
+.side .part{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:16px 10px 6px;font-weight:800}
+.side .mod{font-size:12px;color:var(--muted);margin:10px 10px 2px;font-weight:700}
+.side a.lesson{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;color:var(--ink);cursor:pointer;font-size:13.5px}
+.side a.lesson:hover{background:var(--bg)}
+.side a.lesson.active{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-weight:700}
+.side a.lesson .tick{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex-shrink:0;display:grid;place-items:center;font-size:10px}
+.side a.lesson.done .tick{background:var(--good);border-color:var(--good);color:#fff}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.content{flex:1;overflow:auto;padding:30px 40px 60px;max-width:860px;width:100%;margin:0 auto}
+.lesson-head .crumb{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.lesson-head h1{font-size:28px;margin:6px 0 4px}
+.lesson-body h2{font-size:19px;margin:26px 0 8px}
+.lesson-body h3{font-size:15px;margin:18px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.lesson-body p{margin:10px 0}
+.lesson-body ul,.lesson-body ol{margin:10px 0 10px 22px}
+.lesson-body li{margin:4px 0}
+.lesson-body code{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);padding:1px 6px;border-radius:6px;font-size:13px}
+.note{border-left:3px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 14%,transparent);padding:10px 14px;border-radius:8px;margin:14px 0}
+.note.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.note.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.note b{color:var(--ink)}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:12px;background:var(--panel)}
+table.tbl{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
+table.tbl th,table.tbl td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+table.tbl th{background:var(--bg);font-weight:700}
+.codeblock{background:var(--code-bg);border-radius:12px;margin:14px 0;overflow:hidden;box-shadow:var(--shadow)}
+.codeblock .cbhead{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.codeblock .cbhead .t{color:#94a3b8;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+.codeblock pre{margin:0;padding:14px 16px;color:var(--code-ink);font-size:13px;line-height:1.7;overflow:auto;white-space:pre}
+.tok-key{color:var(--code-key);font-weight:600}.tok-str{color:var(--code-str)}.tok-num{color:var(--code-num)}.tok-com{color:var(--code-com);font-style:italic}.tok-pre{color:#c4b5fd}
+.exercise{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:22px 0;background:var(--panel)}
+.exercise h3{margin:0 0 6px;color:var(--accent);text-transform:none;letter-spacing:0;font-size:15px}
+.exercise textarea{width:100%;min-height:100px;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical}
+.exercise .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.verdict{font-weight:700;font-size:13px}
+.verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
+.exout{margin-top:10px;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;font-family:"SF Mono",monospace;font-size:12.5px;white-space:pre-wrap;min-height:10px}
+.lesson-nav{display:flex;justify-content:space-between;margin-top:40px;gap:10px}
+.termtoggle{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:44;background:linear-gradient(180deg,var(--accent),var(--accent2));color:#fff;border:0;border-radius:12px 0 0 12px;padding:16px 9px;cursor:pointer;font-weight:800;font-size:12px;writing-mode:vertical-rl;letter-spacing:2px;text-transform:uppercase;box-shadow:-5px 0 18px rgba(30,41,59,.22)}
+.termtoggle:hover{filter:brightness(1.08);padding-right:12px}
+.termbackdrop{position:fixed;inset:0;background:rgba(15,23,42,.4);z-index:45;opacity:0;visibility:hidden;transition:opacity .2s}
+.termbackdrop.show{opacity:1;visibility:visible}
+.termpanel{position:fixed;top:0;right:0;bottom:0;width:480px;max-width:94vw;background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 34px rgba(15,23,42,.25);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:46}
+.termpanel.open{transform:none}
+.termpanel .thead{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.termpanel .thead .title{font-weight:800;font-size:14px;letter-spacing:.3px}
+.termpanel .thead .title b{color:var(--accent2)}
+.termpanel .editor{display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+.termpanel .editor textarea{height:200px;border:0;background:var(--code-bg);color:var(--code-ink);padding:12px 14px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical;outline:none}
+.termpanel .editbar{display:flex;gap:8px;padding:9px 12px;align-items:center;flex-wrap:wrap}
+.termpanel .result{flex:1;overflow:auto;padding:12px 14px}
+main{transition:margin-right .3s cubic-bezier(.4,0,.2,1)}
+@media (min-width:1101px){ body.term-open main{margin-right:480px} }
+.result .err{color:var(--bad);font-family:"SF Mono",monospace;font-size:12.5px;white-space:pre-wrap;background:color-mix(in srgb,var(--bad) 8%,transparent);padding:8px 10px;border-radius:8px}
+.result .ok{color:var(--muted);font-size:12px;margin-bottom:6px}
+.result pre.cout{margin:0;color:var(--code-ink);background:var(--code-bg);padding:10px 12px;border-radius:8px;font-size:12.5px;white-space:pre-wrap;line-height:1.6}
+.quickref{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+.quickref .chip{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:3px 10px;background:var(--panel);cursor:pointer}
+.quickref .chip:hover{border-color:var(--accent)}
+.quickref .chip b{color:var(--accent)}
+@media (max-width:900px){
+  nav.side{position:fixed;left:0;top:55px;bottom:0;z-index:40;transform:translateX(-100%);transition:transform .25s}
+  nav.side.open{transform:none}
+  .content{padding:20px 16px 50px}
+}
+.menu-btn{display:none}
+@media (max-width:900px){.menu-btn{display:inline-block}}
+</style>
+</head>
+<body>
+<header>
+  <button class="btn sm menu-btn" onclick="document.querySelector('nav.side').classList.toggle('open')">☰</button>
+  <div class="logo"><span class="mark">C</span><div>C&nbsp;Lab<small>learn by running real code · G.M.I</small></div></div>
+  <a class="btn sm" href="index.html" title="Back to all languages" style="text-decoration:none">← All labs</a>
+  <div class="spacer"></div>
+  <div class="progresswrap"><div class="progressbar"><span id="progfill"></span></div><small id="progtxt" style="color:var(--muted)">0%</small></div>
+  <button class="btn sm" id="themebtn" title="Toggle theme">◐</button>
+</header>
+<div class="shell">
+  <nav class="side" id="side"></nav>
+  <main>
+    <div class="content" id="content"></div>
+    <button class="termtoggle" id="termtoggle" onclick="openTerm()">▦ C Runner</button>
+    <div class="termbackdrop" id="termbackdrop" onclick="closeTerm()"></div>
+    <aside class="termpanel" id="termpanel" aria-label="C runner">
+      <div class="thead">
+        <span class="title">C <b>Runner</b></span>
+        <div class="spacer" style="flex:1"></div>
+        <button class="btn sm" onclick="document.getElementById('cinput').value='';document.getElementById('result').innerHTML='';" title="Clear">↺ Clear</button>
+        <button class="btn sm" onclick="closeTerm()" title="Close">✕</button>
+      </div>
+      <div class="quickref" id="quickref"></div>
+      <div class="editor">
+        <textarea id="cinput" spellcheck="false" placeholder="printf(&quot;Hello, world&#92;n&quot;);"></textarea>
+        <div class="editbar">
+          <button class="btn primary sm" onclick="runConsole()">► Run</button>
+          <small style="color:var(--muted)">Real C interpreter — <span class="kbd">Ctrl/⌘+Enter</span></small>
+        </div>
+      </div>
+      <div class="result" id="result"><div class="ok">Output appears here. Press <b>► Run</b> on any example, or write C and Run. (<code>#include</code> and <code>main()</code> optional.)</div></div>
+    </aside>
+  </main>
+</div>
+<script>
+/* ============ Mini-C interpreter (testable, no DOM) ============ */
+var C_TYPES={'int':1,'char':1,'float':1,'double':1,'long':1,'short':1,'unsigned':1,'signed':1,'void':1,'const':1,'size_t':1,'bool':1,'static':1};
+function ctokenize(src){
+  var i=0,n=src.length,toks=[];
+  var ops=['<<=','>>=','...','->','++','--','<<','>>','<=','>=','==','!=','&&','||','+=','-=','*=','/=','%=','&=','|=','^='];
+  while(i<n){
+    var c=src[i];
+    if(c===' '||c==='\t'||c==='\n'||c==='\r'){i++;continue;}
+    if(c==='/'&&src[i+1]==='/'){while(i<n&&src[i]!=='\n')i++;continue;}
+    if(c==='/'&&src[i+1]==='*'){i+=2;while(i<n&&!(src[i]==='*'&&src[i+1]==='/'))i++;i+=2;continue;}
+    if(c==='#'){while(i<n&&src[i]!=='\n')i++;continue;} // ignore preprocessor
+    if(/[0-9]/.test(c)||(c==='.'&&/[0-9]/.test(src[i+1]||''))){ var num='',j=i; if(src[j]==='0'&&(src[j+1]==='x'||src[j+1]==='X')){num='0x';j+=2;while(j<n&&/[0-9a-fA-F]/.test(src[j]))num+=src[j++]; toks.push({t:'NUM',v:parseInt(num,16)}); i=j; continue;} while(j<n&&/[0-9.]/.test(src[j]))num+=src[j++]; if(src[j]==='f'||src[j]==='L'||src[j]==='u'||src[j]==='U')j++; toks.push({t:'NUM',v:parseFloat(num)}); i=j; continue; }
+    if(c==='"'){ var j=i+1,s=''; while(j<n&&src[j]!=='"'){ if(src[j]==='\\'){var e=src[j+1];s+=(e==='n'?'\n':e==='t'?'\t':e==='\\'?'\\':e==='"'?'"':e==='0'?'\0':e==="'"?"'":e);j+=2;continue;} s+=src[j++]; } j++; toks.push({t:'STR',v:s}); i=j; continue; }
+    if(c==="'"){ var j=i+1,ch; if(src[j]==='\\'){var e=src[j+1];ch=(e==='n'?10:e==='t'?9:e==='0'?0:e==='\\'?92:e==="'"?39:e.charCodeAt(0));j+=2;}else{ch=src.charCodeAt(j);j++;} j++; toks.push({t:'NUM',v:ch,chr:true}); i=j; continue; }
+    if(/[A-Za-z_]/.test(c)){ var id='',j=i; while(j<n&&/[A-Za-z0-9_]/.test(src[j]))id+=src[j++]; toks.push({t:'ID',v:id}); i=j; continue; }
+    var matched=null; for(var L=3;L>=2;L--){var sub=src.substr(i,L);if(ops.indexOf(sub)>=0){matched=sub;break;}}
+    if(matched){toks.push({t:'OP',v:matched});i+=matched.length;continue;}
+    toks.push({t:'OP',v:c}); i++;
+  }
+  toks.push({t:'EOF',v:null});
+  return toks;
+}
+function CParser(toks){this.t=toks;this.p=0;}
+CParser.prototype.peek=function(){return this.t[this.p];};
+CParser.prototype.la=function(k){return this.t[this.p+k]||{t:'EOF'};};
+CParser.prototype.next=function(){return this.t[this.p++];};
+CParser.prototype.isOp=function(v){var k=this.t[this.p];return k.t==='OP'&&k.v===v;};
+CParser.prototype.isId=function(v){var k=this.t[this.p];return k.t==='ID'&&k.v===v;};
+CParser.prototype.eat=function(v){var k=this.t[this.p];if(k.v===v){this.p++;return k;}throw new Error("expected '"+v+"' got '"+(k.v===null?'EOF':k.v)+"'");};
+var CPREC={'=':1,'+=':1,'-=':1,'*=':1,'/=':1,'%=':1,'|=':1,'&=':1,'^=':1,'<<=':1,'>>=':1,'?':2,'||':3,'&&':4,'|':5,'^':6,'&':7,'==':8,'!=':8,'<':9,'>':9,'<=':9,'>=':9,'<<':10,'>>':10,'+':11,'-':11,'*':12,'/':12,'%':12};
+var CRIGHT={'=':1,'+=':1,'-=':1,'*=':1,'/=':1,'%=':1,'|=':1,'&=':1,'^=':1,'<<=':1,'>>=':1};
+var CASSIGN={'=':1,'+=':1,'-=':1,'*=':1,'/=':1,'%=':1,'|=':1,'&=':1,'^=':1,'<<=':1,'>>=':1};
+CParser.prototype.parseProgram=function(){var st=[];while(this.peek().t!=='EOF')st.push(this.parseStatement());return st;};
+CParser.prototype.parseBlock=function(){if(this.isOp('{')){this.eat('{');var b=[];while(!this.isOp('}')&&this.peek().t!=='EOF')b.push(this.parseStatement());this.eat('}');return {k:'block',body:b};}return this.parseStatement();};
+CParser.prototype.isTypeStart=function(){var k=this.peek();return k.t==='ID'&&C_TYPES[k.v];};
+CParser.prototype.parseStatement=function(){
+  var k=this.peek();
+  if(k.t==='OP'&&k.v===';'){this.next();return {k:'empty'};}
+  if(k.t==='OP'&&k.v==='{')return this.parseBlock();
+  if(k.t==='ID'){
+    if(C_TYPES[k.v])return this.parseDeclOrFunc();
+    switch(k.v){
+      case 'if':{this.next();this.eat('(');var c=this.parseExpr(0);this.eat(')');var th=this.parseBlock();var el=null;if(this.isId('else')){this.next();el=this.parseBlock();}return {k:'if',c:c,th:th,el:el};}
+      case 'while':{this.next();this.eat('(');var c=this.parseExpr(0);this.eat(')');return {k:'while',c:c,body:this.parseBlock()};}
+      case 'for':{this.next();this.eat('(');var init=this.isOp(';')?null:(this.isTypeStart()?this.parseDecl():this.parseExpr(0));if(!init||init.k!=='decl')this.eat(';');else this.semiMaybe();var cond=this.isOp(';')?null:this.parseExpr(0);this.eat(';');var upd=this.isOp(')')?null:this.parseExpr(0);this.eat(')');return {k:'for',init:init,cond:cond,upd:upd,body:this.parseBlock()};}
+      case 'do':{this.next();var body=this.parseBlock();this.eat('while');this.eat('(');var c=this.parseExpr(0);this.eat(')');this.semi();return {k:'dowhile',c:c,body:body};}
+      case 'return':{this.next();var v=this.isOp(';')?null:this.parseExpr(0);this.semi();return {k:'return',v:v};}
+      case 'break':{this.next();this.semi();return {k:'break'};}
+      case 'continue':{this.next();this.semi();return {k:'continue'};}
+      case 'switch':{this.next();this.eat('(');var d=this.parseExpr(0);this.eat(')');this.eat('{');var cases=[];var def=null;
+        while(!this.isOp('}')&&this.peek().t!=='EOF'){
+          if(this.isId('case')){this.next();var tv=this.parseExpr(0);this.eat(':');var cb=[];while(!this.isId('case')&&!this.isId('default')&&!this.isOp('}')&&this.peek().t!=='EOF')cb.push(this.parseStatement());cases.push({test:tv,body:cb});}
+          else if(this.isId('default')){this.next();this.eat(':');var db=[];while(!this.isId('case')&&!this.isId('default')&&!this.isOp('}')&&this.peek().t!=='EOF')db.push(this.parseStatement());def={body:db};}
+          else this.next();
+        }
+        this.eat('}');return {k:'switch',disc:d,cases:cases,def:def};}
+    }
+  }
+  var e=this.parseExpr(0);this.semi();return {k:'expr',e:e};
+};
+CParser.prototype.semi=function(){if(this.isOp(';'))this.next();};
+CParser.prototype.semiMaybe=function(){if(this.isOp(';'))this.next();};
+CParser.prototype.parseDeclOrFunc=function(){
+  var save=this.p; this.parseTypePrefix(); var name=this.peek();
+  if(name.t==='ID'&&this.la(1).t==='OP'&&this.la(1).v==='('){ // function
+    this.p=save; return this.parseFunc();
+  }
+  this.p=save; var d=this.parseDecl(); this.semi(); return d;
+};
+CParser.prototype.parseTypePrefix=function(){var star=false;while(this.peek().t==='ID'&&C_TYPES[this.peek().v])this.next();while(this.isOp('*')){this.next();star=true;}return star;};
+CParser.prototype.parseInitList=function(){this.eat('{');var items=[];while(!this.isOp('}')&&this.peek().t!=='EOF'){if(this.isOp('{'))items.push(this.parseInitList());else items.push(this.parseExpr(2));if(this.isOp(','))this.eat(',');}this.eat('}');return {k:'initlist',items:items};};
+CParser.prototype.parseDecl=function(){
+  this.parseTypePrefix(); var decls=[];
+  for(;;){ while(this.isOp('*'))this.next(); var name=this.next().v; var dims=[],init=null;
+    while(this.isOp('[')){this.eat('[');dims.push(this.isOp(']')?-1:this.parseExpr(0));this.eat(']');}
+    if(this.isOp('=')){this.eat('=');if(this.isOp('{'))init=this.parseInitList();else init=this.parseExpr(2);}
+    decls.push({name:name,arr:dims.length?dims[0]:null,dims:dims,init:init});
+    if(this.isOp(',')){this.eat(',');continue;} break;
+  }
+  return {k:'decl',decls:decls};
+};
+CParser.prototype.parseFunc=function(){this.parseTypePrefix();var name=this.next().v;this.eat('(');var params=[];while(!this.isOp(')')){this.parseTypePrefix();if(this.isOp(')'))break;var pn=this.next().v;if(this.isOp('[')){this.eat('[');if(!this.isOp(']'))this.parseExpr(0);this.eat(']');}params.push(pn);if(this.isOp(','))this.eat(',');}this.eat(')');var body=this.parseBlock();return {k:'func',name:name,params:params,body:body};};
+CParser.prototype.parseExpr=function(minbp){
+  var left=this.parseUnary();
+  for(;;){var k=this.peek();if(k.t!=='OP')break;var op=k.v;
+    if(op==='?'){if(minbp>2)break;this.next();var th=this.parseExpr(0);this.eat(':');var el=this.parseExpr(2);left={k:'tern',c:left,t:th,e:el};continue;}
+    var bp=CPREC[op];if(bp===undefined||bp<minbp)break;this.next();
+    var rbp=CRIGHT[op]?bp:bp+1;var right=this.parseExpr(rbp);
+    if(CASSIGN[op])left={k:'assign',op:op,target:left,val:right};
+    else left={k:'bin',op:op,l:left,r:right};
+  }
+  return left;
+};
+CParser.prototype.parseUnary=function(){var k=this.peek();
+  if(k.t==='OP'&&k.v==='('&&this.la(1).t==='ID'&&C_TYPES[this.la(1).v]){this.next();while(this.peek().t==='ID'&&C_TYPES[this.peek().v])this.next();while(this.isOp('*'))this.next();this.eat(')');return this.parseUnary();}
+  if(k.t==='OP'&&(k.v==='!'||k.v==='-'||k.v==='+'||k.v==='~')){this.next();return {k:'un',op:k.v,e:this.parseUnary()};}
+  if(k.t==='OP'&&k.v==='*'){this.next();return {k:'deref',e:this.parseUnary()};}
+  if(k.t==='OP'&&k.v==='&'){this.next();return {k:'addr',e:this.parseUnary()};}
+  if(k.t==='OP'&&(k.v==='++'||k.v==='--')){this.next();return {k:'pre',op:k.v,e:this.parseUnary()};}
+  if(k.t==='ID'&&(k.v==='sizeof')){this.next();if(this.isOp('(')){this.eat('(');while(!this.isOp(')'))this.next();this.eat(')');}return {k:'num',v:4};}
+  return this.parsePostfix();
+};
+CParser.prototype.parsePostfix=function(){var e=this.parsePrimary();for(;;){if(this.isOp('[')){this.eat('[');var idx=this.parseExpr(0);this.eat(']');e={k:'index',o:e,i:idx};}else if(this.isOp('(')){this.eat('(');var args=[];while(!this.isOp(')')){args.push(this.parseExpr(2));if(this.isOp(','))this.eat(',');}this.eat(')');e={k:'call',callee:e,args:args};}else if(this.isOp('++')||this.isOp('--')){var op=this.next().v;e={k:'post',op:op,e:e};}else break;}return e;};
+CParser.prototype.parsePrimary=function(){var k=this.next();
+  if(k.t==='NUM')return {k:'num',v:k.v};
+  if(k.t==='STR')return {k:'str',v:k.v};
+  if(k.t==='OP'&&k.v==='('){var e=this.parseExpr(0);this.eat(')');return e;}
+  if(k.t==='ID'){if(k.v==='NULL')return {k:'num',v:0};return {k:'id',name:k.v};}
+  throw new Error("unexpected '"+(k.v===null?'EOF':k.v)+"'");
+};
+/* ---- evaluator ---- */
+function CInterp(){this.out='';this.funcs=Object.create(null);}
+var CBRK={brk:1},CCONT={cont:1};
+CInterp.prototype.run=function(code){this.out='';try{var toks=ctokenize(code);var prog=new CParser(toks).parseProgram();var top=[];for(var i=0;i<prog.length;i++){if(prog[i].k==='func')this.funcs[prog[i].name]=prog[i];else top.push(prog[i]);}var g=Object.create(null);if(this.funcs['main']){this.callFn(this.funcs['main'],[]);}else{for(var j=0;j<top.length;j++){var r=this.exec(top[j],g);if(r&&r.ret!==undefined)break;}}return {out:this.out};}catch(e){return {out:this.out,error:(e&&e.message)?e.message:String(e)};}};
+CInterp.prototype.execBlock=function(node,env){var body=node.k==='block'?node.body:[node];for(var i=0;i<body.length;i++){var r=this.exec(body[i],env);if(r)return r;}return null;};
+CInterp.prototype.buildInit=function(node,env){if(node&&node.k==='initlist'){var a=[];for(var i=0;i<node.items.length;i++)a.push(this.buildInit(node.items[i],env));return a;}return this.eval(node,env);};
+CInterp.prototype.exec=function(s,env){switch(s.k){
+  case 'empty':case 'func':return null;
+  case 'block':return this.execBlock(s,env);
+  case 'expr':this.eval(s.e,env);return null;
+  case 'decl':for(var i=0;i<s.decls.length;i++){var d=s.decls[i];
+    if(d.dims&&d.dims.length){var arr;
+      if(d.init&&d.init.k==='initlist'){arr=this.buildInit(d.init,env);}
+      else if(d.init){var sv=this.eval(d.init,env);if(typeof sv==='string'){arr=sv.split('').map(function(ch){return ch.charCodeAt(0);});arr.push(0);arr.__str=true;}else arr=[sv];}
+      else arr=[];
+      if(d.dims.length===1){var sz=d.dims[0]===-1?arr.length:num(this.eval(d.dims[0],env));for(var z=arr.length;z<sz;z++)arr.push(0);}
+      env[d.name]=arr;
+    } else { env[d.name]=d.init?this.buildInit(d.init,env):0; }
+  }return null;
+  case 'if':if(truthy(this.eval(s.c,env)))return this.execBlock(s.th,env);else if(s.el)return this.execBlock(s.el,env);return null;
+  case 'while':{var g=0;while(truthy(this.eval(s.c,env))){if(g++>1000000)throw new Error('loop limit');var r=this.execBlock(s.body,env);if(r){if(r.brk)break;if(r.cont)continue;return r;}}return null;}
+  case 'dowhile':{var g=0;do{if(g++>1000000)throw new Error('loop limit');var r=this.execBlock(s.body,env);if(r){if(r.brk)break;if(r.cont)continue;return r;}}while(truthy(this.eval(s.c,env)));return null;}
+  case 'for':{var le=Object.create(env);if(s.init){if(s.init.k==='decl')this.exec(s.init,le);else this.eval(s.init,le);}var g=0;while(s.cond?truthy(this.eval(s.cond,le)):true){if(g++>1000000)throw new Error('loop limit');var r=this.execBlock(s.body,le);if(r){if(r.brk)break;if(!r.cont)return r;}if(s.upd)this.eval(s.upd,le);}return null;}
+  case 'return':return {ret:s.v?this.eval(s.v,env):0};
+  case 'break':return CBRK;case 'continue':return CCONT;
+  case 'switch':{var dv=num(this.eval(s.disc,env));var matched=false;var le=Object.create(env);
+    for(var ci=0;ci<s.cases.length;ci++){
+      if(!matched&&num(this.eval(s.cases[ci].test,le))===dv)matched=true;
+      if(matched){var bd=s.cases[ci].body;for(var bi=0;bi<bd.length;bi++){var r=this.exec(bd[bi],le);if(r){if(r.brk)return null;return r;}}}
+    }
+    if(!matched&&s.def){var bd2=s.def.body;for(var di=0;di<bd2.length;di++){var r2=this.exec(bd2[di],le);if(r2){if(r2.brk)return null;return r2;}}}
+    return null;}
+}return null;};
+function truthy(v){return !(v===0||v===false||v===null||v===undefined||v==='');}
+CInterp.prototype.lval=function(n,env){
+  if(n.k==='id')return {c:this.scopeOf(n.name,env),k:n.name};
+  if(n.k==='index'){var o=this.eval(n.o,env);var i=this.eval(n.i,env)|0;return {c:o,k:i};}
+  if(n.k==='deref'){var p=this.eval(n.e,env);if(p&&p.__ptr)return {c:p.c,k:p.k};if(Array.isArray(p))return {c:p,k:0};throw new Error('dereferencing non-pointer');}
+  throw new Error('invalid lvalue');
+};
+CInterp.prototype.scopeOf=function(name,env){var e=env;while(e){if(Object.prototype.hasOwnProperty.call(e,name))return e;e=Object.getPrototypeOf(e);}return env;};
+CInterp.prototype.eval=function(n,env){switch(n.k){
+  case 'num':return n.v;case 'str':return n.v;
+  case 'id':{var s=this.scopeOf(n.name,env);return Object.prototype.hasOwnProperty.call(s,n.name)?s[n.name]:0;}
+  case 'index':{var o=this.eval(n.o,env);var i=this.eval(n.i,env)|0;if(typeof o==='string')return o.charCodeAt(i)||0;return (o&&o[i]!==undefined)?o[i]:0;}
+  case 'un':{var v=this.eval(n.e,env);if(n.op==='!')return truthy(v)?0:1;if(n.op==='-')return -num(v);if(n.op==='~')return ~num(v);return num(v);}
+  case 'deref':{var p=this.eval(n.e,env);if(p&&p.__ptr)return p.c[p.k];if(Array.isArray(p))return p[0]||0;throw new Error('dereferencing non-pointer');}
+  case 'addr':{var lv=this.lval(n.e,env);return {__ptr:true,c:lv.c,k:lv.k};}
+  case 'tern':return truthy(this.eval(n.c,env))?this.eval(n.t,env):this.eval(n.e,env);
+  case 'pre':{var lv=this.lval(n.e,env);var nv=num(lv.c[lv.k])+(n.op==='++'?1:-1);lv.c[lv.k]=nv;return nv;}
+  case 'post':{var lv=this.lval(n.e,env);var old=num(lv.c[lv.k]);lv.c[lv.k]=old+(n.op==='++'?1:-1);return old;}
+  case 'assign':return this.doAssign(n,env);
+  case 'bin':return this.bin(n,env);
+  case 'call':return this.call(n,env);
+}throw new Error('eval? '+n.k);};
+function num(v){if(typeof v==='number')return v;if(typeof v==='boolean')return v?1:0;if(v===null||v===undefined)return 0;if(typeof v==='string')return v.length;return 0;}
+CInterp.prototype.doAssign=function(n,env){var lv=this.lval(n.target,env);var v;if(n.op==='=')v=this.eval(n.val,env);else{var cur=num(lv.c[lv.k]);var r=num(this.eval(n.val,env));switch(n.op){case '+=':v=cur+r;break;case '-=':v=cur-r;break;case '*=':v=cur*r;break;case '/=':v=r===0?0:(Number.isInteger(cur)&&Number.isInteger(r)?Math.trunc(cur/r):cur/r);break;case '%=':v=r===0?0:cur%r;break;case '|=':v=cur|r;break;case '&=':v=cur&r;break;case '^=':v=cur^r;break;case '<<=':v=cur<<r;break;case '>>=':v=cur>>r;break;default:v=r;}}
+  // pointer arithmetic result stays object; else number
+  lv.c[lv.k]=v;return v;};
+CInterp.prototype.bin=function(n,env){var op=n.op;if(op==='&&')return truthy(this.eval(n.l,env))?(truthy(this.eval(n.r,env))?1:0):0;if(op==='||')return truthy(this.eval(n.l,env))?1:(truthy(this.eval(n.r,env))?1:0);
+  var a=this.eval(n.l,env),b=this.eval(n.r,env);
+  var ap=(a&&a.__ptr)?a:(Array.isArray(a)?{__ptr:true,c:a,k:0}:null);
+  var bp=(b&&b.__ptr)?b:(Array.isArray(b)?{__ptr:true,c:b,k:0}:null);
+  if(ap||bp){var p=ap||bp;var off=ap?num(b):num(a);if(op==='+')return {__ptr:true,c:p.c,k:p.k+off};if(op==='-'){if(ap&&bp)return ap.k-bp.k;return {__ptr:true,c:p.c,k:p.k-off};}}
+  a=num(a);b=num(b);switch(op){case '+':return a+b;case '-':return a-b;case '*':return a*b;case '/':return b===0?0:(Number.isInteger(a)&&Number.isInteger(b)?Math.trunc(a/b):a/b);case '%':return b===0?0:a%b;case '==':return a===b?1:0;case '!=':return a!==b?1:0;case '<':return a<b?1:0;case '>':return a>b?1:0;case '<=':return a<=b?1:0;case '>=':return a>=b?1:0;case '&':return a&b;case '|':return a|b;case '^':return a^b;case '<<':return a<<b;case '>>':return a>>b;}throw new Error('bad op '+op);};
+CInterp.prototype.call=function(n,env){var name=n.callee.k==='id'?n.callee.name:null;var args=n.args.map(function(a){return this.eval(a,env);},this);
+  if(this.funcs[name])return this.callFn(this.funcs[name],args);
+  if(CBUILTIN[name])return CBUILTIN[name](args,this,n.args,env);
+  throw new Error('unknown function '+name+'()');};
+CInterp.prototype.callFn=function(fn,args){var local=Object.create(null);for(var i=0;i<fn.params.length;i++)local[fn.params[i]]=args[i]!==undefined?args[i]:0;var r=this.execBlock(fn.body,local);return (r&&r.ret!==undefined)?r.ret:0;};
+function cstr(v){ if(v&&v.__str)return v.slice(0,v.indexOf(0)<0?v.length:v.indexOf(0)).map(function(x){return String.fromCharCode(x);}).join(''); if(Array.isArray(v)){var s='';for(var i=0;i<v.length&&v[i]!==0;i++)s+=String.fromCharCode(v[i]);return s;} return String(v); }
+function cformat(fmt,args){var ai=0;return fmt.replace(/%([-+0-9.]*)([diouxXcsfge%])/g,function(m,fl,t){if(t==='%')return '%';var v=args[ai++];if(t==='d'||t==='i'||t==='u')return String(Math.trunc(num(v)));if(t==='x')return (num(v)>>>0).toString(16);if(t==='X')return (num(v)>>>0).toString(16).toUpperCase();if(t==='o')return (num(v)>>>0).toString(8);if(t==='c')return String.fromCharCode(num(v));if(t==='s')return cstr(v);if(t==='f'||t==='g'||t==='e'){var p=fl.indexOf('.')>=0?parseInt(fl.split('.')[1],10):6;return num(v).toFixed(p);}return m;});}
+var CBUILTIN={
+  printf:function(a,I){var s=cformat(cstr(a[0]),a.slice(1));I.out+=s;return s.length;},
+  puts:function(a,I){I.out+=cstr(a[0])+'\n';return 0;},
+  putchar:function(a,I){I.out+=String.fromCharCode(num(a[0]));return num(a[0]);},
+  strlen:function(a){return cstr(a[0]).length;},
+  strcpy:function(a,I,raw,env){ var dstArr=a[0],src=cstr(a[1]); if(Array.isArray(dstArr)){for(var i=0;i<src.length;i++)dstArr[i]=src.charCodeAt(i);dstArr[src.length]=0;} return dstArr; },
+  strcmp:function(a){var x=cstr(a[0]),y=cstr(a[1]);return x<y?-1:x>y?1:0;},
+  strncmp:function(a){var n=num(a[2]),x=cstr(a[0]).slice(0,n),y=cstr(a[1]).slice(0,n);return x<y?-1:x>y?1:0;},
+  strcat:function(a){var d=a[0],s=cstr(a[1]);if(Array.isArray(d)){var i=0;while(i<d.length&&d[i]!==0)i++;for(var j=0;j<s.length;j++)d[i+j]=s.charCodeAt(j);d[i+s.length]=0;}return d;},
+  strncpy:function(a){var d=a[0],s=cstr(a[1]),n=num(a[2]);if(Array.isArray(d)){for(var i=0;i<n;i++)d[i]=i<s.length?s.charCodeAt(i):0;}return d;},
+  strncat:function(a){var d=a[0],s=cstr(a[1]),n=num(a[2]);if(Array.isArray(d)){var i=0;while(i<d.length&&d[i]!==0)i++;var m=Math.min(n,s.length);for(var j=0;j<m;j++)d[i+j]=s.charCodeAt(j);d[i+m]=0;}return d;},
+  sprintf:function(a){var buf=a[0],s=cformat(cstr(a[1]),a.slice(2));if(Array.isArray(buf)){for(var i=0;i<s.length;i++)buf[i]=s.charCodeAt(i);buf[s.length]=0;}return s.length;},
+  snprintf:function(a){var buf=a[0],n=num(a[1]),s=cformat(cstr(a[2]),a.slice(3));s=s.slice(0,Math.max(0,n-1));if(Array.isArray(buf)){for(var i=0;i<s.length;i++)buf[i]=s.charCodeAt(i);buf[s.length]=0;}return s.length;},
+  memset:function(a){var d=a[0],v=num(a[1]),n=num(a[2]);if(Array.isArray(d))for(var i=0;i<n;i++)d[i]=v;return d;},
+  memcpy:function(a){var d=a[0],s=a[1],n=num(a[2]);if(Array.isArray(d)&&Array.isArray(s))for(var i=0;i<n;i++)d[i]=s[i];return d;},
+  memcmp:function(a){var x=a[0],y=a[1],n=num(a[2]);for(var i=0;i<n;i++){var xa=Array.isArray(x)?x[i]:0,ya=Array.isArray(y)?y[i]:0;if(xa!==ya)return xa-ya;}return 0;},
+  malloc:function(a){var n=num(a[0]);var arr=[];for(var i=0;i<n;i++)arr[i]=0;arr.__heap=true;return arr;},
+  calloc:function(a){var n=num(a[0])*num(a[1]);var arr=[];for(var i=0;i<n;i++)arr[i]=0;arr.__heap=true;return arr;},
+  realloc:function(a){var p=a[0],n=num(a[1]);var arr=Array.isArray(p)?p.slice(0,n):[];for(var i=arr.length;i<n;i++)arr[i]=0;arr.__heap=true;return arr;},
+  free:function(){return 0;},
+  atoi:function(a){var v=parseInt(cstr(a[0]),10);return isNaN(v)?0:v;},
+  toupper:function(a){var c=num(a[0]);return c>=97&&c<=122?c-32:c;},
+  tolower:function(a){var c=num(a[0]);return c>=65&&c<=90?c+32:c;},
+  abs:function(a){return Math.abs(num(a[0]));},
+  sqrt:function(a){return Math.sqrt(num(a[0]));},
+  pow:function(a){return Math.pow(num(a[0]),num(a[1]));},
+  rand:function(){return 42;}
+};
+
+/* ============ UI layer ============ */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escA(s){return esc(s).replace(/"/g,'&quot;');}
+var KW=/\b(int|char|float|double|long|short|unsigned|signed|void|const|static|struct|union|enum|typedef|if|else|for|while|do|return|break|continue|switch|case|default|sizeof|goto|NULL)\b/g;
+function hlWords(s){return esc(s).replace(KW,'<span class="tok-key">$1</span>');}
+function hl(code){
+  var re=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d+\.?\d*\b)/g;
+  var out='',last=0,m;
+  while((m=re.exec(code))){
+    out+=hlWords(code.slice(last,m.index));
+    if(m[1])out+='<span class="tok-com">'+esc(m[1])+'</span>';
+    else if(m[2])out+='<span class="tok-pre">'+esc(m[2])+'</span>';
+    else if(m[3])out+='<span class="tok-str">'+esc(m[3])+'</span>';
+    else if(m[4])out+='<span class="tok-num">'+esc(m[4])+'</span>';
+    last=re.lastIndex;
+  }
+  out+=hlWords(code.slice(last));
+  return out;
+}
+function codeblock(code,title){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'c')+'</span><div class="spacer" style="flex:1"></div>'
+    +'<button class="btn sm" onclick="sendToRunner(this)" data-code="'+escA(code)+'">► Run</button></div>'
+    +'<pre>'+hl(code)+'</pre></div>';
+}
+function staticblock(code,title,label){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'c')+'</span><div class="spacer" style="flex:1"></div><span style="color:#94a3b8;font-size:11px">'+(label||'illustrative')+'</span></div><pre>'+hl(code)+'</pre></div>';
+}
+function sendToRunner(btn){ document.getElementById('cinput').value=btn.getAttribute('data-code'); openTerm(); runConsole(); }
+
+function renderResult(r){
+  var h='';
+  if(r.out&&r.out.length)h+='<pre class="cout">'+esc(r.out)+'</pre>';
+  if(r.error)h+='<div class="err">error: '+esc(r.error)+'</div>';
+  if(!h)h='<div class="ok">(ran — no output. Use <code>printf</code> to print something.)</div>';
+  return h;
+}
+function runConsole(){ document.getElementById('result').innerHTML=renderResult(new CInterp().run(document.getElementById('cinput').value)); }
+function openTerm(){document.getElementById('termpanel').classList.add('open');document.body.classList.add('term-open');if(window.innerWidth<=1100)document.getElementById('termbackdrop').classList.add('show');var i=document.getElementById('cinput');if(i)i.focus();}
+function closeTerm(){document.getElementById('termpanel').classList.remove('open');document.body.classList.remove('term-open');document.getElementById('termbackdrop').classList.remove('show');}
+var QUICK=[['printf','printf("%d\\n", 42);'],['loop','int i; for(i=0;i<5;i++) printf("%d ", i);'],['array','int a[3]={1,2,3}; printf("%d", a[0]+a[2]);'],['pointer','int x=5; int *p=&x; *p=99; printf("%d", x);'],['func','int sq(int n){return n*n;} printf("%d", sq(7));']];
+function renderQuick(){document.getElementById('quickref').innerHTML=QUICK.map(function(q){return '<span class="chip" onclick="document.getElementById(\'cinput\').value=this.getAttribute(\'data-c\');runConsole();" data-c="'+escA(q[1])+'"><b>'+esc(q[0])+'</b></span>';}).join('');}
+
+/* ---------- render ---------- */
+var CUR=0;
+function renderSide(){
+  var el=document.getElementById('side');var h='';var part=null,mod=null;
+  LESSONS.forEach(function(L,i){
+    if(L.part!==part){part=L.part;h+='<div class="part">'+esc(part)+'</div>';mod=null;}
+    if(L.module!==mod){mod=L.module;h+='<div class="mod">'+esc(mod)+'</div>';}
+    var done=isDone(i)?' done':'';var active=i===CUR?' active':'';
+    h+='<a class="lesson'+done+active+'" onclick="go('+i+')"><span class="tick"'+(L.ref?' style="border:0;font-size:12px"':'')+'>'+(L.ref?'📘':(isDone(i)?'✓':''))+'</span>'+esc(L.title)+'</a>';
+  });
+  el.innerHTML=h;
+}
+function renderLesson(){
+  var L=LESSONS[CUR];
+  var h='<div class="lesson-head"><div class="crumb">'+esc(L.part)+' · '+esc(L.module)+'</div><h1>'+esc(L.title)+'</h1></div>';
+  h+='<div class="lesson-body">'+L.body+'</div>';
+  if(L.exercise){
+    var ex=L.exercise;
+    h+='<div class="exercise"><h3>✎ Your turn</h3><p>'+ex.prompt+'</p>'
+      +'<textarea id="exin" spellcheck="false">'+esc(ex.starter||'')+'</textarea>'
+      +'<div class="row"><button class="btn primary sm" onclick="checkExercise()">Check answer</button>'
+      +'<button class="btn sm" onclick="runExercise()">Just run it</button>'
+      +(ex.hint?'<button class="btn sm" onclick="document.getElementById(\'hint\').classList.toggle(\'hidden\')">Hint</button>':'')
+      +'<button class="btn sm" onclick="document.getElementById(\'exin\').value=this.getAttribute(\'data-s\');" data-s="'+escA(ex.solution)+'">Reveal solution</button>'
+      +'<span class="verdict" id="exverdict"></span></div>'
+      +(ex.hint?'<div id="hint" class="note hidden" style="margin-top:10px">'+ex.hint+'</div>':'')
+      +'<div class="exout" id="exout"></div></div>';
+  }
+  var isLast=CUR===LESSONS.length-1;
+  var nextBtn=isLast?'':'<button class="btn" onclick="go('+(CUR+1)+')">Next →</button>';
+  var navRight='';
+  if(L.ref||L.exercise||L.id==='quiz'){navRight=nextBtn;}
+  else{navRight=(isDone(CUR)?'<button class="btn" disabled>✓ Completed</button>':'<button class="btn primary" onclick="markRead()">Mark as done ✓</button>')+(nextBtn?' '+nextBtn:'');}
+  h+='<div class="lesson-nav"><button class="btn" onclick="go('+(CUR-1)+')" '+(CUR===0?'disabled':'')+'>← Previous</button><div style="display:flex;gap:8px;align-items:center">'+navRight+'</div></div>';
+  document.getElementById('content').innerHTML=h;
+  document.getElementById('content').scrollTop=0;
+  if(L.onRender)L.onRender();
+}
+function go(i){if(i<0||i>=LESSONS.length)return;CUR=i;renderSide();renderLesson();if(window.innerWidth<=900)document.querySelector('nav.side').classList.remove('open');}
+function markRead(){setDone(CUR);renderLesson();}
+
+function norm(s){return (s||'').replace(/\s+$/,'');}
+function runExercise(){ var r=new CInterp().run(document.getElementById('exin').value); document.getElementById('exout').textContent=(r.out||'')+(r.error?'\n[error] '+r.error:'')||'(no output)'; }
+function checkExercise(){
+  var ex=LESSONS[CUR].exercise,code=document.getElementById('exin').value;
+  if(!code.trim())return;
+  var got=new CInterp().run(code), want=new CInterp().run(ex.solution);
+  document.getElementById('exout').textContent=(got.out||'')+(got.error?'\n[error] '+got.error:'')||'(no output)';
+  var v=document.getElementById('exverdict');
+  if(got.error){v.className='verdict no';v.textContent='✗ error — '+got.error;return;}
+  if(norm(got.out)===norm(want.out)){v.className='verdict ok';v.textContent='✓ correct!';setDone(CUR);renderSide();updateProgress();}
+  else{v.className='verdict no';v.textContent='✗ not quite — output doesn\'t match yet.';}
+}
+
+var doneSet=new Set();
+function loadDone(){try{doneSet=new Set(JSON.parse(localStorage.getItem('clab_done')||'[]'));}catch(e){doneSet=new Set();}}
+function saveDone(){try{localStorage.setItem('clab_done',JSON.stringify(Array.from(doneSet)));}catch(e){}}
+function isDone(i){return doneSet.has(LESSONS[i].id);}
+function setDone(i){doneSet.add(LESSONS[i].id);saveDone();updateProgress();renderSide();}
+function updateProgress(){var total=LESSONS.filter(function(l){return !l.ref;}).length;var p=Math.round(100*doneSet.size/Math.max(1,total));document.getElementById('progfill').style.width=p+'%';document.getElementById('progtxt').textContent=p+'%';}
+document.getElementById('themebtn').onclick=function(){var r=document.documentElement;var cur=r.getAttribute('data-theme');var next=cur==='dark'?'light':(cur==='light'?'dark':'dark');r.setAttribute('data-theme',next);try{localStorage.setItem('clab_theme',next);}catch(e){}};
+try{var _t=localStorage.getItem('clab_theme');if(_t)document.documentElement.setAttribute('data-theme',_t);}catch(e){}
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){if(document.activeElement&&document.activeElement.id==='exin')checkExercise();else runConsole();}});
+
+/* ===================== QUIZ ===================== */
+var QUIZ=[
+ {s:"F",d:"Easy",q:"Which function prints formatted output in C?",o:["echo","print","printf","cout"],c:"printf",e:"printf uses format specifiers like %d, %s."},
+ {s:"F",d:"Easy",q:"The format specifier for an integer is...",o:["%s","%d","%c","%f"],c:"%d",e:"%d prints an int; %f float, %c char, %s string."},
+ {s:"F",d:"Easy",q:"Every C statement ends with...",o:["a newline",".",";","}"],c:";",e:"Semicolons terminate statements."},
+ {s:"F",d:"Easy",q:"How do you declare an integer variable x?",o:["var x;","int x;","x = int;","integer x;"],c:"int x;",e:"C is statically typed: type then name."},
+ {s:"F",d:"Easy",q:"Array indices in C start at...",o:["1","0","-1","any"],c:"0",e:"a[0] is the first element."},
+ {s:"F",d:"Medium",q:"&x gives you...",o:["the value of x","the address of x","x doubled","a copy of x"],c:"the address of x",e:"& is the address-of operator; it yields a pointer."},
+ {s:"F",d:"Medium",q:"If int *p = &x, then *p is...",o:["the address of p","the value stored at x","p + 1","undefined"],c:"the value stored at x",e:"* dereferences: it reads/writes what the pointer points to."},
+ {s:"F",d:"Medium",q:"What does 10 / 3 give for two ints?",o:["3.33","3","4","0"],c:"3",e:"Integer division truncates toward zero."},
+ {s:"F",d:"Medium",q:"A function's return type void means it...",o:["returns 0","returns nothing","returns void*","crashes"],c:"returns nothing",e:"void functions perform an action without a return value."},
+ {s:"F",d:"Medium",q:"char c = 'A'; stores...",o:["the string A","the integer 65 (its ASCII code)","a pointer","nothing"],c:"the integer 65 (its ASCII code)",e:"In C a char IS a small integer."},
+ {s:"F",d:"Hard",q:"An uninitialized local variable contains...",o:["0","NULL","garbage (indeterminate) value","the last value"],c:"garbage (indeterminate) value",e:"C does not zero locals; reading them is undefined behavior."},
+ {s:"F",d:"Hard",q:"Array name 'a' used in an expression usually decays to...",o:["its length","a pointer to its first element","a copy","the last element"],c:"a pointer to its first element",e:"This is why functions receive arrays as pointers (and lose the size)."},
+ {s:"F",d:"Hard",q:"p++ where p is an int* advances the address by...",o:["1 byte","sizeof(int) bytes","1 bit","nothing"],c:"sizeof(int) bytes",e:"Pointer arithmetic scales by the pointed-to type's size."},
+ {s:"F",d:"Impossible",q:"Signed integer overflow in C is...",o:["defined to wrap","undefined behavior","always 0","a compile error"],c:"undefined behavior",e:"Unlike unsigned (which wraps mod 2^n), signed overflow is UB."},
+ {s:"F",d:"Impossible",q:"free(p) twice (double free) causes...",o:["nothing","undefined behavior / heap corruption","p = NULL","a warning only"],c:"undefined behavior / heap corruption",e:"A classic exploitable bug; set pointers to NULL after free."},
+ {s:"S",d:"Easy",q:"A buffer overflow happens when you write...",o:["to a register","past the end of a buffer","to a file","to NULL only"],c:"past the end of a buffer",e:"C does no bounds checking — the write corrupts adjacent memory."},
+ {s:"S",d:"Easy",q:"Which function is notoriously unsafe (no bounds check)?",o:["fgets","snprintf","gets","strncpy"],c:"gets",e:"gets() has no size limit; it was removed from C11. Use fgets."},
+ {s:"S",d:"Easy",q:"strcpy(dst, src) is dangerous because it...",o:["is slow","copies until a NUL with no size limit","needs malloc","returns void"],c:"copies until a NUL with no size limit",e:"Overflows dst if src is longer; use strncpy/strlcpy with a size."},
+ {s:"S",d:"Medium",q:"On the stack, a buffer overflow most dangerously overwrites the...",o:["program name","saved return address","CPU model","file descriptor"],c:"saved return address",e:"Overwriting it lets an attacker redirect execution on return."},
+ {s:"S",d:"Medium",q:"printf(user_input) with attacker-controlled input is a...",o:["syntax error","format string vulnerability","memory leak","no-op"],c:"format string vulnerability",e:"%n/%x let attackers read/write memory. Always printf(\"%s\", user)."},
+ {s:"S",d:"Medium",q:"Using a pointer after free() is a...",o:["double free","use-after-free","stack overflow","null deref"],c:"use-after-free",e:"The freed memory may be reused; a classic exploit primitive."},
+ {s:"S",d:"Medium",q:"The safe replacement pattern for strcpy is...",o:["gets","strncpy / snprintf with a size","memcpy without size","scanf(%s)"],c:"strncpy / snprintf with a size",e:"Always bound copies by the destination size."},
+ {s:"S",d:"Hard",q:"An off-by-one that writes 1 byte past a buffer can still be exploitable because it may...",o:["do nothing","overwrite a saved pointer/length/LSB of an address","free memory","close a file"],c:"overwrite a saved pointer/length/LSB of an address",e:"Even a single byte ('poison null byte') can corrupt adjacent metadata."},
+ {s:"S",d:"Hard",q:"Integer overflow in a size calculation (e.g. malloc(n*size)) can lead to...",o:["a slow program","allocating too little, then a heap overflow","a stack canary","a syntax error"],c:"allocating too little, then a heap overflow",e:"n*size wraps to a small value; the following writes overflow the buffer."},
+ {s:"S",d:"Impossible",q:"A 'write-what-where' primitive means an attacker can...",o:["read one byte","write a controlled value to a controlled address","only crash","print text"],c:"write a controlled value to a controlled address",e:"The strongest primitive — it enables arbitrary code execution."},
+ {s:"S",d:"Impossible",q:"Heap exploitation often abuses allocator metadata via...",o:["stack canaries","corrupting chunk headers / free-list pointers","ASLR","printf"],c:"corrupting chunk headers / free-list pointers",e:"Overflows into malloc metadata (unlink, tcache poisoning) grant write primitives."},
+ {s:"F",d:"Easy",q:"Which keyword dispatches on an integer with multiple cases?",o:["match","switch","select","when"],c:"switch",e:"switch(x){ case 1: ... } jumps to the matching case label."},
+ {s:"F",d:"Easy",q:"1 << 4 evaluates to...",o:["5","16","8","20"],c:"16",e:"Left shift by n multiplies by 2^n, so 1<<4 = 16."},
+ {s:"F",d:"Medium",q:"flags |= 4 does what to flags?",o:["clears bit 2","sets bit 2","toggles every bit","divides by 4"],c:"sets bit 2",e:"|= ORs the bits in; the value 4 is bit index 2."},
+ {s:"F",d:"Medium",q:"A recursive function with no base case will...",o:["return 0","overflow the stack","refuse to compile","run exactly once"],c:"overflow the stack",e:"Each call adds a stack frame until the stack is exhausted — a crash (and exploit condition)."},
+ {s:"F",d:"Hard",q:"(int)\'A\' evaluates to...",o:["0","65","1","the string A"],c:"65",e:"A char is a small integer; casting to int reveals its ASCII code."},
+ {s:"S",d:"Easy",q:"Memory returned by malloc() lives on the...",o:["stack","heap","CPU registers","read-only text segment"],c:"heap",e:"malloc allocates on the heap; it persists until you free() it."},
+ {s:"S",d:"Medium",q:"Calling free(p) and then writing through p is a...",o:["double free","use-after-free","stack overflow","null dereference"],c:"use-after-free",e:"The freed block may be handed to someone else; writing it corrupts another owner's data."},
+ {s:"S",d:"Hard",q:"A non-executable stack (NX/DEP) pushed attackers toward...",o:["SQL injection","ROP — reusing existing code gadgets","phishing","password cracking"],c:"ROP — reusing existing code gadgets",e:"If injected shellcode can't run, attackers chain gadgets already present in the binary."},
+ {s:"S",d:"Impossible",q:"The goal of tcache / fastbin poisoning is to make malloc...",o:["run faster","return an attacker-chosen address","zero all memory","free twice automatically"],c:"return an attacker-chosen address",e:"Corrupting free-list pointers makes the next allocation hand back a location the attacker picked."}
+];
+var SECNAME={F:"C Foundations",S:"Memory Safety"};
+var DCOLOR={Easy:"var(--good)",Medium:"var(--accent2)",Hard:"var(--warn)",Impossible:"var(--bad)"};
+var TIERS=[["F","Easy"],["F","Medium"],["F","Hard"],["F","Impossible"],["S","Easy"],["S","Medium"],["S","Hard"],["S","Impossible"]];
+var QSEQ=[],QI=0,QFIRST=0,QTRIED=false;
+function qshuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function buildQuizSeq(){QSEQ=[];TIERS.forEach(function(t){var g=QUIZ.filter(function(q){return q.s===t[0]&&q.d===t[1];});qshuffle(g);g.forEach(function(q){QSEQ.push(q);});});QI=0;QFIRST=0;}
+function renderQuizStep(){
+  var host=document.getElementById("quizbox");if(!host)return;
+  if(QI>=QSEQ.length){
+    var pct=Math.round(100*QFIRST/QSEQ.length);
+    host.innerHTML='<div class="note" style="text-align:center;font-size:16px"><div style="font-size:40px">\u{1F3C6}</div><b>Complete — all '+QSEQ.length+' questions solved.</b><br>First-try correct: <b>'+QFIRST+' / '+QSEQ.length+' ('+pct+'%)</b><br><small style="color:var(--muted)">'+(pct>=80?"Excellent command of C.":pct>=60?"Strong — review the few that tripped you.":"Good persistence — revisit the lessons and run it again.")+'</small><div style="margin-top:14px"><button class="btn primary" onclick="buildQuizSeq();renderQuizStep();">↺ Restart quiz</button></div></div>';
+    setDone(CUR);renderSide();return;
+  }
+  var q=QSEQ[QI];QTRIED=false;
+  var opts=qshuffle(q.o.slice());
+  var pct=Math.round(100*QI/QSEQ.length);
+  host.innerHTML=
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap"><small style="color:var(--muted);font-weight:700">Question '+(QI+1)+' of '+QSEQ.length+'</small>'
+    +'<span class="chip" style="font-size:11px;border:1px solid '+DCOLOR[q.d]+';border-radius:20px;padding:3px 10px"><b style="color:'+DCOLOR[q.d]+'">'+SECNAME[q.s]+'</b> &middot; <span style="color:'+DCOLOR[q.d]+'">'+q.d+'</span></span></div>'
+    +'<div class="progressbar" style="margin-bottom:18px"><span style="width:'+pct+'%"></span></div>'
+    +'<div class="exercise"><div style="font-size:16px;font-weight:600;margin-bottom:14px">'+esc(q.q)+'</div>'
+    +'<div id="qopts">'+opts.map(function(o){return '<button class="btn qopt" style="display:block;width:100%;text-align:left;margin:7px 0;padding:11px 14px" onclick="answerQuiz(this)" data-v="'+escA(o)+'">'+esc(o)+'</button>';}).join("")
+    +'</div><div id="qfeedback" style="margin-top:12px;min-height:20px"></div><div id="qnext" style="margin-top:12px"></div></div>';
+}
+function answerQuiz(btn){
+  var q=QSEQ[QI],chosen=btn.getAttribute("data-v"),fb=document.getElementById("qfeedback");
+  if(chosen===q.c){
+    btn.style.borderColor="var(--good)";btn.style.background="color-mix(in srgb,var(--good) 15%,transparent)";
+    if(!QTRIED)QFIRST++;
+    var bs=document.querySelectorAll("#qopts button");for(var i=0;i<bs.length;i++)bs[i].disabled=true;
+    fb.innerHTML='<span class="verdict ok">✓ Correct'+(QTRIED?"":" — first try!")+'</span> '+esc(q.e);
+    document.getElementById("qnext").innerHTML='<button class="btn primary" onclick="QI++;renderQuizStep();">'+(QI===QSEQ.length-1?"Finish ✓":"Next question →")+'</button>';
+  }else{
+    QTRIED=true;btn.style.borderColor="var(--bad)";btn.style.background="color-mix(in srgb,var(--bad) 12%,transparent)";btn.disabled=true;
+    fb.innerHTML='<span class="verdict no">✗ Not quite — try another answer.</span>';
+  }
+}
+
+/* ===================== LESSONS ===================== */
+var LESSONS=[
+/* ===================== PART 1 — FOUNDATIONS ===================== */
+{id:'intro',part:'Part 1 — Foundations',module:'Getting started',title:'printf & variables',
+ body:`<p><b>C</b> is the language the modern world is built on — operating systems (Linux, Windows kernels), embedded firmware, databases, interpreters, and the runtime underneath almost every other language. It is small, brutally fast, and hands you <b>direct control over memory</b> — which is exactly where its power and its danger both live. This lab runs a real <b>C interpreter</b> in your browser; <code>#include</code> and <code>main()</code> are optional here.</p>
+ <p>Open the <b>C Runner</b> (right edge) and run:</p>`
+ +codeblock(`int x = 5;\nint y = 7;\nprintf("x + y = %d\\n", x + y);`)
+ +`<p><code>printf</code> prints using <b>format specifiers</b>: <code>%d</code> (int), <code>%f</code> (float), <code>%c</code> (char), <code>%s</code> (string), <code>%x</code> (hex). <code>\\n</code> is a newline.</p>
+ <div class="note"><b>Static types:</b> every variable declares a type — <code>int</code>, <code>char</code>, <code>float</code>, <code>double</code>. The compiler reserves exactly that many bytes and never checks them again at runtime.</div>`,
+ exercise:{prompt:`Declare <code>int n = 42;</code> and print it with <code>printf</code> using <code>%d</code>.`,starter:`int n = 42;\n`,solution:`int n = 42;\nprintf("%d", n);`,hint:`<code>printf("%d", n);</code>`}},
+
+{id:'types',part:'Part 1 — Foundations',module:'Getting started',title:'Types & sizes',
+ body:`<p>C's primitive types map directly onto machine storage. The size is what matters for security: a type is just "this many bytes, interpreted this way."</p>
+ <table class="tbl"><tr><th>Type</th><th>Typical size</th><th>Holds</th></tr>
+ <tr><td><code>char</code></td><td>1 byte</td><td>a small integer / one ASCII character</td></tr>
+ <tr><td><code>int</code></td><td>4 bytes</td><td>whole numbers ≈ ±2.1 billion</td></tr>
+ <tr><td><code>long</code></td><td>8 bytes</td><td>bigger whole numbers</td></tr>
+ <tr><td><code>float</code> / <code>double</code></td><td>4 / 8 bytes</td><td>fractional numbers</td></tr>
+ <tr><td><code>unsigned</code></td><td>same</td><td>no sign bit — only ≥ 0, wraps instead of going negative</td></tr></table>
+ <p><code>sizeof</code> reports the byte size of a type or value:</p>`
+ +codeblock(`printf("int=%d char=%d\\n", sizeof(int), sizeof(char));`)
+ +`<div class="note warn"><b>Signed vs unsigned is a security issue:</b> an <code>unsigned int</code> wraps from 0 to ~4 billion if you subtract past zero. Size checks written with the wrong signedness are a classic source of overflow bugs (Part 6).</div>`,
+ exercise:{prompt:`A <code>char</code> holds one byte. Print <code>sizeof(char)</code> with <code>%d</code> (1).`,starter:`printf("%d", `,solution:`printf("%d", sizeof(char));`,hint:`<code>sizeof(char)</code> is 1.`}},
+
+{id:'arith',part:'Part 1 — Foundations',module:'Expressions',title:'Operators',
+ body:`<p>Arithmetic <code>+ - * / %</code>, comparison <code>== != &lt; &gt; &lt;= &gt;=</code>, logic <code>&amp;&amp; || !</code>, and compound assignment <code>+= -= *= /= %=</code>.</p>`
+ +codeblock(`int a = 17;\nprintf("%d %d %d\\n", a/5, a%5, a*2);`)
+ +`<div class="note warn"><b>Integer division truncates:</b> <code>10 / 3</code> is <code>3</code>, not 3.33. Use <code>float</code>/<code>double</code> (and <code>%f</code>) for fractional results.</div>`,
+ exercise:{prompt:`Compute <code>(4 + 6) * 2</code> and print it with <code>%d</code> (should be 20).`,starter:`printf("%d", `,solution:`printf("%d", (4+6)*2);`,hint:`<code>printf("%d", (4+6)*2);</code>`}},
+
+{id:'bitwise',part:'Part 1 — Foundations',module:'Expressions',title:'Bitwise operators',
+ body:`<p>C lets you work on individual bits — essential for flags, protocols, crypto, and exploit work. <code>&amp;</code> AND, <code>|</code> OR, <code>^</code> XOR, <code>~</code> NOT, <code>&lt;&lt;</code> / <code>&gt;&gt;</code> shift.</p>`
+ +codeblock(`int flags = 0;\nflags |= 4;        // set bit 2\nflags |= 1;        // set bit 0\nprintf("flags=%d\\n", flags);   // 5\nprintf("bit2? %d\\n", (flags & 4) ? 1 : 0);`)
+ +`<p>Shifting is multiply/divide by powers of two: <code>1 &lt;&lt; 4</code> is 16.</p>`
+ +codeblock(`printf("%d\\n", 1 << 4);\nprintf("%d\\n", 0xFF ^ 0x0F);`)
+ +`<div class="note"><b>XOR</b> (<code>^</code>) is reversible — <code>x ^ k ^ k == x</code>. That's the heart of the simplest (and weakest) stream ciphers.</div>`,
+ exercise:{prompt:`XOR <code>0xAB</code> with a key <code>0xCD</code>, then XOR the result with <code>0xCD</code> again. Print it with <code>%d</code> — you should recover <code>0xAB</code> (171).`,starter:`int x = 0xAB;\nint k = 0xCD;\n`,solution:`int x=0xAB; int k=0xCD;\nint c = x ^ k;\nprintf("%d", c ^ k);`,hint:`XOR twice with the same key returns the original.`}},
+
+{id:'casting',part:'Part 1 — Foundations',module:'Expressions',title:'Type conversion',
+ body:`<p>C converts between types automatically in mixed expressions, and you can force a conversion with a <b>cast</b> <code>(type)value</code>. A <code>char</code> is just a small integer, so casting it to <code>int</code> reveals its ASCII code:</p>`
+ +codeblock(`char c = 'A';\nprintf("'%c' is ASCII %d\\n", c, (int)c);   // 65`)
+ +`<p>Casting the other way (int → float) is how you escape integer division:</p>`
+ +staticblock(`int a = 7, b = 2;\nprintf("%f\\n", (float)a / b);   // 3.5 — one operand promoted to float`,'c','illustrative')
+ +`<div class="note bad"><b>Narrowing loses data silently:</b> assigning a large <code>int</code> into a <code>char</code> keeps only the low byte. Truncation in a size or length variable is a frequent root cause of memory-corruption bugs.</div>`,
+ exercise:{prompt:`Cast the character <code>'Z'</code> to <code>int</code> and print its ASCII code with <code>%d</code> (90).`,starter:`char c = 'Z';\n`,solution:`char c = 'Z';\nprintf("%d", (int)c);`,hint:`<code>(int)c</code> gives the character's numeric code.`}},
+
+/* ===================== PART 2 — CONTROL FLOW ===================== */
+{id:'conditionals',part:'Part 2 — Control flow',module:'Branching',title:'if / else',
+ body:`<p>Branch on conditions. Any non-zero value is "true"; zero is "false".</p>`
+ +codeblock(`int score = 72;\nif (score >= 90) {\n  printf("A");\n} else if (score >= 60) {\n  printf("Pass");\n} else {\n  printf("Fail");\n}`),
+ exercise:{prompt:`Set <code>int x = 8;</code> and print <code>big</code> if x &gt; 5, else <code>small</code>.`,starter:`int x = 8;\n`,solution:`int x = 8;\nif (x > 5) { printf("big"); } else { printf("small"); }`,hint:`<code>if (x > 5) { ... } else { ... }</code>`}},
+
+{id:'switch',part:'Part 2 — Control flow',module:'Branching',title:'switch / case',
+ body:`<p><code>switch</code> dispatches on an integer value. Each <code>case</code> runs until a <code>break</code> — omit the break and execution <b>falls through</b> to the next case (useful, and a classic bug when accidental).</p>`
+ +codeblock(`int day = 3;\nswitch (day) {\n  case 1: printf("Mon"); break;\n  case 2: printf("Tue"); break;\n  case 3: printf("Wed"); break;\n  default: printf("?");\n}`)
+ +`<p>Intentional fall-through groups cases:</p>`
+ +codeblock(`int c = 'e';\nswitch (c) {\n  case 'a': case 'e': case 'i':\n  case 'o': case 'u': printf("vowel"); break;\n  default: printf("consonant");\n}`),
+ exercise:{prompt:`Use a <code>switch</code> on <code>int n = 2;</code> — print <code>two</code> for case 2, <code>other</code> in the default.`,starter:`int n = 2;\n`,solution:`int n=2;\nswitch(n){ case 1: printf("one"); break; case 2: printf("two"); break; default: printf("other"); }`,hint:`Each case needs a <code>break;</code>.`}},
+
+{id:'loops',part:'Part 2 — Control flow',module:'Iteration',title:'for & while',
+ body:`<p><code>for</code> and <code>while</code> repeat a block. The classic counting loop:</p>`
+ +codeblock(`int i;\nint sum = 0;\nfor (i = 1; i <= 5; i++) {\n  sum += i;\n}\nprintf("sum = %d", sum);`)
+ +`<p><code>while</code> loops while a condition holds:</p>`
+ +codeblock(`int n = 16;\nint steps = 0;\nwhile (n > 1) { n /= 2; steps++; }\nprintf("%d halvings", steps);`),
+ exercise:{prompt:`Use a <code>for</code> loop to sum 1 through 5 and print the total (15).`,starter:`int i;\nint sum = 0;\n`,solution:`int i; int sum = 0;\nfor (i = 1; i <= 5; i++) { sum += i; }\nprintf("%d", sum);`,hint:`Add <code>i</code> to <code>sum</code> each iteration.`}},
+
+{id:'loopctl',part:'Part 2 — Control flow',module:'Iteration',title:'do-while, break, continue',
+ body:`<p><code>do { } while(c)</code> runs the body <b>at least once</b>. <code>break</code> leaves a loop; <code>continue</code> skips to the next iteration.</p>`
+ +codeblock(`int i;\nfor (i = 0; i < 10; i++) {\n  if (i == 3) continue;   // skip 3\n  if (i == 6) break;      // stop at 6\n  printf("%d ", i);\n}`)
+ +codeblock(`int n = 5;\nint f = 1;\ndo { f *= n; n--; } while (n > 0);\nprintf("5! = %d", f);`),
+ exercise:{prompt:`Print the even numbers 0..8 using a <code>for</code> loop and <code>continue</code> to skip odds. (Output: <code>0 2 4 6 8 </code>)`,starter:`int i;\n`,solution:`int i;\nfor(i=0;i<=8;i++){ if(i%2!=0) continue; printf("%d ", i); }`,hint:`<code>if (i % 2 != 0) continue;</code>`}},
+
+/* ===================== PART 3 — FUNCTIONS ===================== */
+{id:'functions',part:'Part 3 — Functions',module:'Defining functions',title:'Functions',
+ body:`<p>A function has a return type, a name, parameters, and a body.</p>`
+ +codeblock(`int square(int n) {\n  return n * n;\n}\nprintf("%d", square(6));`)
+ +codeblock(`int max(int a, int b) {\n  return a > b ? a : b;\n}\nprintf("%d", max(3, 9));`),
+ exercise:{prompt:`Write <code>int cube(int n)</code> returning <code>n*n*n</code> and print <code>cube(3)</code> (27).`,starter:`int cube(int n) {\n  \n}\n`,solution:`int cube(int n){ return n*n*n; }\nprintf("%d", cube(3));`,hint:`<code>return n*n*n;</code> then <code>printf("%d", cube(3));</code>`}},
+
+{id:'recursion',part:'Part 3 — Functions',module:'Defining functions',title:'Recursion',
+ body:`<p>A function may call itself. Each call gets its own stack frame; a <b>base case</b> stops the recursion.</p>`
+ +codeblock(`int fact(int n) {\n  if (n <= 1) return 1;\n  return n * fact(n - 1);\n}\nprintf("%d", fact(5));`)
+ +`<div class="note warn"><b>Every recursive call consumes a stack frame.</b> No base case (or too deep) → <b>stack overflow</b>, which crashes the program and is itself an exploitable condition.</div>`,
+ exercise:{prompt:`Write a recursive <code>int fib(int n)</code> (fib(0)=0, fib(1)=1) and print <code>fib(10)</code> (55).`,starter:`int fib(int n) {\n  \n}\n`,solution:`int fib(int n){ if(n<2) return n; return fib(n-1)+fib(n-2); }\nprintf("%d", fib(10));`,hint:`Base case <code>n < 2</code> returns <code>n</code>; else <code>fib(n-1)+fib(n-2)</code>.`}},
+
+{id:'params',part:'Part 3 — Functions',module:'Passing data',title:'Pass by value vs pointer',
+ body:`<p>C passes arguments <b>by value</b> — the function gets a copy. To let a function modify the caller's variable, pass a <b>pointer</b> to it.</p>`
+ +codeblock(`void addone(int *p) {\n  *p = *p + 1;   // writes through the caller's address\n}\nint x = 41;\naddone(&x);\nprintf("%d", x);   // 42`)
+ +`<div class="note"><b>This is why <code>scanf("%d", &x)</code> needs the <code>&amp;</code></b> — it must write back into your variable, so it needs the address.</div>`,
+ exercise:{prompt:`Write <code>void dbl(int *p)</code> that doubles <code>*p</code>. Call it on <code>int x = 21;</code> and print x (42).`,starter:`void dbl(int *p) {\n  \n}\nint x = 21;\n`,solution:`void dbl(int *p){ *p = *p * 2; }\nint x = 21;\ndbl(&x);\nprintf("%d", x);`,hint:`<code>*p = *p * 2;</code> then call <code>dbl(&x);</code>`}},
+
+{id:'scope',part:'Part 3 — Functions',module:'Passing data',title:'Scope & storage',
+ body:`<p>Where a variable lives decides its lifetime:</p>
+ <table class="tbl"><tr><th>Kind</th><th>Lives in</th><th>Lifetime</th></tr>
+ <tr><td>local</td><td>the <b>stack</b></td><td>freed when the function returns</td></tr>
+ <tr><td><code>static</code> local</td><td>data segment</td><td>whole program; keeps its value between calls</td></tr>
+ <tr><td>global</td><td>data segment</td><td>whole program</td></tr>
+ <tr><td><code>malloc</code>'d</td><td>the <b>heap</b></td><td>until you <code>free()</code> it</td></tr></table>
+ <div class="note bad"><b>Returning the address of a local is a bug:</b> that stack memory is reclaimed on return, so the pointer dangles. Reading it is undefined behavior and a common exploit primitive.</div>`,
+ exercise:{prompt:`A local <code>int</code> lives on the stack. Declare <code>int a = 3;</code> inside a function <code>f</code> that returns <code>a*a</code>, and print <code>f()</code> (9).`,starter:`int f() {\n  \n}\n`,solution:`int f(){ int a = 3; return a*a; }\nprintf("%d", f());`,hint:`Declare <code>a</code> inside <code>f</code> and return <code>a*a</code>.`}},
+
+/* ===================== PART 4 — DATA STRUCTURES ===================== */
+{id:'arrays',part:'Part 4 — Arrays & strings',module:'Arrays',title:'Arrays',
+ body:`<p>A contiguous block of same-typed values, fixed size, zero-indexed.</p>`
+ +codeblock(`int a[5] = {10, 20, 30, 40, 50};\nint i;\nint sum = 0;\nfor (i = 0; i < 5; i++) {\n  sum += a[i];\n}\nprintf("%d", sum);`)
+ +`<div class="note bad"><b>No bounds checking:</b> C will happily let you read or write <code>a[99]</code> on a 5-element array. That is the root of most memory bugs — see Part 6.</div>`,
+ exercise:{prompt:`Make <code>int a[4] = {1,2,3,4};</code>, sum it in a loop, and print the total (10).`,starter:`int a[4] = {1,2,3,4};\nint i; int s = 0;\n`,solution:`int a[4]={1,2,3,4}; int i; int s=0;\nfor(i=0;i<4;i++){ s += a[i]; }\nprintf("%d", s);`,hint:`Loop <code>i</code> from 0 to 3, add <code>a[i]</code>.`}},
+
+{id:'arrays2d',part:'Part 4 — Arrays & strings',module:'Arrays',title:'Multi-dimensional arrays',
+ body:`<p>Arrays of arrays. A 2-D array is stored <b>row by row</b> in one contiguous block.</p>`
+ +codeblock(`int grid[2][3] = { {1,2,3}, {4,5,6} };\nint r, c, total = 0;\nfor (r = 0; r < 2; r++)\n  for (c = 0; c < 3; c++)\n    total += grid[r][c];\nprintf("%d", total);`),
+ exercise:{prompt:`Sum the diagonal of <code>int m[2][2] = {{1,2},{3,4}};</code> — that's <code>m[0][0] + m[1][1]</code> (5).`,starter:`int m[2][2] = {{1,2},{3,4}};\n`,solution:`int m[2][2]={{1,2},{3,4}};\nprintf("%d", m[0][0] + m[1][1]);`,hint:`Add <code>m[0][0]</code> and <code>m[1][1]</code>.`}},
+
+{id:'strings',part:'Part 4 — Arrays & strings',module:'Strings',title:'Strings',
+ body:`<p>A C string is just a <b>char array</b> ending in a <code>\\0</code> (NUL) terminator. There is no string type — strings are arrays of characters.</p>`
+ +codeblock(`char name[] = "Ilyas";\nprintf("%s has %d chars", name, strlen(name));`)
+ +`<div class="note warn"><b>The NUL terminator is load-bearing:</b> every string function (<code>strlen</code>, <code>strcpy</code>, <code>printf("%s")</code>) walks until it hits <code>\\0</code>. A missing terminator means it reads off into other memory.</div>`,
+ exercise:{prompt:`Store <code>"hi"</code> in a char array <code>s</code> and print it with <code>%s</code>.`,starter:`char s[] = \n`,solution:`char s[] = "hi";\nprintf("%s", s);`,hint:`<code>char s[] = "hi";</code> then <code>printf("%s", s);</code>`}},
+
+{id:'strfuncs',part:'Part 4 — Arrays & strings',module:'Strings',title:'String functions',
+ body:`<p>The standard library gives you string operations — all of which walk to the NUL terminator. Know which ones take a size (safe) and which don't (dangerous).</p>`
+ +codeblock(`char dst[32] = "foo";\nstrcat(dst, "bar");             // append\nprintf("%s (%d)\\n", dst, strlen(dst));\nprintf("cmp=%d\\n", strcmp("abc", "abc"));`)
+ +`<table class="tbl"><tr><th>Function</th><th>Safe?</th></tr>
+ <tr><td><code>strlen</code>, <code>strcmp</code></td><td>read-only — fine</td></tr>
+ <tr><td><code>strcpy</code>, <code>strcat</code></td><td class="tok-str">no size limit — dangerous</td></tr>
+ <tr><td><code>strncpy</code>, <code>strncat</code>, <code>snprintf</code></td><td>take a size — prefer these</td></tr></table>`,
+ exercise:{prompt:`Copy <code>"safe"</code> into <code>char d[10]</code> with <code>strncpy(d,"safe",4)</code>, terminate it (<code>d[4]=0;</code>), then print it.`,starter:`char d[10];\n`,solution:`char d[10];\nstrncpy(d, "safe", 4); d[4] = 0;\nprintf("%s", d);`,hint:`<code>strncpy(d,"safe",4); d[4]=0;</code>`}},
+
+{id:'structs',part:'Part 4 — Arrays & strings',module:'Composite types',title:'structs, enums, typedef',
+ body:`<p>A <code>struct</code> groups related fields into one record — the foundation of every data structure in C. <i>(Shown illustratively; the Runner focuses on scalars, arrays and pointers.)</i></p>`
+ +staticblock(`struct Point { int x; int y; };\n\nstruct Point p;\np.x = 3;\np.y = 4;\nprintf("(%d,%d)\\n", p.x, p.y);\n\n// typedef removes the "struct" keyword:\ntypedef struct { int id; char name[16]; } User;\nUser u = { 1, "root" };\n\n// enum: named integer constants\nenum Role { GUEST, USER, ADMIN };   // 0, 1, 2\nenum Role r = ADMIN;   // == 2`,'c','illustrative')
+ +`<div class="note"><b>Memory layout matters:</b> a struct's fields sit next to each other in memory, sometimes with <b>padding</b> for alignment. Overflowing one field writes into the next — the mechanism behind many heap exploits.</div>`},
+
+/* ===================== PART 5 — POINTERS & MEMORY ===================== */
+{id:'pointers',part:'Part 5 — Pointers & memory',module:'Pointers',title:'Pointers',
+ body:`<p>A <b>pointer</b> holds the <i>address</i> of a value. <code>&amp;x</code> is "address of x"; <code>*p</code> is "the value p points to". Pointers are what make C powerful — and dangerous.</p>`
+ +codeblock(`int x = 5;\nint *p = &x;   // p holds the address of x\nprintf("%d\\n", *p);   // read through the pointer -> 5\n*p = 99;              // write through the pointer\nprintf("%d", x);      // x is now 99`)
+ +`<div class="note"><b>Pointer arithmetic:</b> for an array, <code>*(p + 2)</code> is the same as <code>p[2]</code>. The pointer steps by the element size.</div>`,
+ exercise:{prompt:`Make <code>int x = 5;</code> and a pointer <code>int *p = &x;</code>. Through the pointer, set x to 42, then print x.`,starter:`int x = 5;\nint *p = &x;\n`,solution:`int x = 5; int *p = &x;\n*p = 42;\nprintf("%d", x);`,hint:`<code>*p = 42;</code> writes through the pointer.`}},
+
+{id:'ptrarith',part:'Part 5 — Pointers & memory',module:'Pointers',title:'Pointers & arrays',
+ body:`<p>An array name <i>decays</i> to a pointer to its first element. So you can walk an array with a moving pointer.</p>`
+ +codeblock(`int a[4] = {10, 20, 30, 40};\nint *p = a;          // points at a[0]\nprintf("%d\\n", *p);       // 10\nprintf("%d\\n", *(p + 2)); // 30  == a[2]\nprintf("%d", p[3]);        // 40  — p[i] is *(p+i)`)
+ +`<div class="note bad"><b>This decay loses the size.</b> When you pass an array to a function it becomes a bare pointer — <code>sizeof</code> no longer gives the length, and nothing stops an out-of-range index. That lost length is the seed of buffer overflows.</div>`,
+ exercise:{prompt:`Point <code>int *p</code> at <code>int a[3]={5,6,7};</code> and print the 3rd element via <code>*(p+2)</code> (7).`,starter:`int a[3] = {5,6,7};\nint *p = a;\n`,solution:`int a[3]={5,6,7}; int *p = a;\nprintf("%d", *(p+2));`,hint:`<code>*(p+2)</code> is <code>a[2]</code>.`}},
+
+{id:'heap',part:'Part 5 — Pointers & memory',module:'Dynamic memory',title:'malloc & free',
+ body:`<p>Stack variables vanish when a function returns. For memory that <b>outlives</b> the call, or whose size isn't known until runtime, you allocate on the <b>heap</b> with <code>malloc</code> and release it with <code>free</code>.</p>`
+ +codeblock(`int *arr = malloc(3 * sizeof(int));\narr[0] = 100;\narr[1] = 200;\narr[2] = 300;\nprintf("%d\\n", arr[0] + arr[2]);\nfree(arr);`)
+ +`<div class="note warn"><b>Every <code>malloc</code> needs exactly one <code>free</code>.</b> Forget it → <b>memory leak</b>. Free it twice → <b>double free</b> (heap corruption). Use it after freeing → <b>use-after-free</b>. All three are in Part 6.</div>`,
+ exercise:{prompt:`<code>malloc</code> room for 2 ints into <code>int *p</code>, set <code>p[0]=7; p[1]=8;</code>, print their sum (15), then <code>free(p)</code>.`,starter:`int *p = malloc(2 * sizeof(int));\n`,solution:`int *p = malloc(2 * sizeof(int));\np[0] = 7; p[1] = 8;\nprintf("%d", p[0] + p[1]);\nfree(p);`,hint:`Index <code>p[0]</code>/<code>p[1]</code> like an array.`}},
+
+{id:'stackheap',part:'Part 5 — Pointers & memory',module:'Dynamic memory',title:'The stack vs the heap',
+ body:`<p>A running C program's memory has regions. Two matter most for security:</p>
+ <table class="tbl"><tr><th>Region</th><th>Holds</th><th>Grows</th></tr>
+ <tr><td><b>Stack</b></td><td>local variables, function arguments, <b>saved return addresses</b></td><td>down, automatically per call</td></tr>
+ <tr><td><b>Heap</b></td><td><code>malloc</code>'d blocks + allocator metadata</td><td>up, on demand</td></tr>
+ <tr><td>Data / BSS</td><td>globals, <code>static</code>s, string literals</td><td>fixed</td></tr>
+ <tr><td>Text</td><td>the compiled code itself</td><td>fixed, read-only</td></tr></table>
+ <div class="note bad"><b>Why attackers care:</b> overflow a <b>stack</b> buffer and you can reach the saved return address → redirect execution. Overflow a <b>heap</b> buffer and you corrupt allocator metadata or a neighbouring object. Both turn a "memory bug" into code execution.</div>`},
+
+{id:'funcptr',part:'Part 5 — Pointers & memory',module:'Advanced pointers',title:'Function pointers',
+ body:`<p>Code has an address too. A <b>function pointer</b> stores the address of a function so you can call it indirectly — the basis of callbacks, vtables, and jump tables. <i>(Illustrative.)</i></p>`
+ +staticblock(`int add(int a, int b){ return a + b; }\nint sub(int a, int b){ return a - b; }\n\nint (*op)(int, int);   // pointer to a function (int,int)->int\nop = add;\nprintf("%d\\n", op(2, 3));   // 5\nop = sub;\nprintf("%d\\n", op(9, 4));   // 5`,'c','illustrative')
+ +`<div class="note bad"><b>Overwriting a function pointer = control of the program counter.</b> If an overflow reaches a stored function pointer (or a C++ vtable pointer), the attacker chooses where execution goes next. This is why CFI (Control-Flow Integrity) exists.</div>`},
+
+/* ===================== PART 6 — MEMORY SAFETY / SECURITY ===================== */
+{id:'sec-overflow',part:'Part 6 — Memory safety',module:'The classic bug',title:'Buffer overflows',
+ body:`<p>C does <b>no bounds checking</b>. Write more data than a buffer holds and the extra bytes spill into whatever sits next in memory — adjacent variables, saved pointers, or (on the stack) the <b>saved return address</b>. This is the single most exploited bug class in C's history (CWE-121 stack, CWE-122 heap).</p>
+ <h3>See the missing bounds check</h3>
+ <p><code>strcpy</code> copies until it hits a NUL, with no idea how big the destination is. Copy a long string into a tiny buffer and watch it write right past the declared size:</p>`
+ +codeblock(`char buf[4];               // room for 3 chars + NUL\nstrcpy(buf, "OVERFLOW");   // 8 chars — way past the end!\nprintf("%s", buf);         // the write didn't stop at 4`)
+ +`<div class="note bad"><b>In a real stack frame</b> those extra bytes clobber the saved return address — exactly the <i>stack smashing</i> from the Assembly lab, where <code>ret</code> then jumps to attacker-controlled code.</div>`,
+ exercise:{prompt:`Bound the copy safely instead: copy <code>"security"</code> into <code>char b[9]</code> with <code>strncpy(b,"security",8); b[8]=0;</code> and print it.`,starter:`char b[9];\n`,solution:`char b[9];\nstrncpy(b, "security", 8); b[8] = 0;\nprintf("%s", b);`,hint:`<code>strncpy</code> takes a max length; terminate with <code>b[8]=0;</code>.`}},
+
+{id:'sec-stacksmash',part:'Part 6 — Memory safety',module:'Exploitation',title:'Stack smashing & return addresses',
+ body:`<p>Zoom into a function's <b>stack frame</b>. From low to high address: the local buffer, saved registers, the saved frame pointer, and the <b>saved return address</b> that <code>ret</code> will jump to.</p>`
+ +staticblock(`void vuln(char *input) {\n    char buf[64];\n    strcpy(buf, input);   // no bounds check\n}\n\n// Attacker sends 64 bytes of padding + 8 bytes that\n// overwrite the saved return address:\n//\n//   [ buf (64) ][ saved RBP ][ RETURN ADDRESS ]\n//    AAAAAAAA....   BBBBBBBB    <-- overwrite this\n//\n// On 'ret', execution jumps wherever those 8 bytes point.`,'c','illustrative')
+ +`<p>The historic exploit put shellcode in the buffer and pointed the return address back at it. Modern defenses (NX, ASLR, canaries) killed that exact path, so attackers pivoted to <b>ROP</b> — chaining existing code gadgets (you saw the mechanics in the Assembly lab).</p>
+ <div class="note bad"><b>Root cause is always the same:</b> a copy with no length check. Fixing the copy (bound it) removes the whole chain.</div>`},
+
+{id:'sec-fmtstring',part:'Part 6 — Memory safety',module:'Exploitation',title:'Format string bugs',
+ body:`<p>When attacker data becomes the <b>format string</b> itself — <code>printf(user)</code> instead of <code>printf("%s", user)</code> — the specifiers inside it are interpreted. <code>%x</code> leaks stack memory; <code>%n</code> <b>writes</b> the number of bytes printed to an address on the stack.</p>`
+ +codeblock(`char *user = "value=%d";\n// WRONG: the user string is treated as a format.\nprintf(user, 1337);   // prints "value=1337" — but attacker controls the specifiers`)
+ +`<div class="note bad"><b>Why <code>%n</code> is lethal:</b> it turns an output bug into an arbitrary <i>write-what-where</i> primitive — the strongest primitive there is. Always put user data in an argument: <code>printf("%s", user)</code>, never <code>printf(user)</code>.</div>`,
+ exercise:{prompt:`Write the <b>safe</b> form: print the string <code>s = "%d hack"</code> literally with <code>printf("%s", s)</code> so the <code>%d</code> is NOT interpreted.`,starter:`char s[] = "%d hack";\n`,solution:`char s[] = "%d hack";\nprintf("%s", s);`,hint:`Put the user string in the <code>%s</code> argument, not the format slot.`}},
+
+{id:'sec-intoverflow',part:'Part 6 — Memory safety',module:'Arithmetic bugs',title:'Integer overflow',
+ body:`<p>Integers have a fixed width. Push past the maximum and they <b>wrap around</b>. When the wrapped value feeds a size calculation, the allocation comes out too small and the following writes overflow.</p>`
+ +codeblock(`unsigned char n = 255;\nn = n + 1;          // wraps to 0\nprintf("%d\\n", n);\n\n// The dangerous pattern: size = count * element_size\nint count = 1;\nint size = count * 16;\nprintf("alloc %d bytes\\n", size);`)
+ +`<div class="note bad"><b>The classic:</b> <code>malloc(count * size)</code> where <code>count * size</code> overflows to a tiny number. You allocate 8 bytes but then write 100 — heap overflow. Check for overflow <i>before</i> multiplying, or use <code>calloc</code> (which checks).</div>`,
+ exercise:{prompt:`Show the signed boundary: set <code>int big = 2000000000;</code>, add <code>1000000000</code>, and print the (wrapped, negative) result with <code>%d</code>. Just compute and print it.`,starter:`int big = 2000000000;\n`,solution:`int big = 2000000000;\nprintf("%d", big + 1000000000);`,hint:`Add them and print with <code>%d</code>; the sum exceeds INT_MAX.`}},
+
+{id:'sec-uaf',part:'Part 6 — Memory safety',module:'Heap bugs',title:'Use-after-free & double-free',
+ body:`<p>Heap pointers outlive scopes, so their lifetime is yours to manage — and to get wrong.</p>
+ <ul>
+ <li><b>Use-after-free:</b> you <code>free(p)</code> but keep using <code>p</code>. The allocator may hand that same block to another part of the program; now two owners write the same memory. Attackers groom the heap so the reallocated object is one they control.</li>
+ <li><b>Double free:</b> <code>free(p)</code> twice corrupts the allocator's free-list, a stepping stone to arbitrary write (tcache poisoning, fastbin dup).</li>
+ </ul>`
+ +staticblock(`char *p = malloc(32);\nfree(p);\n// ... later ...\nstrcpy(p, "attacker");   // USE-AFTER-FREE: p is dangling\nfree(p);                 // DOUBLE FREE: corrupts the heap`,'c','illustrative')
+ +`<div class="note bad"><b>The one-line defense:</b> after <code>free(p)</code>, immediately set <code>p = NULL;</code>. Freeing NULL is a safe no-op, and a NULL dereference crashes loudly instead of corrupting silently.</div>`},
+
+{id:'sec-offbyone',part:'Part 6 — Memory safety',module:'Heap bugs',title:'Off-by-one & the NUL byte',
+ body:`<p>A loop that runs <code>&lt;=</code> instead of <code>&lt;</code>, or a buffer sized without room for the terminator, writes <b>one byte</b> past the end. That single byte is often enough.</p>`
+ +staticblock(`char buf[8];\nint i;\nfor (i = 0; i <= 8; i++)   // BUG: <= writes buf[8], one past the end\n    buf[i] = 'A';`,'c','illustrative')
+ +`<div class="note bad"><b>"Poison NUL byte":</b> a single <code>\\0</code> written past a heap chunk can clear the low byte of the next chunk's size field, tricking the allocator into overlapping allocations. One byte → full compromise. Always size buffers as <code>len + 1</code> and iterate with <code>&lt;</code>.</div>`,
+ exercise:{prompt:`Write the <b>correct</b> loop: fill <code>char b[4]</code> with <code>'A'</code> using indices 0..2 and terminate at <code>b[3]</code>. Iterate with <code>&lt;</code>, not <code>&lt;=</code>. Print <code>b</code> (AAA).`,starter:`char b[4];\nint i;\n`,solution:`char b[4]; int i;\nfor(i=0;i<3;i++) b[i]='A';\nb[3]=0;\nprintf("%s", b);`,hint:`Loop <code>i &lt; 3</code>, then set <code>b[3]=0;</code>.`}},
+
+{id:'sec-heap',part:'Part 6 — Memory safety',module:'Heap bugs',title:'Heap exploitation primer',
+ body:`<p>The heap allocator stores bookkeeping (chunk size, free-list pointers) <b>inline</b>, right next to your data. Overflow a heap buffer and you corrupt that metadata, not just neighbouring data.</p>
+ <table class="tbl"><tr><th>Technique</th><th>Abuses</th></tr>
+ <tr><td>tcache / fastbin poisoning</td><td>free-list pointers → return an attacker-chosen address from <code>malloc</code></td></tr>
+ <tr><td>unlink</td><td>a freed chunk's fd/bk pointers → write-what-where</td></tr>
+ <tr><td>House-of-* family</td><td>various metadata invariants → arbitrary allocation</td></tr></table>
+ <div class="note bad"><b>Goal of all of them:</b> turn a heap overflow into "<code>malloc</code> returns a pointer I chose," then overwrite a function pointer, GOT entry, or <code>__malloc_hook</code> to get code execution. Defenses: safe-linking (pointer mangling), heap cookies, and allocator hardening — but the real fix is not overflowing in the first place.</div>`},
+
+{id:'sec-mitigations',part:'Part 6 — Memory safety',module:'Defense',title:'Modern mitigations',
+ body:`<p>Decades of exploitation produced layered defenses. None is complete; together they raise the cost sharply.</p>
+ <table class="tbl"><tr><th>Mitigation</th><th>Stops</th></tr>
+ <tr><td><b>Stack canary</b></td><td>a random value before the return address; a smashed canary aborts the program</td></tr>
+ <tr><td><b>NX / DEP</b></td><td>marks the stack/heap non-executable — injected shellcode won't run (pushed attackers to ROP)</td></tr>
+ <tr><td><b>ASLR / PIE</b></td><td>randomizes memory layout — attacker must leak an address first</td></tr>
+ <tr><td><b>RELRO</b></td><td>makes the GOT read-only — blocks GOT-overwrite</td></tr>
+ <tr><td><b>CFI</b></td><td>validates indirect calls/returns — blocks hijacked function pointers</td></tr>
+ <tr><td><b>Fortify / <code>_FORTIFY_SOURCE</code></b></td><td>compile-time bounds on known-size buffers</td></tr></table>
+ <div class="note"><b>Compile defensively:</b> <code>gcc -Wall -Wextra -fstack-protector-strong -D_FORTIFY_SOURCE=2 -pie -Wl,-z,relro,-z,now</code>. Then fuzz (AFL++, libFuzzer) and run under sanitizers (<code>-fsanitize=address,undefined</code>).</div>`},
+
+{id:'sec-safe',part:'Part 6 — Memory safety',module:'Defense',title:'Writing safe C',
+ body:`<p>Pulling it together — the habits that eliminate whole bug classes:</p>
+ <table class="tbl"><tr><th>Do</th><th>Not</th></tr>
+ <tr><td><code>strncpy</code>/<code>snprintf</code> with a size</td><td><code>strcpy</code>/<code>strcat</code>/<code>gets</code></td></tr>
+ <tr><td><code>printf("%s", user)</code></td><td><code>printf(user)</code></td></tr>
+ <tr><td><code>p = NULL;</code> after <code>free</code></td><td>use-after-free / double free</td></tr>
+ <tr><td>check <code>n*size</code> before <code>malloc</code> (or <code>calloc</code>)</td><td>trust it won't overflow</td></tr>
+ <tr><td>size buffers as <code>len + 1</code>, iterate with <code>&lt;</code></td><td>off-by-one <code>&lt;=</code></td></tr>
+ <tr><td>canary + ASLR + NX + RELRO + sanitizers</td><td>ship with mitigations off</td></tr></table>
+ <div class="note bad"><b>Industry direction:</b> for new, security-sensitive code, memory-safe languages (<b>Rust</b>, Go) remove most of this bug class by construction. CISA and the NSA now explicitly recommend them for new development. C remains essential where you need the control — so when you write it, write it paranoid.</div>`},
+
+{id:'cheatsheet',ref:true,part:'Reference',module:'Reference',title:'📘 Cheat sheet',
+ body:`<p>One-screen reference. Open the Runner and try any of these.</p>
+ <h2>Basics</h2>
+ <table class="tbl"><tr><th>Syntax</th><th>Meaning</th></tr>
+ <tr><td><code>int x = 5;</code></td><td>typed variable</td></tr>
+ <tr><td><code>printf("%d", x);</code></td><td>formatted output</td></tr>
+ <tr><td><code>%d %f %c %s %x</code></td><td>int, float, char, string, hex</td></tr>
+ <tr><td><code>switch(n){case 1: ... break;}</code></td><td>integer dispatch</td></tr>
+ <tr><td><code>int f(int n){ return ...; }</code></td><td>function</td></tr></table>
+ <h2>Data & pointers</h2>
+ <table class="tbl"><tr><th>Form</th><th>Meaning</th></tr>
+ <tr><td><code>int a[5];</code></td><td>array (zero-indexed)</td></tr>
+ <tr><td><code>char s[] = "hi";</code></td><td>string (NUL-terminated)</td></tr>
+ <tr><td><code>int *p = &x;</code></td><td>pointer to x</td></tr>
+ <tr><td><code>*p</code> / <code>&x</code></td><td>deref / address-of</td></tr>
+ <tr><td><code>malloc(n)</code> / <code>free(p)</code></td><td>heap alloc / release</td></tr></table>
+ <h2>Memory-safety rules</h2>
+ <table class="tbl"><tr><th>Do</th><th>Not</th></tr>
+ <tr><td><code>strncpy</code>/<code>snprintf</code> (with size)</td><td><code>strcpy</code>/<code>gets</code></td></tr>
+ <tr><td><code>printf("%s", user)</code></td><td><code>printf(user)</code></td></tr>
+ <tr><td>NULL after free</td><td>use-after-free / double free</td></tr>
+ <tr><td>validate <code>n*size</code></td><td>trust it won't overflow</td></tr>
+ <tr><td>canaries / ASLR / NX / RELRO</td><td>ship without mitigations</td></tr></table>`},
+
+{id:'quiz',part:'Reference',module:'Assessment',title:'🎯 Quiz',
+ body:`<p>Shuffled questions across C foundations and memory safety, Easy → Impossible. Each must be answered correctly to advance; your <b>first-try</b> score is tracked.</p><div id="quizbox"></div>`,
+ onRender:function(){buildQuizSeq();renderQuizStep();}}
+];
+
+/* ---------- boot ---------- */
+loadDone();renderSide();renderQuick();updateProgress();go(0);
+</script>
+</body>
+</html>

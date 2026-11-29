@@ -93,6 +93,7 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:600;font-size:13px;co
 <header>
   <div class="logo"><span class="mark">🛡</span><div>SQL Security Lab<small>attack · audit · defend — all in your browser</small></div></div>
   <div class="tabs" id="tabs"></div>
+  <a class="btn sm" href="index.html" title="Back to all languages" style="text-decoration:none">← All labs</a>
   <div class="spacer"></div>
   <div class="score" id="score"></div>
   <button class="btn sm" onclick="resetLab()" title="Rebuild the lab database">↺ Reset lab</button>
@@ -353,7 +354,8 @@ function updateScore(){ document.getElementById('score').innerHTML='Exploited <b
 function resetLab(){ makeDB(); render(); const v=document.getElementById('view'); }
 
 /* theme */
-document.getElementById('themebtn').onclick=()=>{const r=document.documentElement;const c=r.getAttribute('data-theme');r.setAttribute('data-theme',c==='dark'?'light':'dark');};
+document.getElementById('themebtn').onclick=()=>{const r=document.documentElement;const c=r.getAttribute('data-theme');const n=c==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('sqlseclab_theme',n);}catch(e){}};
+try{var _st=localStorage.getItem('sqlseclab_theme');if(_st)document.documentElement.setAttribute('data-theme',_st);}catch(e){}
 
 /* ==================================================================
    MODULE 1 — ATTACK RANGE

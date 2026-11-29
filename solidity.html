@@ -1,0 +1,828 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solidity Lab — Learn Smart Contracts by Running Them</title>
+<meta name="description" content="An interactive Solidity course with a browser EVM simulator: contracts, state, functions, mappings, then the security side — reentrancy, access control, integer bugs, tx.origin phishing. Part of the G.M.I programming-languages series.">
+<style>
+:root{
+  --bg:#eceef1; --panel:#f7f8fa; --ink:#1f2328; --muted:#656c76; --line:#d8dce1;
+  --accent:#3d4450; --accent2:#858e9b; --good:#15a34a; --bad:#e11d48; --warn:#d97706;
+  --code-bg:#13151b; --code-ink:#cbd5e1; --code-key:#e2e8f0; --code-str:#a7f3d0; --code-num:#fdba74; --code-com:#6b7280;
+  --radius:14px; --shadow:0 6px 24px rgba(20,24,31,.14);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c0e12; --panel:#15181e; --ink:#e4e7eb; --muted:#939ba6; --line:#272b33;
+    --accent:#aab2bd; --accent2:#727b86; --code-bg:#07080b; --shadow:0 6px 24px rgba(0,0,0,.55);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c0e12; --panel:#15181e; --ink:#e4e7eb; --muted:#939ba6; --line:#272b33;
+  --accent:#aab2bd; --accent2:#727b86; --code-bg:#07080b; --shadow:0 6px 24px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
+code,pre,.mono{font-family:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+a{color:var(--accent);text-decoration:none}
+.hidden{display:none !important}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
+.logo .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#6b7280,#1f2937);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.logo small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:.5px}
+header .spacer{flex:1}
+.progresswrap{display:flex;align-items:center;gap:10px;min-width:180px}
+.progressbar{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.progressbar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn:disabled{opacity:.75;cursor:default}
+.btn.qopt:hover:not(:disabled){border-color:var(--accent);background:var(--bg)}
+.shell{flex:1;display:flex;min-height:0}
+nav.side{width:290px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 10px}
+.side .part{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:16px 10px 6px;font-weight:800}
+.side .mod{font-size:12px;color:var(--muted);margin:10px 10px 2px;font-weight:700}
+.side a.lesson{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;color:var(--ink);cursor:pointer;font-size:13.5px}
+.side a.lesson:hover{background:var(--bg)}
+.side a.lesson.active{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-weight:700}
+.side a.lesson .tick{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex-shrink:0;display:grid;place-items:center;font-size:10px}
+.side a.lesson.done .tick{background:var(--good);border-color:var(--good);color:#fff}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.content{flex:1;overflow:auto;padding:30px 40px 60px;max-width:860px;width:100%;margin:0 auto}
+.lesson-head .crumb{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.lesson-head h1{font-size:28px;margin:6px 0 4px}
+.lesson-body h2{font-size:19px;margin:26px 0 8px}
+.lesson-body h3{font-size:15px;margin:18px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.lesson-body p{margin:10px 0}
+.lesson-body ul,.lesson-body ol{margin:10px 0 10px 22px}
+.lesson-body li{margin:4px 0}
+.lesson-body code{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);padding:1px 6px;border-radius:6px;font-size:13px}
+.note{border-left:3px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 14%,transparent);padding:10px 14px;border-radius:8px;margin:14px 0}
+.note.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.note.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.note b{color:var(--ink)}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:12px;background:var(--panel)}
+table.tbl{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
+table.tbl th,table.tbl td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+table.tbl th{background:var(--bg);font-weight:700}
+.codeblock{background:var(--code-bg);border-radius:12px;margin:14px 0;overflow:hidden;box-shadow:var(--shadow)}
+.codeblock .cbhead{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.codeblock .cbhead .t{color:#94a3b8;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+.codeblock pre{margin:0;padding:14px 16px;color:var(--code-ink);font-size:13px;line-height:1.7;overflow:auto;white-space:pre}
+.tok-key{color:var(--code-key);font-weight:600}.tok-str{color:var(--code-str)}.tok-num{color:var(--code-num)}.tok-com{color:var(--code-com);font-style:italic}.tok-pre{color:#c4b5fd}
+.exercise{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:22px 0;background:var(--panel)}
+.exercise h3{margin:0 0 6px;color:var(--accent);text-transform:none;letter-spacing:0;font-size:15px}
+.exercise textarea{width:100%;min-height:120px;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical}
+.exercise .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.verdict{font-weight:700;font-size:13px}
+.verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
+.exout{margin-top:10px;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;font-family:"SF Mono",monospace;font-size:12.5px;white-space:pre-wrap;min-height:10px}
+.lesson-nav{display:flex;justify-content:space-between;margin-top:40px;gap:10px}
+.termtoggle{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:44;background:linear-gradient(180deg,var(--accent),var(--accent2));color:#fff;border:0;border-radius:12px 0 0 12px;padding:16px 9px;cursor:pointer;font-weight:800;font-size:12px;writing-mode:vertical-rl;letter-spacing:2px;text-transform:uppercase;box-shadow:-5px 0 18px rgba(20,24,31,.22)}
+.termtoggle:hover{filter:brightness(1.08);padding-right:12px}
+.termbackdrop{position:fixed;inset:0;background:rgba(12,14,18,.45);z-index:45;opacity:0;visibility:hidden;transition:opacity .2s}
+.termbackdrop.show{opacity:1;visibility:visible}
+.termpanel{position:fixed;top:0;right:0;bottom:0;width:520px;max-width:94vw;background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 34px rgba(12,14,18,.3);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:46}
+.termpanel.open{transform:none}
+.termpanel .thead{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.termpanel .thead .title{font-weight:800;font-size:14px;letter-spacing:.3px}
+.termpanel .thead .title b{color:var(--accent2)}
+.termpanel .editor{display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+.termpanel .editor textarea{height:240px;border:0;background:var(--code-bg);color:var(--code-ink);padding:12px 14px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical;outline:none}
+.termpanel .editbar{display:flex;gap:8px;padding:9px 12px;align-items:center;flex-wrap:wrap}
+.termpanel .result{flex:1;overflow:auto;padding:12px 14px}
+main{transition:margin-right .3s cubic-bezier(.4,0,.2,1)}
+@media (min-width:1101px){ body.term-open main{margin-right:520px} }
+.result .err{color:var(--bad);font-family:"SF Mono",monospace;font-size:12.5px;white-space:pre-wrap;background:color-mix(in srgb,var(--bad) 8%,transparent);padding:8px 10px;border-radius:8px}
+.result .ok{color:var(--muted);font-size:12px;margin-bottom:6px}
+.result pre.cout{margin:0;color:var(--code-ink);background:var(--code-bg);padding:10px 12px;border-radius:8px;font-size:12.5px;white-space:pre-wrap;line-height:1.6}
+.quickref{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+.quickref .chip{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:3px 10px;background:var(--panel);cursor:pointer}
+.quickref .chip:hover{border-color:var(--accent)}
+.quickref .chip b{color:var(--accent)}
+@media (max-width:900px){
+  nav.side{position:fixed;left:0;top:55px;bottom:0;z-index:40;transform:translateX(-100%);transition:transform .25s}
+  nav.side.open{transform:none}
+  .content{padding:20px 16px 50px}
+}
+.menu-btn{display:none}
+@media (max-width:900px){.menu-btn{display:inline-block}}
+</style>
+</head>
+<body>
+<header>
+  <button class="btn sm menu-btn" onclick="document.querySelector('nav.side').classList.toggle('open')">☰</button>
+  <div class="logo"><span class="mark">◈</span><div>Solidity&nbsp;Lab<small>learn smart contracts by running them · G.M.I</small></div></div>
+  <a class="btn sm" href="index.html" title="Back to all languages" style="text-decoration:none">← All labs</a>
+  <div class="spacer"></div>
+  <div class="progresswrap"><div class="progressbar"><span id="progfill"></span></div><small id="progtxt" style="color:var(--muted)">0%</small></div>
+  <button class="btn sm" id="themebtn" title="Toggle theme">◐</button>
+</header>
+<div class="shell">
+  <nav class="side" id="side"></nav>
+  <main>
+    <div class="content" id="content"></div>
+    <button class="termtoggle" id="termtoggle" onclick="openTerm()">▦ EVM Runner</button>
+    <div class="termbackdrop" id="termbackdrop" onclick="closeTerm()"></div>
+    <aside class="termpanel" id="termpanel" aria-label="Solidity runner">
+      <div class="thead">
+        <span class="title">Solidity <b>EVM</b></span>
+        <div class="spacer" style="flex:1"></div>
+        <button class="btn sm" onclick="document.getElementById('cinput').value='';document.getElementById('result').innerHTML='';" title="Clear">↺ Clear</button>
+        <button class="btn sm" onclick="closeTerm()" title="Close">✕</button>
+      </div>
+      <div class="quickref" id="quickref"></div>
+      <div class="editor">
+        <textarea id="cinput" spellcheck="false" placeholder="contract C { ... }&#10;&gt; deploy C as c&#10;&gt; c.fn(args) from Alice value 10"></textarea>
+        <div class="editbar">
+          <button class="btn primary sm" onclick="runConsole()">► Run</button>
+          <small style="color:var(--muted)">EVM sim · lines starting <code>&gt;</code> are transactions · <span class="kbd">Ctrl/⌘+Enter</span></small>
+        </div>
+      </div>
+      <div class="result" id="result"><div class="ok">Write a contract, then drive it with <code>&gt;</code> transaction lines (<code>deploy</code>, <code>c.fn() from Alice value 5</code>, <code>print bal c</code>). Accounts start with 1000 wei each.</div></div>
+    </aside>
+  </main>
+</div>
+<script>
+/* ============ Solidity simulator (testable, no DOM) ============ */
+/* Parses Solidity contracts + a '>' scenario of transactions; runs a tiny EVM-ish model. */
+function soltok(src){
+  var i=0,n=src.length,toks=[];
+  var ops=['=>','==','!=','<=','>=','&&','||','++','--','+=','-=','*=','/=','->','::'];
+  while(i<n){var c=src[i];
+    if(c===' '||c==='\t'||c==='\n'||c==='\r'){i++;continue;}
+    if(c==='/'&&src[i+1]==='/'){while(i<n&&src[i]!=='\n')i++;continue;}
+    if(c==='/'&&src[i+1]==='*'){i+=2;while(i<n&&!(src[i]==='*'&&src[i+1]==='/'))i++;i+=2;continue;}
+    if(/[0-9]/.test(c)){var num='',j=i;while(j<n&&/[0-9_]/.test(src[j])){if(src[j]==='_'){j++;continue;}num+=src[j++];}while(j<n&&/[a-zA-Z]/.test(src[j]))j++;toks.push({t:'NUM',v:parseInt(num,10)});i=j;continue;}
+    if(c==='"'||c==="'"){var q=c,j=i+1,s='';while(j<n&&src[j]!==q){if(src[j]==='\\'){s+=src[j+1];j+=2;continue;}s+=src[j++];}j++;toks.push({t:'STR',v:s});i=j;continue;}
+    if(/[A-Za-z_$]/.test(c)){var id='',j=i;while(j<n&&/[A-Za-z0-9_$]/.test(src[j]))id+=src[j++];toks.push({t:'ID',v:id});i=j;continue;}
+    var matched=null;for(var L=2;L>=2;L--){var sub=src.substr(i,L);if(ops.indexOf(sub)>=0){matched=sub;break;}}
+    if(matched){toks.push({t:'OP',v:matched});i+=matched.length;continue;}
+    toks.push({t:'OP',v:c});i++;
+  }
+  toks.push({t:'EOF'});return toks;
+}
+var SOLTYPES={'uint':1,'uint256':1,'uint8':1,'uint32':1,'int':1,'int256':1,'bool':1,'address':1,'string':1,'bytes':1,'bytes32':1,'mapping':1,'memory':1,'storage':1,'calldata':1,'payable':1,'public':1,'private':1,'internal':1,'external':1,'view':1,'pure':1,'constant':1,'immutable':1,'virtual':1,'override':1,'returns':1};
+function SolP(toks){this.t=toks;this.p=0;}
+SolP.prototype.pk=function(){return this.t[this.p];};
+SolP.prototype.la=function(k){return this.t[this.p+k]||{t:'EOF'};};
+SolP.prototype.nx=function(){return this.t[this.p++];};
+SolP.prototype.isOp=function(v){var k=this.t[this.p];return k.t==='OP'&&k.v===v;};
+SolP.prototype.isId=function(v){var k=this.t[this.p];return k.t==='ID'&&k.v===v;};
+SolP.prototype.eat=function(v){var k=this.t[this.p];if(k.v===v){this.p++;return k;}throw new Error("expected '"+v+"' got '"+(k.v||'EOF')+"'");};
+var SPREC={'=':1,'+=':1,'-=':1,'*=':1,'/=':1,'?':2,'||':3,'&&':4,'==':8,'!=':8,'<':9,'>':9,'<=':9,'>=':9,'+':11,'-':11,'*':12,'/':12,'%':12};
+var SRIGHT={'=':1,'+=':1,'-=':1,'*=':1,'/=':1};
+SolP.prototype.parse=function(){var contracts=[];while(this.pk().t!=='EOF'){var k=this.pk();if(k.t==='ID'&&(k.v==='pragma'||k.v==='import'||k.v==='//SPDX')){while(this.pk().t!=='EOF'&&!this.isOp(';'))this.nx();if(this.isOp(';'))this.nx();continue;}if(k.t==='ID'&&(k.v==='contract'||k.v==='interface'||k.v==='library')){contracts.push(this.parseContract());continue;}this.nx();}return contracts;};
+SolP.prototype.parseContract=function(){this.nx();var name=this.nx().v;if(this.isId('is')){this.nx();while(!this.isOp('{')&&this.pk().t!=='EOF')this.nx();}this.eat('{');
+  var state=[],funcs={},mods={},events={},ctor=null,recv=null;
+  while(!this.isOp('}')&&this.pk().t!=='EOF'){
+    if(this.isId('constructor')){this.nx();var ps=this.parseParams();this.skipFuncQuals();var body=this.parseBlock();ctor={params:ps,body:body};continue;}
+    if(this.isId('receive')||this.isId('fallback')){this.nx();this.parseParams();this.skipFuncQuals();var b=this.parseBlock();recv={params:[],body:b};continue;}
+    if(this.isId('function')){this.nx();var fn=this.nx().v;var ps2=this.parseParams();var quals=this.skipFuncQuals();var rets=[];if(this.isId('returns')||quals.returns){}var body2=this.isOp('{')?this.parseBlock():(this.semi(),{k:'block',body:[]});funcs[fn]={name:fn,params:ps2,body:body2,quals:quals};continue;}
+    if(this.isId('modifier')){this.nx();var mn=this.nx().v;var mp=this.isOp('(')?this.parseParams():[];var mb=this.parseBlock();mods[mn]={params:mp,body:mb};continue;}
+    if(this.isId('event')){this.nx();var en=this.nx().v;var ep=this.parseParams();this.semi();events[en]=ep;continue;}
+    if(this.isId('modifier')){this.nx();continue;}
+    // state variable
+    var sv=this.parseStateVar();if(sv)state.push(sv);
+  }
+  this.eat('}');
+  return {name:name,state:state,funcs:funcs,mods:mods,events:events,ctor:ctor,recv:recv};
+};
+SolP.prototype.parseType=function(){ // returns a type descriptor
+  var k=this.nx();var tn=k.v;
+  if(tn==='mapping'){this.eat('(');this.parseType();this.eat('=>');var val=this.parseType();this.eat(')');return {t:'mapping',val:val};}
+  // optional array [] or ptr location handled by caller
+  return {t:tn};
+};
+SolP.prototype.parseStateVar=function(){
+  var type=this.parseType();
+  // skip visibility / constant markers
+  while(this.pk().t==='ID'&&(this.pk().v==='public'||this.pk().v==='private'||this.pk().v==='internal'||this.pk().v==='constant'||this.pk().v==='immutable'||this.pk().v==='payable'))this.nx();
+  var name=this.nx().v;var init=null;
+  if(this.isOp('=')){this.eat('=');init=this.parseExpr(2);}
+  this.semi();
+  return {name:name,type:type,init:init};
+};
+SolP.prototype.parseParams=function(){this.eat('(');var ps=[];while(!this.isOp(')')){this.parseType();while(this.pk().t==='ID'&&(this.pk().v==='memory'||this.pk().v==='calldata'||this.pk().v==='storage'||this.pk().v==='payable'))this.nx();var pn=this.pk().t==='ID'?this.nx().v:('_p'+ps.length);ps.push(pn);if(this.isOp(','))this.eat(',');}this.eat(')');return ps;};
+SolP.prototype.skipFuncQuals=function(){var q={mods:[]};while(true){var k=this.pk();if(k.t==='ID'&&(k.v==='public'||k.v==='private'||k.v==='internal'||k.v==='external'||k.v==='view'||k.v==='pure'||k.v==='payable'||k.v==='virtual'||k.v==='override')){if(k.v==='payable')q.payable=true;this.nx();continue;}if(k.t==='ID'&&k.v==='returns'){this.nx();this.eat('(');var d=1;while(d>0&&this.pk().t!=='EOF'){if(this.isOp('('))d++;else if(this.isOp(')'))d--;this.nx();}continue;}if(k.t==='ID'&&!SOLTYPES[k.v]&&k.v!=='returns'){ // modifier name (possibly with args); a bare modifier may sit right before the body '{'
+      q.mods.push(k.v);this.nx();if(this.isOp('(')){var dd=1;this.eat('(');while(dd>0&&this.pk().t!=='EOF'){if(this.isOp('('))dd++;else if(this.isOp(')'))dd--;this.nx();}}continue;}
+    break;}
+  return q;};
+SolP.prototype.parseBlock=function(){this.eat('{');var b=[];while(!this.isOp('}')&&this.pk().t!=='EOF')b.push(this.parseStmt());this.eat('}');return {k:'block',body:b};};
+SolP.prototype.semi=function(){if(this.isOp(';'))this.nx();};
+SolP.prototype.isTypeStart=function(){var k=this.pk();return k.t==='ID'&&SOLTYPES[k.v]&&k.v!=='returns';};
+SolP.prototype.parseStmt=function(){
+  var k=this.pk();
+  if(k.t==='OP'&&k.v==='{')return this.parseBlock();
+  if(k.t==='OP'&&k.v===';'){this.nx();return {k:'empty'};}
+  if(k.t==='ID'&&k.v==='_'){this.nx();this.semi();return {k:'placeholder'};}
+  if(k.t==='ID'){switch(k.v){
+    case 'if':{this.nx();this.eat('(');var c=this.parseExpr(0);this.eat(')');var th=this.parseStmt();var el=null;if(this.isId('else')){this.nx();el=this.parseStmt();}return {k:'if',c:c,th:th,el:el};}
+    case 'for':{this.nx();this.eat('(');var init=this.isOp(';')?null:(this.isTypeStart()?this.parseDecl():this.parseExpr(0));this.semi();var cond=this.isOp(';')?null:this.parseExpr(0);this.semi();var upd=this.isOp(')')?null:this.parseExpr(0);this.eat(')');return {k:'for',init:init,cond:cond,upd:upd,body:this.parseStmt()};}
+    case 'while':{this.nx();this.eat('(');var c=this.parseExpr(0);this.eat(')');return {k:'while',c:c,body:this.parseStmt()};}
+    case 'return':{this.nx();var v=this.isOp(';')?null:this.parseExpr(0);this.semi();return {k:'return',v:v};}
+    case 'require':{this.nx();this.eat('(');var cc=this.parseExpr(0);var msg=null;if(this.isOp(',')){this.eat(',');msg=this.parseExpr(0);}this.eat(')');this.semi();return {k:'require',c:cc,msg:msg};}
+    case 'revert':{this.nx();var m=null;if(this.isOp('(')){this.eat('(');if(!this.isOp(')'))m=this.parseExpr(0);this.eat(')');}this.semi();return {k:'revert',msg:m};}
+    case 'emit':{this.nx();var en=this.nx().v;var args=this.isOp('(')?this.parseArgs():[];this.semi();return {k:'emit',name:en,args:args};}
+    case 'unchecked':{this.nx();var body=this.parseBlock();return {k:'unchecked',body:body};}
+  }}
+  if(this.isTypeStart()){var d=this.parseDecl();this.semi();return d;}
+  // tuple decl like (bool ok, ) = ...
+  if(this.isOp('(')){var save=this.p;try{var td=this.parseTupleDecl();return td;}catch(e){this.p=save;}}
+  var e=this.parseExpr(0);this.semi();return {k:'expr',e:e};
+};
+SolP.prototype.parseTupleDecl=function(){this.eat('(');var names=[];while(!this.isOp(')')){if(this.isOp(',')){names.push(null);this.nx();continue;}this.parseType();while(this.pk().t==='ID'&&(this.pk().v==='memory'||this.pk().v==='storage'))this.nx();names.push(this.nx().v);if(this.isOp(','))this.eat(',');}this.eat(')');this.eat('=');var val=this.parseExpr(0);this.semi();return {k:'tupledecl',names:names,val:val};};
+SolP.prototype.parseDecl=function(){this.parseType();while(this.pk().t==='ID'&&(this.pk().v==='memory'||this.pk().v==='storage'||this.pk().v==='calldata'||this.pk().v==='payable'))this.nx();var name=this.nx().v;var init=null;if(this.isOp('=')){this.eat('=');init=this.parseExpr(2);}return {k:'decl',name:name,init:init};};
+SolP.prototype.parseArgs=function(){this.eat('(');var args=[];while(!this.isOp(')')){args.push(this.parseExpr(2));if(this.isOp(','))this.eat(',');}this.eat(')');return args;};
+SolP.prototype.parseExpr=function(minbp){var left=this.parseUnary();for(;;){var k=this.pk();if(k.t!=='OP')break;var op=k.v;
+  if(op==='?'){if(minbp>2)break;this.nx();var th=this.parseExpr(0);this.eat(':');var el=this.parseExpr(2);left={k:'tern',c:left,t:th,e:el};continue;}
+  var bp=SPREC[op];if(bp===undefined||bp<minbp)break;this.nx();var rbp=SRIGHT[op]?bp:bp+1;var right=this.parseExpr(rbp);
+  if(op==='='||op==='+='||op==='-='||op==='*='||op==='/=')left={k:'assign',op:op,target:left,val:right};else left={k:'bin',op:op,l:left,r:right};}return left;};
+SolP.prototype.parseUnary=function(){var k=this.pk();if(k.t==='OP'&&(k.v==='!'||k.v==='-')){this.nx();return {k:'un',op:k.v,e:this.parseUnary()};}if(k.t==='OP'&&(k.v==='++'||k.v==='--')){this.nx();return {k:'pre',op:k.v,e:this.parseUnary()};}return this.parsePost();};
+SolP.prototype.parsePost=function(){var e=this.parsePrim();for(;;){
+  if(this.isOp('[')){this.eat('[');var i=this.parseExpr(0);this.eat(']');e={k:'index',o:e,i:i};}
+  else if(this.isOp('.')){this.nx();var nm=this.nx().v;e={k:'member',o:e,name:nm};}
+  else if(this.isOp('{')){ // call options {value: x}
+    this.eat('{');var opts={};while(!this.isOp('}')){var on=this.nx().v;this.eat(':');opts[on]=this.parseExpr(2);if(this.isOp(','))this.eat(',');}this.eat('}');e={k:'callopts',o:e,opts:opts};}
+  else if(this.isOp('(')){var args=this.parseArgs();e={k:'call',callee:e,args:args};}
+  else if(this.isOp('++')||this.isOp('--')){var op=this.nx().v;e={k:'post',op:op,e:e};}
+  else break;}return e;};
+SolP.prototype.parsePrim=function(){var k=this.nx();
+  if(k.t==='NUM')return {k:'num',v:k.v};
+  if(k.t==='STR')return {k:'str',v:k.v};
+  if(k.t==='OP'&&k.v==='('){var e=this.parseExpr(0);this.eat(')');return e;}
+  if(k.t==='ID'){if(k.v==='true')return {k:'bool',v:true};if(k.v==='false')return {k:'bool',v:false};return {k:'id',name:k.v};}
+  throw new Error("unexpected '"+(k.v||'EOF')+"'");
+};
+/* ---- VM ---- */
+function SolVM(){this.world=null;}
+function newWorld(){return {bal:{Owner:1000,Alice:1000,Bob:1000,Attacker:1000,Eve:1000},contracts:{},defs:{},log:[],out:''};}
+SolVM.prototype.run=function(src){
+  this.world=newWorld();var out='';
+  var lines=src.split('\n');var code='',scenario=[];
+  for(var i=0;i<lines.length;i++){var ln=lines[i];var tr=ln.replace(/\/\/.*$/,'').trim();if(tr[0]==='>'){scenario.push(tr.slice(1).trim());}else code+=ln+'\n';}
+  try{var contracts=new SolP(soltok(code)).parse();for(var c=0;c<contracts.length;c++)this.world.defs[contracts[c].name]=contracts[c];}
+  catch(e){return {out:'Parse error: '+(e.message||e)};}
+  for(var s=0;s<scenario.length;s++){var snap=this.snapshot();try{out+=this.cmd(scenario[s])+'\n';}catch(e){this.restore(snap);out+='⛔ '+(e.message||e)+'\n';}}
+  if(this.world.log.length)out+='\nEvents:\n'+this.world.log.map(function(l){return '  • '+l;}).join('\n')+'\n';
+  return {out:out.replace(/\n+$/,'')};
+};
+SolVM.prototype.snapshot=function(){var s={bal:{},st:{},names:Object.keys(this.world.contracts),loglen:this.world.log.length};for(var k in this.world.bal)s.bal[k]=this.world.bal[k];for(var c in this.world.contracts)s.st[c]=JSON.parse(JSON.stringify(this.world.contracts[c].storage));return s;};
+SolVM.prototype.restore=function(s){this.world.bal={};for(var k in s.bal)this.world.bal[k]=s.bal[k];for(var c in this.world.contracts){if(s.names.indexOf(c)<0)delete this.world.contracts[c];else this.world.contracts[c].storage=JSON.parse(JSON.stringify(s.st[c]));}this.world.log.length=s.loglen;};
+SolVM.prototype.cmd=function(line){
+  var m;
+  if((m=line.match(/^deploy\s+(\w+)(?:\s+as\s+(\w+))?(?:\s+from\s+(\w+))?(?:\s+value\s+(\d+))?$/))){
+    var cname=m[1],alias=m[2]||m[1],from=m[3]||'Owner',val=parseInt(m[4]||'0',10);
+    var def=this.world.defs[cname];if(!def)throw new Error('no contract '+cname);
+    var inst={addr:alias,def:def,storage:{}};for(var k=0;k<def.state.length;k++){var sv=def.state[k];inst.storage[sv.name]=sv.type.t==='mapping'?{}:(sv.init?this.evalConst(sv.init):this.zero(sv.type));}
+    this.world.contracts[alias]=inst;this.world.bal[alias]=this.world.bal[alias]||0;
+    if(val){this.moveValue(from,alias,val);}
+    if(def.ctor){this.invoke(inst,{params:def.ctor.params,body:def.ctor.body,quals:{mods:[]}},[], {sender:from,value:val,origin:from});}
+    return 'deployed '+cname+' as '+alias+(val?(' with '+val+' wei'):'');
+  }
+  if((m=line.match(/^(\w+)\.(\w+)\((.*)\)(?:\s+from\s+(\w+))?(?:\s+value\s+(\d+))?$/))){
+    var who=m[1],fn=m[2],argstr=m[3].trim(),from2=m[4]||'Owner',val2=parseInt(m[5]||'0',10);
+    var inst2=this.world.contracts[who];if(!inst2)throw new Error('no deployed contract '+who);
+    var f=inst2.def.funcs[fn];if(!f)throw new Error(who+' has no function '+fn);
+    var args=argstr===''?[]:argstr.split(',').map(function(x){x=x.trim();return /^\d+$/.test(x)?parseInt(x,10):x;});
+    if(val2){ if((this.world.bal[from2]||0)<val2)throw new Error(from2+' has insufficient balance'); this.moveValue(from2,who,val2); }
+    var r=this.invoke(inst2,f,args,{sender:from2,value:val2,origin:from2});
+    return who+'.'+fn+'('+argstr+') by '+from2+(val2?(' value '+val2):'')+' → ok'+(r!==undefined&&r!==null?(' (returns '+r+')'):'');
+  }
+  if((m=line.match(/^fund\s+(\w+)\s+(\d+)$/))){this.world.bal[m[1]]=parseInt(m[2],10);return 'fund '+m[1]+' = '+m[2];}
+  if((m=line.match(/^print\s+bal\s+(\w+)$/))){return 'balance('+m[1]+') = '+(this.world.bal[m[1]]||0);}
+  if((m=line.match(/^print\s+(\w+)\.(\w+)\[(\w+)\]$/))){var ins=this.world.contracts[m[1]];var mp=ins&&ins.storage[m[2]]||{};return m[1]+'.'+m[2]+'['+m[3]+'] = '+(mp[m[3]]||0);}
+  if((m=line.match(/^print\s+(\w+)\.(\w+)$/))){var ins2=this.world.contracts[m[1]];return m[1]+'.'+m[2]+' = '+soldisp(ins2&&ins2.storage[m[2]]);}
+  throw new Error('unknown command: '+line);
+};
+SolVM.prototype.zero=function(ty){if(ty.t==='bool')return false;if(ty.t==='address')return '0x0';if(ty.t==='string')return '';return 0;};
+SolVM.prototype.evalConst=function(n){if(n.k==='num')return n.v;if(n.k==='bool')return n.v;if(n.k==='str')return n.v;return 0;};
+SolVM.prototype.moveValue=function(from,to,amt){this.world.bal[from]=(this.world.bal[from]||0)-amt;this.world.bal[to]=(this.world.bal[to]||0)+amt;};
+SolVM.prototype.invoke=function(inst,fn,args,ctx,depth){
+  depth=depth||0;if(depth>30)throw new Error('call depth exceeded');
+  // run modifiers: we inline require checks by executing modifier bodies with placeholder = run function
+  var env=Object.create(null);for(var i=0;i<fn.params.length;i++)env[fn.params[i]]=args[i];
+  env.__ctx=ctx;env.__inst=inst;env.__depth=depth;
+  // modifiers
+  var mods=(fn.quals&&fn.quals.mods)||[];
+  var self=this;var ran={done:false,ret:undefined};
+  function runBody(){var r=self.execBlock(fn.body,inst,ctx,env,depth);ran.done=true;if(r&&r.ret!==undefined)ran.ret=r.ret;}
+  if(mods.length){var mi=0;function runMods(idx){if(idx>=mods.length){runBody();return;}var md=inst.def.mods[mods[idx]];if(!md){runBody();return;}var menv=Object.create(null);menv.__ctx=ctx;menv.__inst=inst;menv.__run=function(){runMods(idx+1);};self.execBlock(md.body,inst,ctx,menv,depth);};runMods(0);}
+  else runBody();
+  return ran.ret;
+};
+SolVM.prototype.execBlock=function(node,inst,ctx,env,depth){var body=node.k==='block'?node.body:[node];for(var i=0;i<body.length;i++){var r=this.exec(body[i],inst,ctx,env,depth);if(r)return r;}return null;};
+SolVM.prototype.exec=function(s,inst,ctx,env,depth){var self=this;
+  switch(s.k){
+    case 'empty':return null;
+    case 'placeholder':if(env.__run)env.__run();return null;
+    case 'block':return this.execBlock(s,inst,ctx,env,depth);
+    case 'expr':this.eval(s.e,inst,ctx,env,depth);return null;
+    case 'decl':env[s.name]=s.init?this.eval(s.init,inst,ctx,env,depth):0;return null;
+    case 'tupledecl':{var v=this.eval(s.val,inst,ctx,env,depth);var arr=Array.isArray(v)?v:[v];for(var i=0;i<s.names.length;i++)if(s.names[i])env[s.names[i]]=arr[i];return null;}
+    case 'if':if(this.truthy(this.eval(s.c,inst,ctx,env,depth)))return this.exec(s.th,inst,ctx,env,depth);else if(s.el)return this.exec(s.el,inst,ctx,env,depth);return null;
+    case 'for':{var le=Object.create(env);if(s.init)this.exec(s.init.k?s.init:{k:'expr',e:s.init},inst,ctx,le,depth);var g=0;while(s.cond?this.truthy(this.eval(s.cond,inst,ctx,le,depth)):true){if(g++>100000)throw new Error('loop limit');var r=this.exec(s.body,inst,ctx,le,depth);if(r)return r;if(s.upd)this.eval(s.upd,inst,ctx,le,depth);}return null;}
+    case 'while':{var g=0;while(this.truthy(this.eval(s.c,inst,ctx,env,depth))){if(g++>100000)throw new Error('loop limit');var r=this.exec(s.body,inst,ctx,env,depth);if(r)return r;}return null;}
+    case 'unchecked':{this._unchecked=(this._unchecked||0)+1;try{return this.execBlock(s.body,inst,ctx,env,depth);}finally{this._unchecked--;}}
+    case 'return':return {ret:s.v?this.eval(s.v,inst,ctx,env,depth):null};
+    case 'require':if(!this.truthy(this.eval(s.c,inst,ctx,env,depth)))throw new Error('revert'+(s.msg?': '+this.eval(s.msg,inst,ctx,env,depth):' (require failed)'));return null;
+    case 'revert':throw new Error('revert'+(s.msg?': '+this.eval(s.msg,inst,ctx,env,depth):''));
+    case 'emit':{var vals=s.args.map(function(a){return self.eval(a,inst,ctx,env,depth);});this.world.log.push(s.name+'('+vals.join(', ')+')');return null;}
+  }
+  return null;
+};
+SolVM.prototype.truthy=function(v){return !(v===0||v===false||v===null||v===undefined||v==='');};
+SolVM.prototype.lval=function(n,inst,ctx,env,depth){
+  if(n.k==='id'){var e=env;while(e){if(Object.prototype.hasOwnProperty.call(e,n.name))return {c:e,k:n.name};e=Object.getPrototypeOf(e);}if(inst.storage[n.name]!==undefined||this.isState(inst,n.name))return {c:inst.storage,k:n.name};return {c:env,k:n.name};}
+  if(n.k==='index'){var o=this.eval(n.o,inst,ctx,env,depth);var key=this.eval(n.i,inst,ctx,env,depth);if(o&&typeof o==='object')return {c:o,k:String(key)};throw new Error('cannot index');}
+  if(n.k==='member'){var o2=this.eval(n.o,inst,ctx,env,depth);return {c:o2,k:n.name};}
+  throw new Error('bad lvalue');
+};
+SolVM.prototype.isState=function(inst,name){for(var i=0;i<inst.def.state.length;i++)if(inst.def.state[i].name===name)return true;return false;};
+SolVM.prototype.eval=function(n,inst,ctx,env,depth){var self=this;
+  switch(n.k){
+    case 'num':return n.v;case 'bool':return n.v;case 'str':return n.v;
+    case 'id':{var nm=n.name;var e=env;while(e){if(Object.prototype.hasOwnProperty.call(e,nm))return e[nm];e=Object.getPrototypeOf(e);}if(this.isState(inst,nm)){var v=inst.storage[nm];return v;}if(nm==='msg'||nm==='block'||nm==='tx'||nm==='this')return nm;return 0;}
+    case 'index':{var o=this.eval(n.o,inst,ctx,env,depth);var key=this.eval(n.i,inst,ctx,env,depth);if(o&&typeof o==='object')return o[String(key)]!==undefined?o[String(key)]:0;return 0;}
+    case 'member':return this.member(n,inst,ctx,env,depth,null);
+    case 'un':{var v=this.eval(n.e,inst,ctx,env,depth);return n.op==='!'?!this.truthy(v):-this.num(v);}
+    case 'pre':{var lv=this.lval(n.e,inst,ctx,env,depth);var nv=this.num(lv.c[lv.k])+(n.op==='++'?1:-1);lv.c[lv.k]=nv;return nv;}
+    case 'post':{var lv=this.lval(n.e,inst,ctx,env,depth);var old=this.num(lv.c[lv.k]);lv.c[lv.k]=old+(n.op==='++'?1:-1);return old;}
+    case 'tern':return this.truthy(this.eval(n.c,inst,ctx,env,depth))?this.eval(n.t,inst,ctx,env,depth):this.eval(n.e,inst,ctx,env,depth);
+    case 'assign':{var lv=this.lval(n.target,inst,ctx,env,depth);var val;if(n.op==='=')val=this.eval(n.val,inst,ctx,env,depth);else{var cur=this.num(lv.c[lv.k]);var r=this.num(this.eval(n.val,inst,ctx,env,depth));if(n.op==='-='&&cur-r<0&&!this._unchecked)throw new Error('revert: arithmetic underflow');val=n.op==='+='?cur+r:n.op==='-='?cur-r:n.op==='*='?cur*r:Math.trunc(cur/r);}lv.c[lv.k]=val;return val;}
+    case 'bin':return this.bin(n,inst,ctx,env,depth);
+    case 'callopts':return {__optcall:n.o,opts:n.opts};
+    case 'call':return this.call(n,inst,ctx,env,depth);
+  }
+  throw new Error('eval? '+n.k);
+};
+SolVM.prototype.num=function(v){return typeof v==='number'?v:(typeof v==='boolean'?(v?1:0):0);};
+SolVM.prototype.bin=function(n,inst,ctx,env,depth){var op=n.op;if(op==='&&')return this.truthy(this.eval(n.l,inst,ctx,env,depth))?this.truthy(this.eval(n.r,inst,ctx,env,depth)):false;if(op==='||')return this.truthy(this.eval(n.l,inst,ctx,env,depth))?true:this.truthy(this.eval(n.r,inst,ctx,env,depth));
+  var a=this.eval(n.l,inst,ctx,env,depth),b=this.eval(n.r,inst,ctx,env,depth);
+  switch(op){case '+':return this.num(a)+this.num(b);case '-':{var r=this.num(a)-this.num(b);if(r<0&&!this._unchecked)throw new Error('revert: arithmetic underflow');return r;}case '*':return this.num(a)*this.num(b);case '/':return this.num(b)===0?0:Math.trunc(this.num(a)/this.num(b));case '%':return this.num(a)%this.num(b);
+  case '==':return (a===b)||(this.num(a)===this.num(b)&&typeof a!=='string'&&typeof b!=='string')?(a===b?true:(typeof a==='string'||typeof b==='string'?a===b:this.num(a)===this.num(b))):(a===b);
+  case '!=':return !(a===b);case '<':return this.num(a)<this.num(b);case '>':return this.num(a)>this.num(b);case '<=':return this.num(a)<=this.num(b);case '>=':return this.num(a)>=this.num(b);}
+  throw new Error('bad op '+op);};
+SolVM.prototype.member=function(n,inst,ctx,env,depth,args){var self=this;
+  // msg.sender / msg.value / block.timestamp
+  if(n.o.k==='id'){
+    if(n.o.name==='msg'){if(n.name==='sender')return ctx.sender;if(n.name==='value')return ctx.value||0;}
+    if(n.o.name==='tx'&&n.name==='origin')return ctx.origin||ctx.sender;
+    if(n.o.name==='block'){if(n.name==='timestamp')return 1700000000;if(n.name==='number')return 1000;}
+  }
+  var o=this.eval(n.o,inst,ctx,env,depth);
+  if(n.name==='balance'){ // address(x).balance or this.balance
+    var addr=(o==='this')?inst.addr:o;return this.world.bal[addr]||0;
+  }
+  if(n.name==='sender')return ctx.sender;
+  // methods handled in call()
+  if(args===null){ if(o&&typeof o==='object'&&o[n.name]!==undefined)return o[n.name]; return {__recv:o,method:n.name}; }
+  return 0;
+};
+SolVM.prototype.call=function(n,inst,ctx,env,depth){var self=this;
+  var callee=n.callee;var opts=null;
+  if(callee.k==='callopts'){opts=callee.opts;callee=callee.o;}
+  var args=n.args.map(function(a){return self.eval(a,inst,ctx,env,depth);});
+  // builtins: require handled as stmt; address(x), payable(x), uintX(x)
+  if(callee.k==='id'){var fn=callee.name;
+    if(fn==='require'){if(!this.truthy(args[0]))throw new Error('revert'+(args[1]?': '+args[1]:''));return null;}
+    if(fn==='address'||fn==='payable'||fn==='uint'||fn==='uint256'||fn==='uint8'||fn==='int')return args[0];
+    if(fn==='keccak256'||fn==='sha256')return 'hash';
+    // internal function call
+    if(inst.def.funcs[fn])return this.invoke(inst,inst.def.funcs[fn],args,ctx,depth);
+    if(inst.def.mods[fn])return null;
+    // contract type cast like Bank(addr) -> returns the address/instance ref
+    if(this.world.defs[fn])return args[0];
+    return 0;
+  }
+  if(callee.k==='member'){
+    var recvExpr=callee.o;var method=callee.name;
+    var recv=this.eval(recvExpr,inst,ctx,env,depth);
+    var value=opts&&opts.value?this.eval(opts.value,inst,ctx,env,depth):0;
+    // external value transfer: addr.transfer / addr.send / addr.call{value:}()
+    if(method==='transfer'||method==='send'||method==='call'){
+      var amt=method==='call'?value:this.num(args[0]);
+      var to=recv;
+      if((this.world.bal[inst.addr]||0)<amt)throw new Error('revert: insufficient contract balance');
+      this.moveValue(inst.addr,to,amt);
+      // if 'to' is a contract with receive/fallback -> invoke (REENTRANCY)
+      var target=this.world.contracts[to];
+      if(target&&target.def.recv){ this.invoke(target,{params:[],body:target.def.recv.body,quals:{mods:[]}},[],{sender:inst.addr,value:amt,origin:ctx.origin},depth+1); }
+      if(method==='call')return [true,''];
+      return true;
+    }
+    // calling a function on another contract instance: Bank(addr).withdraw() etc — recv is an address string
+    var tinst=this.world.contracts[recv];
+    if(tinst&&tinst.def.funcs[method]){
+      if(value){ if((this.world.bal[inst.addr]||0)<value)throw new Error('revert: insufficient'); this.moveValue(inst.addr,recv,value); }
+      return this.invoke(tinst,tinst.def.funcs[method],args,{sender:inst.addr,value:value,origin:ctx.origin},depth+1);
+    }
+    // array/mapping methods: push
+    if(Array.isArray(recv)){if(method==='push'){recv.push(args[0]);return 0;}if(method==='length')return recv.length;}
+    return 0;
+  }
+  return 0;
+};
+function soldisp(v){if(v===undefined||v===null)return '0';if(typeof v==='object'&&!Array.isArray(v))return '{'+Object.keys(v).map(function(k){return k+':'+v[k];}).join(', ')+'}';if(Array.isArray(v))return '['+v.join(',')+']';return String(v);}
+/* ============ shared helpers ============ */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escA(s){return esc(s).replace(/"/g,'&quot;');}
+var KW=/\b(pragma|solidity|contract|interface|library|abstract|is|function|modifier|constructor|receive|fallback|event|emit|struct|enum|mapping|returns|return|public|private|internal|external|view|pure|payable|memory|storage|calldata|constant|immutable|virtual|override|if|else|for|while|do|break|continue|require|revert|assert|unchecked|new|delete|using|import|address|uint|uint256|uint8|int|int256|bool|string|bytes|bytes32|wei|ether|msg|block|tx|this|true|false)\b/g;
+function hlWords(s){return esc(s).replace(KW,'<span class="tok-key">$1</span>');}
+function hl(code){
+  var re=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(^\s*>[^\n]*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d+\b)/gm;
+  var out='',last=0,m;
+  while((m=re.exec(code))){
+    out+=hlWords(code.slice(last,m.index));
+    if(m[1])out+='<span class="tok-com">'+esc(m[1])+'</span>';
+    else if(m[2])out+='<span class="tok-pre">'+esc(m[2])+'</span>';
+    else if(m[3])out+='<span class="tok-str">'+esc(m[3])+'</span>';
+    else if(m[4])out+='<span class="tok-num">'+esc(m[4])+'</span>';
+    last=re.lastIndex;
+  }
+  out+=hlWords(code.slice(last));
+  return out;
+}
+
+/* ============ runner ============ */
+function codeblock(code,title){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'solidity')+'</span><div class="spacer" style="flex:1"></div>'
+    +'<button class="btn sm" onclick="sendToRunner(this)" data-code="'+escA(code)+'">► Run</button></div>'
+    +'<pre>'+hl(code)+'</pre></div>';
+}
+function staticblock(code,title,label){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'solidity')+'</span><div class="spacer" style="flex:1"></div><span style="color:#94a3b8;font-size:11px">'+(label||'illustrative')+'</span></div><pre>'+hl(code)+'</pre></div>';
+}
+function sendToRunner(btn){ document.getElementById('cinput').value=btn.getAttribute('data-code'); openTerm(); runConsole(); }
+function renderResult(r){
+  var h='';
+  if(r.out&&r.out.length){ if(/^Parse error/.test(r.out))h+='<div class="err">'+esc(r.out)+'</div>'; else h+='<pre class="cout">'+esc(r.out)+'</pre>'; }
+  if(!h)h='<div class="ok">(ran — no output. Add a <code>&gt; print</code> line to inspect state.)</div>';
+  return h;
+}
+function runConsole(){ document.getElementById('result').innerHTML=renderResult(new SolVM().run(document.getElementById('cinput').value)); }
+function openTerm(){document.getElementById('termpanel').classList.add('open');document.body.classList.add('term-open');if(window.innerWidth<=1100)document.getElementById('termbackdrop').classList.add('show');var i=document.getElementById('cinput');if(i)i.focus();}
+function closeTerm(){document.getElementById('termpanel').classList.remove('open');document.body.classList.remove('term-open');document.getElementById('termbackdrop').classList.remove('show');}
+var QUICK=[
+ ['deploy','contract Pot { uint public n; function set(uint x) public { n = x; } }\n> deploy Pot as p\n> p.set(7) from Alice\n> print p.n'],
+ ['payable','contract Jar { function tip() public payable {} }\n> deploy Jar as j\n> j.tip() from Alice value 50\n> print bal j'],
+ ['mapping','contract Bank { mapping(address=>uint) public bal; function dep() public payable { bal[msg.sender] += msg.value; } }\n> deploy Bank as b\n> b.dep() from Alice value 30\n> print b.bal[Alice]'],
+ ['require','contract Gate { function pay(uint x) public { require(x >= 10, "too low"); } }\n> deploy Gate as g\n> g.pay(3) from Alice']
+];
+function renderQuick(){document.getElementById('quickref').innerHTML=QUICK.map(function(q){return '<span class="chip" onclick="document.getElementById(\'cinput\').value=this.getAttribute(\'data-c\');runConsole();" data-c="'+escA(q[1])+'"><b>'+esc(q[0])+'</b></span>';}).join('');}
+
+/* ---------- render ---------- */
+var CUR=0;
+function renderSide(){
+  var el=document.getElementById('side');var h='';var part=null,mod=null;
+  LESSONS.forEach(function(L,i){
+    if(L.part!==part){part=L.part;h+='<div class="part">'+esc(part)+'</div>';mod=null;}
+    if(L.module!==mod){mod=L.module;h+='<div class="mod">'+esc(mod)+'</div>';}
+    var done=isDone(i)?' done':'';var active=i===CUR?' active':'';
+    h+='<a class="lesson'+done+active+'" onclick="go('+i+')"><span class="tick"'+(L.ref?' style="border:0;font-size:12px"':'')+'>'+(L.ref?'📘':(isDone(i)?'✓':''))+'</span>'+esc(L.title)+'</a>';
+  });
+  el.innerHTML=h;
+}
+function renderLesson(){
+  var L=LESSONS[CUR];
+  var h='<div class="lesson-head"><div class="crumb">'+esc(L.part)+' · '+esc(L.module)+'</div><h1>'+esc(L.title)+'</h1></div>';
+  h+='<div class="lesson-body">'+L.body+'</div>';
+  if(L.exercise){
+    var ex=L.exercise;
+    h+='<div class="exercise"><h3>✎ Your turn</h3><p>'+ex.prompt+'</p>'
+      +'<textarea id="exin" spellcheck="false">'+esc(ex.starter||'')+'</textarea>'
+      +'<div class="row"><button class="btn primary sm" onclick="checkExercise()">Check answer</button>'
+      +'<button class="btn sm" onclick="runExercise()">Just run it</button>'
+      +(ex.hint?'<button class="btn sm" onclick="document.getElementById(\'hint\').classList.toggle(\'hidden\')">Hint</button>':'')
+      +'<button class="btn sm" onclick="document.getElementById(\'exin\').value=this.getAttribute(\'data-s\');" data-s="'+escA(ex.solution)+'">Reveal solution</button>'
+      +'<span class="verdict" id="exverdict"></span></div>'
+      +(ex.hint?'<div id="hint" class="note hidden" style="margin-top:10px">'+ex.hint+'</div>':'')
+      +'<div class="exout" id="exout"></div></div>';
+  }
+  var isLast=CUR===LESSONS.length-1;
+  var nextBtn=isLast?'':'<button class="btn" onclick="go('+(CUR+1)+')">Next →</button>';
+  var navRight='';
+  if(L.ref||L.exercise||L.id==='quiz'){navRight=nextBtn;}
+  else{navRight=(isDone(CUR)?'<button class="btn" disabled>✓ Completed</button>':'<button class="btn primary" onclick="markRead()">Mark as done ✓</button>')+(nextBtn?' '+nextBtn:'');}
+  h+='<div class="lesson-nav"><button class="btn" onclick="go('+(CUR-1)+')" '+(CUR===0?'disabled':'')+'>← Previous</button><div style="display:flex;gap:8px;align-items:center">'+navRight+'</div></div>';
+  document.getElementById('content').innerHTML=h;
+  document.getElementById('content').scrollTop=0;
+  if(L.onRender)L.onRender();
+}
+function go(i){if(i<0||i>=LESSONS.length)return;CUR=i;renderSide();renderLesson();if(window.innerWidth<=900)document.querySelector('nav.side').classList.remove('open');}
+function markRead(){setDone(CUR);renderLesson();}
+
+function norm(s){return (s||'').replace(/\s+$/,'');}
+function runExercise(){ var r=new SolVM().run(document.getElementById('exin').value); document.getElementById('exout').textContent=(r.out||'(no output)'); }
+function checkExercise(){
+  var ex=LESSONS[CUR].exercise,code=document.getElementById('exin').value;
+  if(!code.trim())return;
+  var got=new SolVM().run(code), want=new SolVM().run(ex.solution);
+  document.getElementById('exout').textContent=(got.out||'(no output)');
+  var v=document.getElementById('exverdict');
+  if(norm(got.out)===norm(want.out)){v.className='verdict ok';v.textContent='✓ correct!';setDone(CUR);renderSide();updateProgress();}
+  else{v.className='verdict no';v.textContent='✗ not quite — output doesn\'t match yet.';}
+}
+
+var doneSet=new Set();
+function loadDone(){try{doneSet=new Set(JSON.parse(localStorage.getItem('sollab_done')||'[]'));}catch(e){doneSet=new Set();}}
+function saveDone(){try{localStorage.setItem('sollab_done',JSON.stringify(Array.from(doneSet)));}catch(e){}}
+function isDone(i){return doneSet.has(LESSONS[i].id);}
+function setDone(i){doneSet.add(LESSONS[i].id);saveDone();updateProgress();renderSide();}
+function updateProgress(){var total=LESSONS.filter(function(l){return !l.ref;}).length;var p=Math.round(100*doneSet.size/Math.max(1,total));document.getElementById('progfill').style.width=p+'%';document.getElementById('progtxt').textContent=p+'%';}
+document.getElementById('themebtn').onclick=function(){var r=document.documentElement;var cur=r.getAttribute('data-theme');var next=cur==='dark'?'light':(cur==='light'?'dark':'dark');r.setAttribute('data-theme',next);try{localStorage.setItem('sollab_theme',next);}catch(e){}};
+try{var _t=localStorage.getItem('sollab_theme');if(_t)document.documentElement.setAttribute('data-theme',_t);}catch(e){}
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){if(document.activeElement&&document.activeElement.id==='exin')checkExercise();else runConsole();}});
+
+/* ===================== QUIZ ===================== */
+var QUIZ=[
+ {s:"F",d:"Easy",q:"A Solidity program that lives on-chain is called a...",o:["module","contract","package","class"],c:"contract",e:"contract is Solidity's top-level unit — state + functions deployed to an address."},
+ {s:"F",d:"Easy",q:"A function that can receive ether must be marked...",o:["public","payable","external","view"],c:"payable",e:"Without payable, sending value to the function reverts."},
+ {s:"F",d:"Medium",q:"msg.sender is...",o:["the contract owner","the address that called the current function","the miner","always the deployer"],c:"the address that called the current function",e:"It changes per call and is the basis for most access control."},
+ {s:"F",d:"Medium",q:"mapping(address => uint) gives you...",o:["an array of addresses","a key→value store from address to uint","a struct","a list of uints"],c:"a key→value store from address to uint",e:"Mappings are the on-chain hash map; unset keys read as 0."},
+ {s:"F",d:"Hard",q:"require(cond, \"msg\") that fails will...",o:["log a warning","revert the transaction and undo state","return false","pause the contract"],c:"revert the transaction and undo state",e:"A revert rolls back every state change in the transaction."},
+ {s:"F",d:"Hard",q:"msg.value is measured in...",o:["ether","gwei","wei","tokens"],c:"wei",e:"1 ether = 1e18 wei; value is always the smallest unit."},
+ {s:"F",d:"Impossible",q:"Since Solidity 0.8, uint arithmetic that overflows...",o:["wraps silently","reverts automatically","returns 0","is undefined"],c:"reverts automatically",e:"Checked arithmetic is the default; opt out only with unchecked{}."},
+ {s:"F",d:"Impossible",q:"A local reference declared `storage` (not `memory`)...",o:["is a transient copy","aliases on-chain state, so writes persist","is always zero","cannot be reassigned"],c:"aliases on-chain state, so writes persist",e:"storage references point at real slots; memory is a per-call scratch copy."},
+ {s:"S",d:"Easy",q:"Reentrancy happens when a contract makes an external call...",o:["to the zero address","before updating its own state","inside a loop","with too much gas"],c:"before updating its own state",e:"The callee can re-enter and act on stale state (e.g. an un-zeroed balance)."},
+ {s:"S",d:"Easy",q:"The ordering that prevents reentrancy is...",o:["interactions-effects-checks","checks-effects-interactions","effects-checks-interactions","interactions-only"],c:"checks-effects-interactions",e:"Validate, update your state, THEN make the external call."},
+ {s:"S",d:"Medium",q:"Using tx.origin for authorization is unsafe because...",o:["it costs more gas","a malicious intermediary contract still passes the check","it is deprecated syntax","it returns 0"],c:"a malicious intermediary contract still passes the check",e:"tx.origin is the original EOA; a phishing contract relays the victim's call. Use msg.sender."},
+ {s:"S",d:"Medium",q:"A function missing an onlyOwner modifier typically leads to...",o:["higher gas","unauthorized state changes / privilege escalation","a compile error","reentrancy"],c:"unauthorized state changes / privilege escalation",e:"Anyone can call it — the classic access-control bug."},
+ {s:"S",d:"Hard",q:"An attacker drains a vulnerable bank via reentrancy by putting the re-entrant call in the attacker's...",o:["constructor","receive()/fallback()","view function","modifier"],c:"receive()/fallback()",e:"The bank's value transfer triggers the attacker's receive(), which calls withdraw() again."},
+ {s:"S",d:"Hard",q:"unchecked { x -= y; } where y > x will...",o:["revert","wrap/underflow silently","set x to 0","emit an event"],c:"wrap/underflow silently",e:"unchecked disables the 0.8 overflow guard — the old pre-0.8 footgun."},
+ {s:"S",d:"Impossible",q:"A reentrancy guard (nonReentrant) works by...",o:["raising gas price","setting a lock flag that a re-entrant call trips","using tx.origin","deleting the contract"],c:"setting a lock flag that a re-entrant call trips",e:"A boolean locked set true during execution makes the nested call revert."},
+ {s:"S",d:"Impossible",q:"Why is `(bool ok,) = addr.call{value:x}(\"\")` preferred over transfer() post-Istanbul?",o:["it is shorter","transfer's 2300 gas stipend can break legitimate recipients","call is cheaper to deploy","transfer was removed"],c:"transfer's 2300 gas stipend can break legitimate recipients",e:"call forwards all gas (so you MUST pair it with a reentrancy guard + checks-effects-interactions)."},
+ {s:"F",d:"Easy",q:"Where does a contract's state live?",o:["in the caller's wallet","permanently on the blockchain","in browser memory","in the mempool"],c:"permanently on the blockchain",e:"State variables persist on-chain between transactions."},
+ {s:"F",d:"Easy",q:"What unit is paid for every operation?",o:["gwei of RAM","gas (paid in ETH)","tokens","blocks"],c:"gas (paid in ETH)",e:"Callers pay gas; storage writes are the most expensive operations."},
+ {s:"F",d:"Medium",q:"A 'private' state variable is...",o:["encrypted and unreadable","readable by anyone on-chain, just not callable by other contracts","deleted after use","only in memory"],c:"readable by anyone on-chain, just not callable by other contracts",e:"private blocks calls, not reads — never store secrets on-chain."},
+ {s:"F",d:"Medium",q:"msg.sender is...",o:["the contract owner always","the address that called the current function","the miner","the contract itself"],c:"the address that called the current function",e:"It's the immediate caller — an EOA or another contract."},
+ {s:"F",d:"Hard",q:"Why prefer pull-payments over looping transfers to many users?",o:["it's prettier","an unbounded loop can run out of gas and freeze the function (DoS)","loops are illegal","gas is free"],c:"an unbounded loop can run out of gas and freeze the function (DoS)",e:"Let each user withdraw their own share instead of pushing in a loop."},
+ {s:"F",d:"Hard",q:"delegatecall executes the target's code in...",o:["the target's storage","the caller's (your) storage context","a new contract","read-only mode"],c:"the caller's (your) storage context",e:"That's why proxies use it — and why a malicious target can rewrite your state."},
+ {s:"F",d:"Impossible",q:"After Solidity 0.8, unchecked integer overflow requires...",o:["nothing, it always wraps","an explicit 'unchecked { }' block","a special compiler flag","assembly only"],c:"an explicit 'unchecked { }' block",e:"0.8+ reverts on overflow by default; wrapping must be opted into."},
+ {s:"F",d:"Impossible",q:"The Parity multisig freeze (~$150M) stemmed from...",o:["a reentrancy bug","a delegatecall to an uninitialized library + selfdestruct","a stolen private key","a 51% attack"],c:"a delegatecall to an uninitialized library + selfdestruct",e:"An attacker seized ownership via delegatecall and called kill() on the library."},
+ {s:"S",d:"Easy",q:"Reentrancy is possible because the contract...",o:["uses too much gas","makes an external call before updating its own state","has no owner","stores data on-chain"],c:"makes an external call before updating its own state",e:"The callee re-enters and the stale state lets it withdraw again."},
+ {s:"S",d:"Easy",q:"The checks-effects-interactions pattern says: do external calls...",o:["first","last, after updating state","never","twice"],c:"last, after updating state",e:"Update your state before the external call so re-entry sees the new state."},
+ {s:"S",d:"Medium",q:"Using tx.origin for authorization is dangerous because...",o:["it's slow","a malicious intermediary contract passes the origin check on the victim's behalf","it costs gas","it's deprecated syntax"],c:"a malicious intermediary contract passes the origin check on the victim's behalf",e:"tx.origin is the original EOA; use msg.sender for auth."},
+ {s:"S",d:"Medium",q:"Front-running is possible because...",o:["contracts are slow","pending transactions are public in the mempool before mining","gas is cheap","private keys leak"],c:"pending transactions are public in the mempool before mining",e:"Anyone can see your tx and insert theirs first with higher gas."},
+ {s:"S",d:"Hard",q:"A flash loan lets an attacker...",o:["mine faster","borrow huge amounts with no collateral if repaid in the same transaction","steal private keys","freeze the chain"],c:"borrow huge amounts with no collateral if repaid in the same transaction",e:"It funds single-transaction price manipulation of thin markets."},
+ {s:"S",d:"Hard",q:"The robust defense against oracle price manipulation is...",o:["a single DEX spot price","a TWAP or aggregated oracle network (e.g. Chainlink)","reading price twice","more gas"],c:"a TWAP or aggregated oracle network (e.g. Chainlink)",e:"Time-weighted / multi-source prices resist single-block distortion."},
+ {s:"S",d:"Impossible",q:"The strongest general defense against reentrancy (beyond ordering) is...",o:["a longer password","a reentrancy guard (nonReentrant mutex)","more events","a bigger gas limit"],c:"a reentrancy guard (nonReentrant mutex)",e:"A mutex modifier blocks nested calls; combine it with checks-effects-interactions."},
+ {s:"S",d:"Impossible",q:"The DAO hack (2016), which led to the Ethereum fork, exploited...",o:["a flash loan","a reentrancy bug in the split/withdraw function","tx.origin","an oracle"],c:"a reentrancy bug in the split/withdraw function",e:"Recursive withdrawals drained ~3.6M ETH before balances updated."}
+];
+var SECNAME={F:"Solidity Foundations",S:"Smart-Contract Security"};
+var DCOLOR={Easy:"var(--good)",Medium:"var(--accent2)",Hard:"var(--warn)",Impossible:"var(--bad)"};
+var TIERS=[["F","Easy"],["F","Medium"],["F","Hard"],["F","Impossible"],["S","Easy"],["S","Medium"],["S","Hard"],["S","Impossible"]];
+var QSEQ=[],QI=0,QFIRST=0,QTRIED=false;
+function qshuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function buildQuizSeq(){QSEQ=[];TIERS.forEach(function(t){var g=QUIZ.filter(function(q){return q.s===t[0]&&q.d===t[1];});qshuffle(g);g.forEach(function(q){QSEQ.push(q);});});QI=0;QFIRST=0;}
+function renderQuizStep(){
+  var host=document.getElementById("quizbox");if(!host)return;
+  if(QI>=QSEQ.length){
+    var pct=Math.round(100*QFIRST/QSEQ.length);
+    host.innerHTML='<div class="note" style="text-align:center;font-size:16px"><div style="font-size:40px">\u{1F3C6}</div><b>Complete — all '+QSEQ.length+' questions solved.</b><br>First-try correct: <b>'+QFIRST+' / '+QSEQ.length+' ('+pct+'%)</b><br><small style="color:var(--muted)">'+(pct>=80?"Audit-ready command of Solidity.":pct>=60?"Strong — review the few that tripped you.":"Good persistence — revisit the lessons and run it again.")+'</small><div style="margin-top:14px"><button class="btn primary" onclick="buildQuizSeq();renderQuizStep();">↺ Restart quiz</button></div></div>';
+    setDone(CUR);renderSide();return;
+  }
+  var q=QSEQ[QI];QTRIED=false;
+  var opts=qshuffle(q.o.slice());
+  var pct=Math.round(100*QI/QSEQ.length);
+  host.innerHTML=
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap"><small style="color:var(--muted);font-weight:700">Question '+(QI+1)+' of '+QSEQ.length+'</small>'
+    +'<span class="chip" style="font-size:11px;border:1px solid '+DCOLOR[q.d]+';border-radius:20px;padding:3px 10px"><b style="color:'+DCOLOR[q.d]+'">'+SECNAME[q.s]+'</b> &middot; <span style="color:'+DCOLOR[q.d]+'">'+q.d+'</span></span></div>'
+    +'<div class="progressbar" style="margin-bottom:18px"><span style="width:'+pct+'%"></span></div>'
+    +'<div class="exercise"><div style="font-size:16px;font-weight:600;margin-bottom:14px">'+esc(q.q)+'</div>'
+    +'<div id="qopts">'+opts.map(function(o){return '<button class="btn qopt" style="display:block;width:100%;text-align:left;margin:7px 0;padding:11px 14px" onclick="answerQuiz(this)" data-v="'+escA(o)+'">'+esc(o)+'</button>';}).join("")
+    +'</div><div id="qfeedback" style="margin-top:12px;min-height:20px"></div><div id="qnext" style="margin-top:12px"></div></div>';
+}
+function answerQuiz(btn){
+  var q=QSEQ[QI],chosen=btn.getAttribute("data-v"),fb=document.getElementById("qfeedback");
+  if(chosen===q.c){
+    btn.style.borderColor="var(--good)";btn.style.background="color-mix(in srgb,var(--good) 15%,transparent)";
+    if(!QTRIED)QFIRST++;
+    var bs=document.querySelectorAll("#qopts button");for(var i=0;i<bs.length;i++)bs[i].disabled=true;
+    fb.innerHTML='<span class="verdict ok">✓ Correct'+(QTRIED?"":" — first try!")+'</span> '+esc(q.e);
+    document.getElementById("qnext").innerHTML='<button class="btn primary" onclick="QI++;renderQuizStep();">'+(QI===QSEQ.length-1?"Finish ✓":"Next question →")+'</button>';
+  }else{
+    QTRIED=true;btn.style.borderColor="var(--bad)";btn.style.background="color-mix(in srgb,var(--bad) 12%,transparent)";btn.disabled=true;
+    fb.innerHTML='<span class="verdict no">✗ Not quite — try another answer.</span>';
+  }
+}
+
+/* ===================== LESSONS ===================== */
+var LESSONS=[
+{id:'intro',part:'Part 1 — Foundations',module:'Getting started',title:'Contracts & state',
+ body:`<p><b>Solidity</b> is the language of <b>smart contracts</b> — programs that live at an address on a blockchain (Ethereum and EVM chains). Once deployed, anyone can call them, their code is public, and they often guard real money. That mix is exactly why smart-contract <b>security</b> is its own discipline.</p>
+ <p>This lab runs a small <b>EVM simulator</b> in your browser. You write a contract, then drive it with <code>&gt;</code> transaction lines. Five accounts (Owner, Alice, Bob, Attacker, Eve) each start with 1000 wei.</p>
+ <p>A contract holds <b>state variables</b> (persistent storage) and <b>functions</b>. Open the <b>EVM Runner</b> (right edge) and run this:</p>`
+ +codeblock(`contract Counter {\n    uint public count;          // persistent state, starts at 0\n\n    function increment() public {\n        count = count + 1;\n    }\n}\n\n> deploy Counter as c\n> c.increment() from Alice\n> c.increment() from Alice\n> print c.count`)
+ +`<p>Each <code>&gt;</code> line is a transaction. <code>deploy</code> instantiates the contract; <code>c.increment()</code> sends a call; <code>print c.count</code> reads storage. State survives between calls — that's the whole point of a blockchain.</p>
+ <div class="note"><b>public</b> on a state variable auto-generates a getter, and marks a function callable from outside. Visibility matters for security — more on that in Part 2.</div>`,
+ exercise:{prompt:'Finish the <code>Counter</code> so <code>decrement()</code> subtracts 1. Keep the transaction lines as-is. Expected final output: <code>c.count = 1</code>.',
+  starter:`contract Counter {\n    uint public count;\n    function increment() public { count = count + 1; }\n    function decrement() public {\n        // TODO: subtract 1 from count\n    }\n}\n\n> deploy Counter as c\n> c.increment() from Alice\n> c.increment() from Alice\n> c.decrement() from Alice\n> print c.count`,
+  solution:`contract Counter {\n    uint public count;\n    function increment() public { count = count + 1; }\n    function decrement() public { count = count - 1; }\n}\n\n> deploy Counter as c\n> c.increment() from Alice\n> c.increment() from Alice\n> c.decrement() from Alice\n> print c.count`,
+  hint:'Mirror <code>increment</code>: <code>count = count - 1;</code>. (In 0.8+, if count were 0 this would revert — underflow protection.)'}},
+
+{id:'functions',part:'Part 1 — Foundations',module:'Functions & control',title:'Functions, msg.sender & require',
+ body:`<p>Functions are how the outside world interacts with a contract. Inside any function you get a <b>transaction context</b>:</p>
+ <ul><li><code>msg.sender</code> — the address that made this call</li><li><code>msg.value</code> — wei sent with the call</li><li><code>block.timestamp</code> — current block time</li></ul>
+ <p><code>require(condition, "reason")</code> is your guard rail: if the condition is false, the <b>whole transaction reverts</b> and every state change is undone.</p>`
+ +codeblock(`contract Guestbook {\n    address public lastVisitor;\n    uint public visits;\n\n    function sign() public {\n        visits = visits + 1;\n        lastVisitor = msg.sender;   // whoever called records themselves\n    }\n\n    function reset(uint confirm) public {\n        require(confirm == 1, "must confirm with 1");\n        visits = 0;\n    }\n}\n\n> deploy Guestbook as g\n> g.sign() from Alice\n> g.sign() from Bob\n> print g.visits\n> print g.lastVisitor\n> g.reset(0) from Owner\n> g.reset(1) from Owner\n> print g.visits`)
+ +`<p>Notice <code>reset(0)</code> reverts with <b>"must confirm with 1"</b> and leaves <code>visits</code> untouched; <code>reset(1)</code> succeeds. A revert is all-or-nothing.</p>
+ <div class="note warn"><b>Who is allowed to call <code>reset</code>?</b> Right now — anyone. That's a missing access-control check. Hold that thought for Part 2.</div>`},
+
+{id:'mappings',part:'Part 1 — Foundations',module:'State & money',title:'Mappings & ether (a Bank)',
+ body:`<p>A <code>mapping(address =&gt; uint)</code> is the on-chain hash map — perfect for per-user balances. Unset keys read as <code>0</code>.</p>
+ <p>To accept ether a function must be <code>payable</code>; the sent amount arrives as <code>msg.value</code>. This is a minimal bank — deposit and withdraw:</p>`
+ +codeblock(`contract Bank {\n    mapping(address => uint) public balances;\n\n    function deposit() public payable {\n        balances[msg.sender] += msg.value;\n    }\n\n    function withdraw(uint amount) public {\n        require(balances[msg.sender] >= amount, "insufficient");\n        balances[msg.sender] -= amount;\n        payable(msg.sender).transfer(amount);\n    }\n}\n\n> deploy Bank as bank\n> bank.deposit() from Alice value 100\n> print bank.balances[Alice]\n> print bal bank\n> bank.withdraw(40) from Alice\n> print bank.balances[Alice]\n> print bal Alice`)
+ +`<p>Alice deposits 100 (her account balance drops, the bank's rises), then withdraws 40. The ledger (<code>balances</code>) and the actual ether (<code>bal</code>) stay in sync.</p>
+ <div class="note"><b>This exact contract is still exploitable</b> — not here (withdraw updates state before transferring), but a tiny reordering turns it into the most famous bug in Ethereum history. That's lesson one of Part 2.</div>`,
+ exercise:{prompt:'Add a <code>transferTo(address to, uint amount)</code> that moves ledger balance from the caller to <code>to</code> (no ether leaves the contract). Keep the transactions. Expected: <code>bank.balances[Bob] = 25</code>.',
+  starter:`contract Bank {\n    mapping(address => uint) public balances;\n    function deposit() public payable { balances[msg.sender] += msg.value; }\n    function transferTo(address to, uint amount) public {\n        require(balances[msg.sender] >= amount, "insufficient");\n        // TODO: subtract from msg.sender, add to 'to'\n    }\n}\n\n> deploy Bank as bank\n> bank.deposit() from Alice value 100\n> bank.transferTo(Bob, 25) from Alice\n> print bank.balances[Bob]`,
+  solution:`contract Bank {\n    mapping(address => uint) public balances;\n    function deposit() public payable { balances[msg.sender] += msg.value; }\n    function transferTo(address to, uint amount) public {\n        require(balances[msg.sender] >= amount, "insufficient");\n        balances[msg.sender] -= amount;\n        balances[to] += amount;\n    }\n}\n\n> deploy Bank as bank\n> bank.deposit() from Alice value 100\n> bank.transferTo(Bob, 25) from Alice\n> print bank.balances[Bob]`,
+  hint:'Two lines: <code>balances[msg.sender] -= amount;</code> then <code>balances[to] += amount;</code>.'}},
+
+{id:'modifiers',part:'Part 1 — Foundations',module:'Access & structure',title:'Modifiers, constructor & ownership',
+ body:`<p>A <b>constructor</b> runs once at deploy time — the usual place to record the owner. A <b>modifier</b> wraps a function with a reusable check; <code>_;</code> marks where the function body runs.</p>`
+ +codeblock(`contract Owned {\n    address public owner;\n\n    constructor() {\n        owner = msg.sender;        // deployer becomes owner\n    }\n\n    modifier onlyOwner() {\n        require(msg.sender == owner, "not owner");\n        _;                         // the function body runs here, only if the check passed\n    }\n\n    uint public secret;\n    function setSecret(uint s) public onlyOwner {\n        secret = s;\n    }\n}\n\n> deploy Owned as box from Owner\n> box.setSecret(42) from Owner\n> print box.secret\n> box.setSecret(99) from Attacker\n> print box.secret`)
+ +`<p>The Owner's call sets the secret to 42. The Attacker's call hits <code>require(msg.sender == owner)</code>, reverts with <b>"not owner"</b>, and the secret stays 42. This one modifier is the backbone of almost all on-chain access control.</p>`,
+ exercise:{prompt:'Add an <code>onlyOwner</code>-protected <code>withdraw()</code> that sets <code>vaultOpen = true</code>. The Attacker must be rejected. Expected: <code>v.vaultOpen = true</code>.',
+  starter:`contract Vault {\n    address public owner;\n    bool public vaultOpen;\n    constructor() { owner = msg.sender; }\n    modifier onlyOwner() {\n        // TODO: require caller is owner, then _;\n    }\n    function withdraw() public onlyOwner {\n        vaultOpen = true;\n    }\n}\n\n> deploy Vault as v from Owner\n> v.withdraw() from Attacker\n> v.withdraw() from Owner\n> print v.vaultOpen`,
+  solution:`contract Vault {\n    address public owner;\n    bool public vaultOpen;\n    constructor() { owner = msg.sender; }\n    modifier onlyOwner() {\n        require(msg.sender == owner, "not owner");\n        _;\n    }\n    function withdraw() public onlyOwner {\n        vaultOpen = true;\n    }\n}\n\n> deploy Vault as v from Owner\n> v.withdraw() from Attacker\n> v.withdraw() from Owner\n> print v.vaultOpen`,
+  hint:'The modifier body is: <code>require(msg.sender == owner, "not owner"); _;</code> — the Attacker line will show ⛔, the Owner line succeeds.'}},
+
+{id:'events',part:'Part 1 — Foundations',module:'Observability',title:'Events & logs',
+ body:`<p>Contracts can't print, but they can <b>emit events</b> — cheap log entries that off-chain apps (and auditors) watch. You declare an <code>event</code> and fire it with <code>emit</code>.</p>`
+ +codeblock(`contract Token {\n    mapping(address => uint) public bal;\n    event Transfer(address from, address to, uint amount);\n\n    function mint(address to, uint n) public {\n        bal[to] += n;\n        emit Transfer(to, to, n);\n    }\n    function send(address to, uint n) public {\n        require(bal[msg.sender] >= n, "insufficient");\n        bal[msg.sender] -= n;\n        bal[to] += n;\n        emit Transfer(msg.sender, to, n);\n    }\n}\n\n> deploy Token as t\n> t.mint(Alice, 100) from Owner\n> t.send(Bob, 30) from Alice\n> print t.bal[Alice]\n> print t.bal[Bob]`)
+ +`<p>The runner collects emitted events and lists them under <b>Events:</b> at the bottom of the output. In a real audit, events are your forensic trail — the equivalent of logs in DFIR.</p>`},
+
+{id:'types',part:'Part 1 — Foundations',module:'Numbers',title:'uint, wei & checked math',
+ body:`<p>The workhorse number type is <code>uint</code> (an unsigned 256-bit integer). Money is counted in <b>wei</b>: <code>1 ether == 1e18 wei</code>. Since Solidity <b>0.8</b>, arithmetic is <b>checked</b> — overflow and underflow <b>revert</b> instead of wrapping.</p>`
+ +codeblock(`contract Meter {\n    uint public x;\n    function setTo(uint v) public { x = v; }\n    function minus(uint v) public { x = x - v; }   // reverts if v > x\n}\n\n> deploy Meter as m\n> m.setTo(5) from Owner\n> m.minus(8) from Owner\n> print m.x`)
+ +`<p><code>5 - 8</code> would underflow, so the transaction reverts and <code>x</code> stays <b>5</b>. Before 0.8 this silently wrapped to a gigantic number — the source of countless exploits. You can still opt out with <code>unchecked { }</code>, which you'll weaponize in Part 2.</p>
+ <div class="note"><b>Rule of thumb:</b> trust the checked default. Only reach for <code>unchecked</code> for gas savings when you have <i>proven</i> the value can't overflow.</div>`},
+
+{id:'sec-intro',part:'Part 2 — Smart-Contract Security',module:'The attacker mindset',title:'How contracts get drained',ref:true,
+ body:`<p>A deployed contract is an <b>adversarial environment</b>: the code is public, anyone can call any <code>public</code>/<code>external</code> function in any order, and it often holds money. Auditors hunt a well-known catalogue of bug classes. This lab covers the top ones, each with a <b>live, runnable</b> exploit:</p>
+ <table class="tbl"><tr><th>Class</th><th>Root cause</th><th>Lesson</th></tr>
+ <tr><td>Reentrancy</td><td>External call before state update</td><td>next two</td></tr>
+ <tr><td>Integer overflow/underflow</td><td><code>unchecked</code> / pre-0.8 math</td><td>Integer bugs</td></tr>
+ <tr><td>Access control</td><td>Missing/incorrect authorization</td><td>Access control</td></tr>
+ <tr><td>Phishing via tx.origin</td><td>Authorizing the wrong identity</td><td>tx.origin</td></tr>
+ <tr><td>Unsafe external calls</td><td>Trusting the callee / unchecked return</td><td>Unsafe calls</td></tr></table>
+ <p>Each exploit below runs in the EVM simulator exactly as it would on-chain — you'll watch a bank drain and a wallet get phished, then fix them.</p>`},
+
+{id:'reentrancy',part:'Part 2 — Smart-Contract Security',module:'Reentrancy',title:'⚠ Reentrancy — the drain',
+ body:`<p>The most infamous bug in Ethereum history (the 2016 <b>DAO hack</b>, ~$60M). The flaw: a contract sends ether <b>before</b> zeroing the sender's balance. Sending ether to a contract triggers that contract's <code>receive()</code> — which can call back <b>in</b> before the balance update lands.</p>
+ <p>Here is the vulnerable bank plus an attacker. Run it and watch the bank go to <b>0</b> while the attacker walks out with double:</p>`
+ +codeblock(`contract Bank {\n    mapping(address => uint) public balances;\n    function deposit() public payable { balances[msg.sender] += msg.value; }\n    function withdraw() public {\n        uint amt = balances[msg.sender];\n        require(amt > 0, "nothing");\n        msg.sender.call{value: amt}("");   // (1) external call FIRST  <-- the flaw\n        balances[msg.sender] = 0;          // (2) state update too late\n    }\n}\n\ncontract Attacker {\n    address public bank;\n    function setBank(address b) public { bank = b; }\n    function attack() public { Bank(bank).withdraw(); }\n    receive() external payable {\n        // re-enter while the bank still thinks we have a balance\n        if (bank.balance >= 100) { Bank(bank).withdraw(); }\n    }\n}\n\n> deploy Bank as bank\n> bank.deposit() from Alice value 100\n> deploy Attacker as evil from Attacker\n> evil.setBank(bank) from Attacker\n> fund evil 100\n> bank.deposit() from evil value 100\n> print bal bank\n> evil.attack() from Attacker\n> print bal bank\n> print bal evil`)
+ +`<p>Before the attack the bank holds 200 (Alice's 100 + the attacker's 100). After <code>attack()</code> the bank is <b>drained to 0</b> and the attacker's balance is <b>200</b> — it stole Alice's deposit. The re-entrant <code>withdraw()</code> ran while <code>balances[attacker]</code> was still 100.</p>
+ <div class="note bad"><b>Why it works:</b> line (1) hands control to the attacker's <code>receive()</code> <i>before</i> line (2) zeroes the balance. Each re-entry passes <code>require(amt &gt; 0)</code> again.</div>`},
+
+{id:'reentrancy-fix',part:'Part 2 — Smart-Contract Security',module:'Reentrancy',title:'Reentrancy — the fix (CEI)',
+ body:`<p>The fix is an ordering discipline: <b>Checks → Effects → Interactions</b>. Validate inputs, <b>update your own state</b>, and only <b>then</b> make the external call. When the attacker re-enters, the balance is already 0 and the re-entry fails the check.</p>
+ <p>In the exercise below, the <code>withdraw()</code> is written in the <b>vulnerable</b> order. Reorder it (zero the balance <i>before</i> the external call). With the fix, the re-entrant call hits a zeroed balance, reverts, and the whole attack unwinds — the bank is never drained.</p>
+ <div class="note"><b>Target output after the fix:</b> the attack fails — <code>balance(bank) = 200</code> (untouched) and <code>balance(evil) = 0</code>. (The vulnerable order gives bank 0, attacker 200.)</div>`,
+ exercise:{prompt:'Reorder <code>withdraw()</code> to <b>checks-effects-interactions</b>: zero the balance before the external call. Keep everything else.',
+  starter:`contract Bank {\n    mapping(address => uint) public balances;\n    function deposit() public payable { balances[msg.sender] += msg.value; }\n    function withdraw() public {\n        uint amt = balances[msg.sender];\n        require(amt > 0, "nothing");\n        // VULNERABLE ORDER — fix it:\n        msg.sender.call{value: amt}("");\n        balances[msg.sender] = 0;\n    }\n}\ncontract Attacker {\n    address public bank;\n    function setBank(address b) public { bank = b; }\n    function attack() public { Bank(bank).withdraw(); }\n    receive() external payable { if (bank.balance >= 100) { Bank(bank).withdraw(); } }\n}\n\n> deploy Bank as bank\n> bank.deposit() from Alice value 100\n> deploy Attacker as evil from Attacker\n> evil.setBank(bank) from Attacker\n> fund evil 100\n> bank.deposit() from evil value 100\n> evil.attack() from Attacker\n> print bal bank\n> print bal evil`,
+  solution:`contract Bank {\n    mapping(address => uint) public balances;\n    function deposit() public payable { balances[msg.sender] += msg.value; }\n    function withdraw() public {\n        uint amt = balances[msg.sender];\n        require(amt > 0, "nothing");\n        balances[msg.sender] = 0;          // EFFECT first\n        msg.sender.call{value: amt}("");    // INTERACTION last\n    }\n}\ncontract Attacker {\n    address public bank;\n    function setBank(address b) public { bank = b; }\n    function attack() public { Bank(bank).withdraw(); }\n    receive() external payable { if (bank.balance >= 100) { Bank(bank).withdraw(); } }\n}\n\n> deploy Bank as bank\n> bank.deposit() from Alice value 100\n> deploy Attacker as evil from Attacker\n> evil.setBank(bank) from Attacker\n> fund evil 100\n> bank.deposit() from evil value 100\n> evil.attack() from Attacker\n> print bal bank\n> print bal evil`,
+  hint:'Swap the two lines: set <code>balances[msg.sender] = 0;</code> BEFORE <code>msg.sender.call{value: amt}("");</code>. On re-entry the balance is 0, so <code>require(amt &gt; 0)</code> fails and the nested drain reverts, unwinding the whole attack — the bank keeps all 200 wei and the attacker steals nothing.'}},
+
+{id:'integer',part:'Part 2 — Smart-Contract Security',module:'Integer bugs',title:'Overflow & underflow',
+ body:`<p>Before Solidity 0.8, <code>uint</code> math wrapped silently: <code>0 - 1</code> became <code>2^256 - 1</code>. Attackers used this to mint themselves enormous balances or bypass <code>require</code> checks. Since 0.8 the default is <b>checked</b> (reverts), but <code>unchecked { }</code> re-opens the footgun.</p>
+ <p>Compare the two paths — <code>safe()</code> reverts, <code>wild()</code> wraps below zero:</p>`
+ +codeblock(`contract Overflowable {\n    uint public x;\n    function safe() public { x = 5; x -= 8; }                 // checked -> reverts\n    function wild() public { x = 5; unchecked { x -= 8; } }   // unchecked -> wraps\n}\n\n> deploy Overflowable as o\n> o.wild() from Owner\n> print o.x\n> o.safe() from Owner\n> print o.x`)
+ +`<p><code>wild()</code> leaves <code>x</code> as a wrapped (here, negative-modelled) value — a real contract would read a near-infinite balance. <code>safe()</code> reverts and, because a revert undoes the whole transaction, <code>x</code> is rolled back.</p>
+ <div class="note warn"><b>Audit reflex:</b> grep for <code>unchecked</code>. Every block needs a comment proving the bound can't be exceeded, or it's a finding.</div>`},
+
+{id:'access',part:'Part 2 — Smart-Contract Security',module:'Access control',title:'⚠ Missing access control',
+ body:`<p>The simplest and still one of the most common exploits: a state-changing function that <b>forgot its modifier</b>. If a privileged function is just <code>public</code> with no owner check, <b>anyone</b> can call it.</p>
+ <p>Below, <code>changeOwner</code> has no guard. The attacker takes over the contract, then drains it — all legal calls:</p>`
+ +codeblock(`contract Treasury {\n    address public owner;\n    uint public funds;\n    constructor() { owner = msg.sender; funds = 1000; }\n\n    function changeOwner(address who) public {   // BUG: no onlyOwner!\n        owner = who;\n    }\n    function drain() public {\n        require(msg.sender == owner, "not owner");\n        funds = 0;\n    }\n}\n\n> deploy Treasury as t from Owner\n> t.drain() from Attacker\n> print t.funds\n> t.changeOwner(Attacker) from Attacker\n> print t.owner\n> t.drain() from Attacker\n> print t.funds`)
+ +`<p>The first <code>drain()</code> correctly reverts (<b>not owner</b>). But the attacker simply calls the unguarded <code>changeOwner</code>, becomes owner, and the second <code>drain()</code> succeeds — <code>funds</code> → 0. The fix is one modifier.</p>`,
+ exercise:{prompt:'Lock <code>changeOwner</code> down with the <code>onlyOwner</code> modifier so the attacker can never take over. Expected final output: <code>t.funds = 1000</code> (nothing drained).',
+  starter:`contract Treasury {\n    address public owner;\n    uint public funds;\n    constructor() { owner = msg.sender; funds = 1000; }\n    modifier onlyOwner() { require(msg.sender == owner, "not owner"); _; }\n\n    function changeOwner(address who) public {   // TODO: protect this\n        owner = who;\n    }\n    function drain() public onlyOwner { funds = 0; }\n}\n\n> deploy Treasury as t from Owner\n> t.changeOwner(Attacker) from Attacker\n> t.drain() from Attacker\n> print t.funds`,
+  solution:`contract Treasury {\n    address public owner;\n    uint public funds;\n    constructor() { owner = msg.sender; funds = 1000; }\n    modifier onlyOwner() { require(msg.sender == owner, "not owner"); _; }\n\n    function changeOwner(address who) public onlyOwner {\n        owner = who;\n    }\n    function drain() public onlyOwner { funds = 0; }\n}\n\n> deploy Treasury as t from Owner\n> t.changeOwner(Attacker) from Attacker\n> t.drain() from Attacker\n> print t.funds`,
+  hint:'Add <code>onlyOwner</code> after <code>public</code> on <code>changeOwner</code>. Now the attacker\'s takeover reverts, the drain reverts, and funds stay 1000.'}},
+
+{id:'txorigin',part:'Part 2 — Smart-Contract Security',module:'Phishing',title:'⚠ tx.origin phishing',
+ body:`<p><code>tx.origin</code> is the <b>original externally-owned account</b> that started the transaction; <code>msg.sender</code> is the <b>immediate</b> caller. Using <code>tx.origin</code> for authorization is a trap: if the owner is tricked into calling a malicious contract, <code>tx.origin</code> is still the owner — so the attacker's contract passes the check.</p>`
+ +codeblock(`contract Wallet {\n    address public owner;\n    uint public funds;\n    constructor() { owner = msg.sender; funds = 1000; }\n\n    function withdrawAll(address to) public {\n        require(tx.origin == owner, "not owner");   // BUG: tx.origin, not msg.sender\n        funds = 0;\n    }\n}\n\ncontract Phish {\n    function attack(address w, address to) public {\n        Wallet(w).withdrawAll(to);   // relays the victim's call\n    }\n}\n\n> deploy Wallet as w from Owner\n> deploy Phish as p from Attacker\n> w.withdrawAll(Attacker) from Attacker\n> print w.funds\n> p.attack(w, Attacker) from Owner\n> print w.funds`)
+ +`<p>A direct attack from the Attacker reverts (<code>tx.origin</code> is the Attacker, not the owner). But when the <b>Owner</b> is socially-engineered into calling <code>p.attack(...)</code>, the chain is Owner → Phish → Wallet. Inside <code>withdrawAll</code>, <code>tx.origin</code> is <b>still the Owner</b>, the check passes, and the wallet drains to 0.</p>
+ <div class="note bad"><b>Rule:</b> never use <code>tx.origin</code> for authorization. Use <code>msg.sender</code> — the Phish contract would then be the sender and fail the check.</div>`},
+
+{id:'unsafe-calls',part:'Part 2 — Smart-Contract Security',module:'External calls',title:'Unsafe external calls',
+ body:`<p>Any external call hands control to code you don't own. Three rules auditors apply:</p>
+ <ul><li><b>Checks-effects-interactions</b> — update state before calling out (the reentrancy fix).</li><li><b>Check return values</b> — low-level <code>call</code> returns <code>(bool ok, bytes data)</code>; a failed transfer that you ignore looks like success.</li><li><b>Beware the gas stipend</b> — <code>transfer</code>/<code>send</code> forward only 2300 gas and can break legitimate recipients; <code>call</code> forwards all gas but <i>must</i> be paired with a reentrancy guard.</li></ul>`
+ +staticblock(`// The modern, safe withdrawal pattern:\nfunction withdraw() public nonReentrant {   // 1. guard\n    uint amt = balances[msg.sender];\n    require(amt > 0, "nothing");\n    balances[msg.sender] = 0;                // 2. effect before interaction\n    (bool ok, ) = msg.sender.call{value: amt}("");\n    require(ok, "transfer failed");          // 3. check the return value\n}`,'solidity','the gold-standard withdraw')
+ +`<p>A <b>reentrancy guard</b> (<code>nonReentrant</code>) is a boolean lock set true on entry and false on exit; a re-entrant call sees the lock and reverts. Combined with checks-effects-interactions and a checked return value, the withdraw above is the pattern you'll see in audited production code (e.g. OpenZeppelin's <code>ReentrancyGuard</code>).</p>
+ <div class="note"><b>Blue-team note:</b> this is the on-chain analogue of input validation + least privilege + fail-closed. The vocabulary differs; the discipline is identical.</div>`},
+
+{id:'inheritance',part:'Part 1 — Foundations',module:'Contracts',title:'Inheritance & visibility',
+ body:`<p>Contracts can <b>inherit</b> from others with <code>is</code>, reusing state and functions. Function <b>visibility</b> controls who can call what — and getting it wrong is itself a vulnerability class. <i>(Illustrative.)</i></p>`
+ +staticblock(`contract Ownable {
+    address public owner;
+    constructor() { owner = msg.sender; }
+    modifier onlyOwner() { require(msg.sender == owner); _; }
+}
+
+contract Vault is Ownable {          // inherits owner + onlyOwner
+    uint private secret;             // private: not callable, but still ON-CHAIN
+    function set(uint s) external onlyOwner { secret = s; }
+}`,'solidity','illustrative')
+ +`<table class="tbl"><tr><th>Visibility</th><th>Callable by</th></tr>
+ <tr><td><code>public</code></td><td>anyone + internally</td></tr>
+ <tr><td><code>external</code></td><td>only from outside the contract</td></tr>
+ <tr><td><code>internal</code></td><td>this contract + derived contracts</td></tr>
+ <tr><td><code>private</code></td><td>this contract only</td></tr></table>
+ <div class="note bad"><b><code>private</code> is not secret:</b> it only blocks other contracts from <i>calling</i> it. All contract storage is public on-chain — anyone can read a "private" variable with <code>eth_getStorageAt</code>. Never store secrets (keys, passwords, answers) on-chain.</div>`},
+
+{id:'gas',part:'Part 1 — Foundations',module:'Deployment',title:'Gas & the cost model',
+ body:`<p>Every operation costs <b>gas</b>, paid in ETH by the caller. Storage writes are by far the most expensive; computation is cheap by comparison. Gas shapes how you write contracts — and creates security pitfalls of its own. <i>(Illustrative.)</i></p>`
+ +staticblock(`// Expensive: a loop over an unbounded array can exceed the block gas limit
+function payAll(address[] memory users) external {
+    for (uint i = 0; i < users.length; i++) {   // O(n) storage writes
+        payable(users[i]).transfer(1 ether);     // can run OUT OF GAS -> DoS
+    }
+}
+// Safer: pull-payments — each user withdraws their own share.`,'solidity','illustrative')
+ +`<div class="note bad"><b>Gas-based denial of service:</b> if a function loops over attacker-growable data, an attacker can bloat it until the function always runs out of gas and reverts — freezing the contract. Prefer <b>pull over push</b> (users withdraw) and cap loop bounds.</div>`},
+
+{id:'sec-frontrun',part:'Part 2 — Smart-Contract Security',module:'Transaction ordering',title:'⚠ Front-running & MEV',
+ body:`<p>Pending transactions sit in a public mempool before they're mined. Anyone — including the block producer — can see yours and insert their own first. This is <b>front-running</b>, and extracting value this way is <b>MEV</b> (Maximal Extractable Value). <i>(Illustrative.)</i></p>`
+ +staticblock(`// VULNERABLE: a reward for whoever submits the right answer
+function claim(string memory answer) external {
+    require(hash(answer) == target);
+    payable(msg.sender).transfer(reward);   // attacker sees your tx in the
+}                                           // mempool, copies 'answer', pays
+                                            // higher gas -> gets mined first`,'solidity','illustrative')
+ +`<div class="note bad"><b>Defenses:</b> commit-reveal schemes (submit a hash first, reveal later), slippage limits on trades, private mempools/relays (Flashbots), and designs that don't reward raw transaction ordering. Assume everything you broadcast is seen before it executes.</div>`},
+
+{id:'sec-oracle',part:'Part 2 — Smart-Contract Security',module:'DeFi attacks',title:'⚠ Oracle & flash-loan attacks',
+ body:`<p>DeFi contracts read prices from <b>oracles</b>. If a contract uses a single DEX's spot price, an attacker can distort it within one transaction — often funded by a <b>flash loan</b> (borrow millions with no collateral, as long as you repay in the same transaction). <i>(Illustrative.)</i></p>`
+ +staticblock(`// 1. Flash-loan a huge amount of token X
+// 2. Dump it into a DEX pool  -> spot price of X crashes
+// 3. The victim contract reads that manipulated spot price:
+uint price = dexPair.getReserves();   // <-- single-source, manipulable
+// 4. Borrow / mint against the wrong price, extract profit
+// 5. Repay the flash loan in the SAME transaction`,'solidity','illustrative')
+ +`<div class="note bad"><b>Defenses:</b> never price off a single DEX spot read. Use a <b>time-weighted average price (TWAP)</b> or a robust oracle network (Chainlink) that aggregates sources and resists single-block manipulation. Flash loans didn't create these bugs — they made exploiting thin liquidity free.</div>`},
+
+{id:'sec-delegatecall',part:'Part 2 — Smart-Contract Security',module:'Proxy pitfalls',title:'⚠ delegatecall & storage collisions',
+ body:`<p><code>delegatecall</code> runs another contract's code <b>in your contract's storage context</b> — the mechanism behind upgradeable proxies. It's powerful and dangerous: the callee can rewrite <i>your</i> state, and mismatched storage layouts corrupt it silently. <i>(Illustrative.)</i></p>`
+ +staticblock(`// Proxy delegatecalls into an implementation.
+// If an attacker controls the target, their code runs as YOU:
+(bool ok, ) = impl.delegatecall(data);   // runs in proxy's storage
+
+// Historic disaster (Parity multisig): a delegatecall reached an
+// uninitialized library's 'initWallet'; the attacker became owner and
+// called 'kill' (selfdestruct) -> ~$150M frozen forever.`,'solidity','illustrative')
+ +`<div class="note bad"><b>Rules:</b> only <code>delegatecall</code> trusted, immutable code; keep the proxy and implementation storage layouts <b>identical</b> (use unstructured/EIP-1967 slots); initialize implementations so they can't be hijacked; and guard any <code>selfdestruct</code>. Upgradeability trades immutability for power — treat the upgrade key like the crown jewels.</div>`},
+
+{id:'cheatsheet',part:'Reference',module:'Reference',title:'📘 Cheatsheet',ref:true,
+ body:`<h2>Core syntax</h2>
+ <table class="tbl"><tr><th>Construct</th><th>Meaning</th></tr>
+ <tr><td><code>contract C { }</code></td><td>top-level unit (state + functions)</td></tr>
+ <tr><td><code>uint public x;</code></td><td>persistent state + auto getter</td></tr>
+ <tr><td><code>mapping(address =&gt; uint)</code></td><td>key→value store; missing key = 0</td></tr>
+ <tr><td><code>function f() public payable</code></td><td>callable externally, can receive ether</td></tr>
+ <tr><td><code>constructor() { }</code></td><td>runs once at deploy</td></tr>
+ <tr><td><code>modifier m() { _; }</code></td><td>reusable wrapper; <code>_;</code> = body</td></tr>
+ <tr><td><code>require(c, "msg")</code></td><td>revert whole tx if <code>c</code> is false</td></tr>
+ <tr><td><code>emit Event(args)</code></td><td>write a log entry</td></tr></table>
+ <h2>Transaction context</h2>
+ <table class="tbl"><tr><th>Expression</th><th>Is</th></tr>
+ <tr><td><code>msg.sender</code></td><td>immediate caller — use for auth</td></tr>
+ <tr><td><code>msg.value</code></td><td>wei sent (needs <code>payable</code>)</td></tr>
+ <tr><td><code>tx.origin</code></td><td>original EOA — <b>never</b> for auth</td></tr>
+ <tr><td><code>address(this).balance</code></td><td>contract's ether balance</td></tr></table>
+ <h2>Security checklist</h2>
+ <table class="tbl"><tr><th>Do</th><th>Not</th></tr>
+ <tr><td>checks → effects → interactions</td><td>external call before state update</td></tr>
+ <tr><td>reentrancy guard on value transfers</td><td>trust the callee</td></tr>
+ <tr><td><code>msg.sender</code> for authorization</td><td><code>tx.origin</code> for authorization</td></tr>
+ <tr><td><code>onlyOwner</code> on every privileged fn</td><td>bare <code>public</code> on admin functions</td></tr>
+ <tr><td>checked math (0.8 default)</td><td>unexplained <code>unchecked</code> blocks</td></tr>
+ <tr><td>check <code>call</code> return value</td><td>ignore a failed transfer</td></tr></table>
+ <h2>Runner commands</h2>
+ <table class="tbl"><tr><th>Line</th><th>Does</th></tr>
+ <tr><td><code>&gt; deploy C as c from Owner</code></td><td>deploy contract <code>C</code>, alias <code>c</code></td></tr>
+ <tr><td><code>&gt; c.fn(args) from Alice value 10</code></td><td>call <code>fn</code>, sending 10 wei</td></tr>
+ <tr><td><code>&gt; fund Alice 500</code></td><td>set an account balance</td></tr>
+ <tr><td><code>&gt; print bal c</code></td><td>ether balance of <code>c</code></td></tr>
+ <tr><td><code>&gt; print c.map[Alice]</code></td><td>a mapping entry</td></tr>
+ <tr><td><code>&gt; print c.field</code></td><td>a state variable</td></tr></table>`},
+
+{id:'quiz',part:'Reference',module:'Assessment',title:'🎯 Quiz',
+ body:`<p>Shuffled questions across Solidity foundations and smart-contract security, Easy → Impossible. Each must be answered correctly to advance; your <b>first-try</b> score is tracked.</p><div id="quizbox"></div>`,
+ onRender:function(){buildQuizSeq();renderQuizStep();}}
+];
+
+/* ---------- boot ---------- */
+loadDone();renderSide();renderQuick();updateProgress();go(0);
+</script>
+</body>
+</html>

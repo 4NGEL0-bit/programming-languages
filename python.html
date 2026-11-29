@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Lab — Learn Python by Running It</title>
+<meta name="description" content="An interactive Python course with a real in-browser CPython engine (Pyodide): foundations through OOP, then the security side. Part of the G.M.I programming-languages series.">
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
+<style>
+:root{
+  --bg:#eef6ec; --panel:#f8fdf6; --ink:#15271a; --muted:#5d7a60; --line:#cfe6cc;
+  --accent:#2e7d32; --accent2:#66bb6a; --good:#15a34a; --bad:#e11d48; --warn:#d97706;
+  --code-bg:#0e1a11; --code-ink:#deeeda; --code-key:#7ee081; --code-str:#ffd98a; --code-num:#ffc46b; --code-com:#6f9173;
+  --radius:14px; --shadow:0 6px 24px rgba(20,60,30,.12);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d160f; --panel:#15241a; --ink:#e3f2e4; --muted:#8fb193; --line:#294a30;
+    --accent:#66bb6a; --accent2:#43a047; --code-bg:#091109; --shadow:0 6px 24px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d160f; --panel:#15241a; --ink:#e3f2e4; --muted:#8fb193; --line:#294a30;
+  --accent:#66bb6a; --accent2:#43a047; --code-bg:#091109; --shadow:0 6px 24px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
+code,pre,.mono{font-family:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+a{color:var(--accent);text-decoration:none}
+.hidden{display:none !important}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
+.logo .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#43a047,#1b5e20);display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px}
+.logo small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:.5px}
+header .spacer{flex:1}
+.progresswrap{display:flex;align-items:center;gap:10px;min-width:180px}
+.progressbar{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.progressbar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn:disabled{opacity:.75;cursor:default}
+.btn.qopt:hover:not(:disabled){border-color:var(--accent);background:var(--bg)}
+.shell{flex:1;display:flex;min-height:0}
+nav.side{width:290px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 10px}
+.side .part{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:16px 10px 6px;font-weight:800}
+.side .mod{font-size:12px;color:var(--muted);margin:10px 10px 2px;font-weight:700}
+.side a.lesson{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;color:var(--ink);cursor:pointer;font-size:13.5px}
+.side a.lesson:hover{background:var(--bg)}
+.side a.lesson.active{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:700}
+.side a.lesson .tick{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex-shrink:0;display:grid;place-items:center;font-size:10px}
+.side a.lesson.done .tick{background:var(--good);border-color:var(--good);color:#fff}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.content{flex:1;overflow:auto;padding:30px 40px 60px;max-width:860px;width:100%;margin:0 auto}
+.lesson-head .crumb{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.lesson-head h1{font-size:28px;margin:6px 0 4px}
+.lesson-body h2{font-size:19px;margin:26px 0 8px}
+.lesson-body h3{font-size:15px;margin:18px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.lesson-body p{margin:10px 0}
+.lesson-body ul,.lesson-body ol{margin:10px 0 10px 22px}
+.lesson-body li{margin:4px 0}
+.lesson-body code{background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent);padding:1px 6px;border-radius:6px;font-size:13px}
+.note{border-left:3px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 10%,transparent);padding:10px 14px;border-radius:8px;margin:14px 0}
+.note.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.note.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.note b{color:var(--ink)}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:12px;background:var(--panel)}
+table.tbl{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
+table.tbl th,table.tbl td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+table.tbl th{background:var(--bg);font-weight:700}
+.codeblock{background:var(--code-bg);border-radius:12px;margin:14px 0;overflow:hidden;box-shadow:var(--shadow)}
+.codeblock .cbhead{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.codeblock .cbhead .t{color:#9fc7a6;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+.codeblock pre{margin:0;padding:14px 16px;color:var(--code-ink);font-size:13px;line-height:1.7;overflow:auto;white-space:pre}
+.tok-key{color:var(--code-key);font-weight:600}.tok-str{color:var(--code-str)}.tok-num{color:var(--code-num)}.tok-com{color:var(--code-com);font-style:italic}
+.exercise{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:22px 0;background:var(--panel)}
+.exercise h3{margin:0 0 6px;color:var(--accent);text-transform:none;letter-spacing:0;font-size:15px}
+.exercise textarea{width:100%;min-height:90px;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical}
+.exercise .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.verdict{font-weight:700;font-size:13px}
+.verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
+.lesson-nav{display:flex;justify-content:space-between;margin-top:40px;gap:10px}
+.termtoggle{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:44;background:linear-gradient(180deg,var(--accent),var(--accent2));color:#fff;border:0;border-radius:12px 0 0 12px;padding:16px 9px;cursor:pointer;font-weight:800;font-size:12px;writing-mode:vertical-rl;letter-spacing:2px;text-transform:uppercase;box-shadow:-5px 0 18px rgba(20,60,30,.22)}
+.termtoggle:hover{filter:brightness(1.08);padding-right:12px}
+.termbackdrop{position:fixed;inset:0;background:rgba(10,20,12,.4);z-index:45;opacity:0;visibility:hidden;transition:opacity .2s}
+.termbackdrop.show{opacity:1;visibility:visible}
+.termpanel{position:fixed;top:0;right:0;bottom:0;width:470px;max-width:93vw;background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 34px rgba(10,30,15,.2);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:46}
+.termpanel.open{transform:none}
+.termpanel .thead{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 10%,transparent),transparent)}
+.termpanel .thead .title{font-weight:800;font-size:14px;letter-spacing:.3px}
+.termpanel .thead .title b{color:var(--accent2)}
+.termpanel .editor{display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+.termpanel .editor textarea{height:170px;border:0;background:var(--code-bg);color:var(--code-ink);padding:12px 14px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical;outline:none}
+.termpanel .editbar{display:flex;gap:8px;padding:9px 12px;align-items:center;flex-wrap:wrap}
+.termpanel .result{flex:1;overflow:auto;padding:12px 14px}
+main{transition:margin-right .3s cubic-bezier(.4,0,.2,1)}
+@media (min-width:1101px){ body.term-open main{margin-right:470px} }
+.result .err{color:var(--bad);font-family:"SF Mono",monospace;font-size:12.5px;white-space:pre-wrap;background:color-mix(in srgb,var(--bad) 8%,transparent);padding:8px 10px;border-radius:8px}
+.result .ok{color:var(--muted);font-size:12px;margin-bottom:6px}
+.result pre.pyout{margin:0;color:var(--code-ink);background:var(--code-bg);padding:10px 12px;border-radius:8px;font-size:12.5px;white-space:pre-wrap;line-height:1.6}
+.quickref{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+.quickref .chip{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:3px 10px;background:var(--panel);cursor:pointer}
+.quickref .chip:hover{border-color:var(--accent)}
+.quickref .chip b{color:var(--accent)}
+.enginebadge{font-size:11px;color:var(--muted);padding:4px 14px;border-bottom:1px solid var(--line)}
+@media (max-width:900px){
+  nav.side{position:fixed;left:0;top:55px;bottom:0;z-index:40;transform:translateX(-100%);transition:transform .25s}
+  nav.side.open{transform:none}
+  .content{padding:20px 16px 50px}
+}
+.menu-btn{display:none}
+@media (max-width:900px){.menu-btn{display:inline-block}}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="btn sm menu-btn" onclick="document.querySelector('nav.side').classList.toggle('open')">☰</button>
+  <div class="logo"><span class="mark">🐍</span><div>Python&nbsp;Lab<small>learn by running real code · G.M.I</small></div></div>
+  <a class="btn sm" href="index.html" title="Back to all languages" style="text-decoration:none">← All labs</a>
+  <div class="spacer"></div>
+  <div class="progresswrap"><div class="progressbar"><span id="progfill"></span></div><small id="progtxt" style="color:var(--muted)">0%</small></div>
+  <button class="btn sm" id="themebtn" title="Toggle theme">◐</button>
+</header>
+
+<div class="shell">
+  <nav class="side" id="side"></nav>
+  <main>
+    <div class="content" id="content"></div>
+    <button class="termtoggle" id="termtoggle" onclick="openTerm()">▦ Python Shell</button>
+    <div class="termbackdrop" id="termbackdrop" onclick="closeTerm()"></div>
+    <aside class="termpanel" id="termpanel" aria-label="Python shell">
+      <div class="thead">
+        <span class="title">Python <b>Shell</b></span>
+        <div class="spacer" style="flex:1"></div>
+        <button class="btn sm" onclick="document.getElementById('pyinput').value='';document.getElementById('result').innerHTML='';" title="Clear">↺ Clear</button>
+        <button class="btn sm" onclick="closeTerm()" title="Close">✕</button>
+      </div>
+      <div class="enginebadge" id="enginebadge">Engine: real CPython via Pyodide — loads on first run (needs internet the first time).</div>
+      <div class="quickref" id="quickref"></div>
+      <div class="editor">
+        <textarea id="pyinput" spellcheck="false" placeholder="print('Hello, ' + 'world')"></textarea>
+        <div class="editbar">
+          <button class="btn primary sm" onclick="runConsole()">► Run</button>
+          <small style="color:var(--muted)"><span class="kbd">Ctrl/⌘+Enter</span></small>
+        </div>
+      </div>
+      <div class="result" id="result"><div class="ok">Output appears here. Press <b>► Run in shell</b> on any example, or type Python and Run.</div></div>
+    </aside>
+  </main>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escA(s){return esc(s).replace(/"/g,'&quot;');}
+var KW=/\b(def|return|if|elif|else|for|while|break|continue|in|not|and|or|is|None|True|False|class|import|from|as|with|try|except|finally|raise|lambda|yield|global|nonlocal|pass|del|assert|async|await|print)\b/g;
+function hlWords(s){return esc(s).replace(KW,'<span class="tok-key">$1</span>');}
+function hl(code){
+  var re=/(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d+\.?\d*\b)/g;
+  var out='',last=0,m;
+  while((m=re.exec(code))){
+    out+=hlWords(code.slice(last,m.index));
+    if(m[1])out+='<span class="tok-com">'+esc(m[1])+'</span>';
+    else if(m[2])out+='<span class="tok-str">'+esc(m[2])+'</span>';
+    else if(m[3])out+='<span class="tok-num">'+esc(m[3])+'</span>';
+    last=re.lastIndex;
+  }
+  out+=hlWords(code.slice(last));
+  return out;
+}
+
+/* ---------- Python engine (Pyodide) ---------- */
+var _py=null,_pyLoading=null,_pyFailed=false;
+function setBadge(t){var b=document.getElementById('enginebadge');if(b)b.textContent=t;}
+function loadPy(){
+  if(_py)return Promise.resolve(_py);
+  if(_pyFailed)return Promise.reject(new Error('unavailable'));
+  if(!_pyLoading){
+    if(typeof loadPyodide==='undefined'){_pyFailed=true;return Promise.reject(new Error('no-script'));}
+    setBadge('Engine: starting CPython… (first load downloads ~6 MB, a few seconds)');
+    _pyLoading=loadPyodide({indexURL:"https://cdn.jsdelivr.net/pyodide/v0.26.2/full/"})
+      .then(function(py){_py=py;setBadge('Engine: real CPython via Pyodide — ready ✓');return py;})
+      .catch(function(e){_pyFailed=true;setBadge('Engine: offline — read lessons & quiz, run code locally with python3.');throw e;});
+  }
+  return _pyLoading;
+}
+async function runPy(code){
+  var py;
+  try{py=await loadPy();}
+  catch(e){return {noengine:true,error:"⚠ Python engine couldn't load (it needs an internet connection the first time). Every lesson and the quiz still work — copy the code and run it locally with python3."};}
+  try{
+    py.runPython("import sys, io\n_b = io.StringIO()\nsys.stdout = _b\nsys.stderr = _b");
+    var err=null;
+    try{ await py.runPythonAsync(code); }
+    catch(e){ err=(e&&e.message)?e.message:String(e); }
+    var out=py.runPython("_b.getvalue()");
+    return {out:out,error:err};
+  }catch(e){return {error:(e&&e.message)?e.message:String(e)};}
+}
+function renderResult(r){
+  var h='';
+  if(r.noengine)return '<div class="err">'+esc(r.error)+'</div>';
+  if(r.out&&r.out.length)h+='<pre class="pyout">'+esc(r.out)+'</pre>';
+  if(r.error)h+='<div class="err">'+esc(r.error)+'</div>';
+  if(!h)h='<div class="ok">(ran — no output. Use <code>print(...)</code> to show something.)</div>';
+  return h;
+}
+function cleanTrace(s){ if(!s)return s; return s; }
+function normOut(r){return (r.out||'').replace(/\s+$/,'').replace(/^\n+/,'');}
+
+/* ---------- code block ---------- */
+function codeblock(code,title){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'python')+'</span><div class="spacer" style="flex:1"></div>'
+    +'<button class="btn sm" onclick="sendToConsole(this)" data-code="'+escA(code)+'">► Run in shell</button></div>'
+    +'<pre>'+hl(code)+'</pre></div>';
+}
+function staticblock(code,title,label){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'python')+'</span><div class="spacer" style="flex:1"></div><span style="color:#8aa; font-size:11px">'+(label||'illustrative · run locally')+'</span></div><pre>'+hl(code)+'</pre></div>';
+}
+function sendToConsole(btn){
+  document.getElementById('pyinput').value=btn.getAttribute('data-code');
+  openTerm();runConsole();
+}
+
+/* ---------- render ---------- */
+var CUR=0;
+function renderSide(){
+  var el=document.getElementById('side');var h='';var part=null,mod=null;
+  LESSONS.forEach(function(L,i){
+    if(L.part!==part){part=L.part;h+='<div class="part">'+esc(part)+'</div>';mod=null;}
+    if(L.module!==mod){mod=L.module;h+='<div class="mod">'+esc(mod)+'</div>';}
+    var done=isDone(i)?' done':'';var active=i===CUR?' active':'';
+    h+='<a class="lesson'+done+active+'" onclick="go('+i+')"><span class="tick"'+(L.ref?' style="border:0;font-size:12px"':'')+'>'+(L.ref?'📘':(isDone(i)?'✓':''))+'</span>'+esc(L.title)+'</a>';
+  });
+  el.innerHTML=h;
+}
+function renderLesson(){
+  var L=LESSONS[CUR];
+  var h='<div class="lesson-head"><div class="crumb">'+esc(L.part)+' · '+esc(L.module)+'</div><h1>'+esc(L.title)+'</h1></div>';
+  h+='<div class="lesson-body">'+L.body+'</div>';
+  if(L.exercise){
+    var ex=L.exercise;
+    h+='<div class="exercise"><h3>✎ Your turn</h3><p>'+ex.prompt+'</p>'
+      +'<textarea id="exin" spellcheck="false">'+esc(ex.starter||'')+'</textarea>'
+      +'<div class="row"><button class="btn primary sm" onclick="checkExercise()">Check answer</button>'
+      +'<button class="btn sm" onclick="runExercise()">Just run it</button>'
+      +(ex.hint?'<button class="btn sm" onclick="document.getElementById(\'hint\').classList.toggle(\'hidden\')">Hint</button>':'')
+      +'<button class="btn sm" onclick="document.getElementById(\'exin\').value=this.getAttribute(\'data-s\');" data-s="'+escA(ex.solution)+'">Reveal solution</button>'
+      +'<span class="verdict" id="exverdict"></span></div>'
+      +(ex.hint?'<div id="hint" class="note hidden" style="margin-top:10px">'+ex.hint+'</div>':'')
+      +'<div id="exresult" style="margin-top:10px"></div></div>';
+  }
+  var isLast=CUR===LESSONS.length-1;
+  var nextBtn=isLast?'':'<button class="btn" onclick="go('+(CUR+1)+')">Next →</button>';
+  var navRight='';
+  if(L.ref||L.exercise||L.id==='quiz'){navRight=nextBtn;}
+  else{navRight=(isDone(CUR)?'<button class="btn" disabled>✓ Completed</button>':'<button class="btn primary" onclick="markRead()">Mark as done ✓</button>')+(nextBtn?' '+nextBtn:'');}
+  h+='<div class="lesson-nav"><button class="btn" onclick="go('+(CUR-1)+')" '+(CUR===0?'disabled':'')+'>← Previous</button><div style="display:flex;gap:8px;align-items:center">'+navRight+'</div></div>';
+  document.getElementById('content').innerHTML=h;
+  document.getElementById('content').scrollTop=0;
+  if(L.onRender)L.onRender();
+}
+function go(i){if(i<0||i>=LESSONS.length)return;CUR=i;renderSide();renderLesson();if(window.innerWidth<=900)document.querySelector('nav.side').classList.remove('open');}
+function markRead(){setDone(CUR);renderLesson();}
+
+/* ---------- exercise ---------- */
+async function checkExercise(){
+  var ex=LESSONS[CUR].exercise;var code=document.getElementById('exin').value;
+  if(!code.trim())return;
+  var v=document.getElementById('exverdict');v.className='verdict';v.textContent='running…';
+  document.getElementById('exresult').innerHTML='<div class="ok">⏳ running…</div>';
+  var got=await runPy(code),want=await runPy(ex.solution);
+  document.getElementById('exresult').innerHTML=renderResult(got);
+  if(got.noengine){v.textContent='';return;}
+  if(got.error){v.className='verdict no';v.textContent='✗ error — check the traceback';return;}
+  if(normOut(got)===normOut(want)){v.className='verdict ok';v.textContent='✓ correct!';setDone(CUR);renderSide();updateProgress();}
+  else{v.className='verdict no';v.textContent='✗ not quite — output doesn\'t match yet.';}
+}
+async function runExercise(){
+  document.getElementById('exresult').innerHTML='<div class="ok">⏳ running…</div>';
+  document.getElementById('exresult').innerHTML=renderResult(await runPy(document.getElementById('exin').value));
+}
+
+/* ---------- console ---------- */
+async function runConsole(){
+  document.getElementById('result').innerHTML='<div class="ok">⏳ running…</div>';
+  document.getElementById('result').innerHTML=renderResult(await runPy(document.getElementById('pyinput').value));
+}
+function openTerm(){document.getElementById('termpanel').classList.add('open');document.body.classList.add('term-open');if(window.innerWidth<=1100)document.getElementById('termbackdrop').classList.add('show');var i=document.getElementById('pyinput');if(i)i.focus();}
+function closeTerm(){document.getElementById('termpanel').classList.remove('open');document.body.classList.remove('term-open');document.getElementById('termbackdrop').classList.remove('show');}
+var QUICK=[['list','print([x*2 for x in range(5)])'],['dict','print({k:v for k,v in zip("abc",[1,2,3])})'],['hash','import hashlib;print(hashlib.sha256(b"hi").hexdigest()[:16])'],['f-str','n=7;print(f"n squared is {n**2}")'],['sum','print(sum(range(1,101)))']];
+function renderQuick(){document.getElementById('quickref').innerHTML=QUICK.map(function(q){return '<span class="chip" onclick="document.getElementById(\'pyinput\').value=this.getAttribute(\'data-c\');runConsole();" data-c="'+escA(q[1])+'"><b>'+esc(q[0])+'</b></span>';}).join('');}
+
+/* ---------- progress ---------- */
+var doneSet=new Set();
+function loadDone(){try{doneSet=new Set(JSON.parse(localStorage.getItem('pylab_done')||'[]'));}catch(e){doneSet=new Set();}}
+function saveDone(){try{localStorage.setItem('pylab_done',JSON.stringify(Array.from(doneSet)));}catch(e){}}
+function isDone(i){return doneSet.has(LESSONS[i].id);}
+function setDone(i){doneSet.add(LESSONS[i].id);saveDone();updateProgress();renderSide();}
+function updateProgress(){var total=LESSONS.filter(function(l){return !l.ref;}).length;var p=Math.round(100*doneSet.size/Math.max(1,total));document.getElementById('progfill').style.width=p+'%';document.getElementById('progtxt').textContent=p+'%';}
+
+/* ---------- theme ---------- */
+document.getElementById('themebtn').onclick=function(){var r=document.documentElement;var cur=r.getAttribute('data-theme');var next=cur==='dark'?'light':(cur==='light'?'dark':'dark');r.setAttribute('data-theme',next);try{localStorage.setItem('pylab_theme',next);}catch(e){}};
+try{var t=localStorage.getItem('pylab_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){if(document.activeElement&&document.activeElement.id==='exin')checkExercise();else runConsole();}});
+
+/* ===================== QUIZ ===================== */
+var QUIZ=[
+ {s:"F",d:"Easy",q:"Which function prints to output in Python 3?",o:["echo()","print()","console.log()","printf()"],c:"print()",e:"print() is the built-in output function."},
+ {s:"F",d:"Easy",q:"How do you write a comment in Python?",o:["// comment","/* comment */","# comment","-- comment"],c:"# comment",e:"Everything after # on a line is a comment."},
+ {s:"F",d:"Easy",q:"What type is 3.14?",o:["int","float","str","decimal"],c:"float",e:"Numbers with a decimal point are floats."},
+ {s:"F",d:"Easy",q:"len('abc') returns...",o:["2","3","'3'","abc"],c:"3",e:"len() returns the number of items/characters."},
+ {s:"F",d:"Easy",q:"How do you start a function definition?",o:["func name()","def name():","function name()","fn name()"],c:"def name():",e:"def introduces a function; the body is indented."},
+ {s:"F",d:"Easy",q:"An f-string is written as...",o:["f\"{x}\"","$\"{x}\"","`${x}`","format(x)"],c:"f\"{x}\"",e:"f-strings interpolate expressions inside {}."},
+ {s:"F",d:"Easy",q:"Which makes a list?",o:["{1,2,3}","(1,2,3)","[1,2,3]","<1,2,3>"],c:"[1,2,3]",e:"Square brackets build a list; {} is set/dict, () is tuple."},
+ {s:"F",d:"Medium",q:"What does [x*2 for x in range(3)] produce?",o:["[0,1,2]","[0,2,4]","[2,4,6]","[0,2,4,6]"],c:"[0,2,4]",e:"range(3) is 0,1,2; each doubled → 0,2,4."},
+ {s:"F",d:"Medium",q:"Indexing 'python'[0] gives...",o:["'p'","'n'","'py'","1"],c:"'p'",e:"Strings are zero-indexed; [0] is the first char."},
+ {s:"F",d:"Medium",q:"A dict is accessed by...",o:["index number only","key","position","regex"],c:"key",e:"Dicts map keys to values: d['key']."},
+ {s:"F",d:"Medium",q:"What does 'abc'[::-1] return?",o:["'abc'","'cba'","error","'a'"],c:"'cba'",e:"[::-1] is the reverse-slice idiom."},
+ {s:"F",d:"Medium",q:"Tuples differ from lists because they are...",o:["faster only","immutable","unordered","typed"],c:"immutable",e:"A tuple can't be changed after creation."},
+ {s:"F",d:"Medium",q:"What does 7 // 2 equal?",o:["3.5","3","4","1"],c:"3",e:"// is floor (integer) division."},
+ {s:"F",d:"Hard",q:"Default mutable arguments (def f(x=[])) are dangerous because...",o:["they are slow","the same list persists across calls","they raise an error","they are read-only"],c:"the same list persists across calls",e:"The default is created once at def time, not per call — a classic bug."},
+ {s:"F",d:"Hard",q:"*args in a signature collects...",o:["keyword arguments into a dict","extra positional arguments into a tuple","nothing","the return value"],c:"extra positional arguments into a tuple",e:"**kwargs collects keyword args into a dict."},
+ {s:"F",d:"Hard",q:"A generator (yield) differs from a list because it...",o:["is always faster","produces values lazily, one at a time","sorts automatically","can't be looped"],c:"produces values lazily, one at a time",e:"Generators are memory-efficient; they compute on demand."},
+ {s:"F",d:"Hard",q:"with open(f) as fh: matters because...",o:["it is shorter","the file is closed automatically even on error","it encrypts the file","it is faster"],c:"the file is closed automatically even on error",e:"Context managers guarantee cleanup."},
+ {s:"F",d:"Hard",q:"is vs == : 'is' compares...",o:["values","identity (same object in memory)","types","length"],c:"identity (same object in memory)",e:"== compares value; is compares object identity."},
+ {s:"F",d:"Impossible",q:"0.1 + 0.2 == 0.3 in Python is...",o:["True","False","raises","None"],c:"False",e:"IEEE-754 float rounding — use math.isclose() instead."},
+ {s:"F",d:"Impossible",q:"In CPython, the GIL means...",o:["Python has no threads","only one thread executes Python bytecode at a time","lists are thread-safe","async is disabled"],c:"only one thread executes Python bytecode at a time",e:"The Global Interpreter Lock limits CPU-bound threading; use multiprocessing or async I/O."},
+ {s:"F",d:"Impossible",q:"a = b = []; a.append(1). What is b?",o:["[]","[1]","None","error"],c:"[1]",e:"a and b bind to the SAME list object."},
+ {s:"F",d:"Impossible",q:"What does {True: 'a', 1: 'b', 1.0: 'c'} end up as?",o:["3 keys","{True:'c'}","{1:'c'}","error"],c:"{True:'c'}",e:"True == 1 == 1.0, so they collapse to one key; the last value ('c') wins, key stays the first (True)."},
+ {s:"S",d:"Easy",q:"eval(user_input) is dangerous because it...",o:["is slow","executes arbitrary code from the input","uses memory","needs internet"],c:"executes arbitrary code from the input",e:"It's remote code execution; use ast.literal_eval for data."},
+ {s:"S",d:"Easy",q:"To safely parse a literal like '[1,2]' from untrusted text, use...",o:["eval()","ast.literal_eval()","exec()","compile()"],c:"ast.literal_eval()",e:"It only parses literals, never executes code."},
+ {s:"S",d:"Easy",q:"Passwords should be hashed with...",o:["md5","sha1","bcrypt/argon2/scrypt","base64"],c:"bcrypt/argon2/scrypt",e:"Slow, salted KDFs; fast hashes and base64 are not password storage."},
+ {s:"S",d:"Easy",q:"For cryptographic tokens, use...",o:["random.random()","the secrets module","time.time()","id()"],c:"the secrets module",e:"random is not cryptographically secure; secrets is."},
+ {s:"S",d:"Medium",q:"subprocess.run(cmd, shell=True) with user input risks...",o:["slowness","command injection","a syntax error","encoding bugs"],c:"command injection",e:"Pass a list of args and shell=False to avoid the shell parsing input."},
+ {s:"S",d:"Medium",q:"pickle.loads() on untrusted data can lead to...",o:["a slow load","arbitrary code execution","a type error only","nothing"],c:"arbitrary code execution",e:"Pickle can invoke __reduce__ to run code; use JSON for untrusted data."},
+ {s:"S",d:"Medium",q:"yaml.load vs yaml.safe_load: the safe one...",o:["is faster","won't construct arbitrary Python objects","ignores errors","allows more types"],c:"won't construct arbitrary Python objects",e:"Plain yaml.load can instantiate objects → RCE; always safe_load untrusted YAML."},
+ {s:"S",d:"Medium",q:"Path traversal (../../etc/passwd) is mitigated by...",o:["str.replace('..','')","validating with os.path.realpath and confining to a base dir","lowercasing","url-encoding"],c:"validating with os.path.realpath and confining to a base dir",e:"Naive string stripping is bypassable; resolve the real path and check it stays under the allowed root."},
+ {s:"S",d:"Hard",q:"Why is 'blacklist the .. substring' an insufficient path-traversal fix?",o:["it is slow","encodings/absolute paths/symlinks bypass it","it blocks valid files","it needs root"],c:"encodings/absolute paths/symlinks bypass it",e:"Canonicalize and compare against the base directory instead of filtering substrings."},
+ {s:"S",d:"Hard",q:"A timing-safe comparison of secrets uses...",o:["==","hmac.compare_digest()","in","is"],c:"hmac.compare_digest()",e:"== can leak length/content via timing; compare_digest is constant-time."},
+ {s:"S",d:"Hard",q:"String-formatting a SQL query with f-strings (f\"...{user}...\") causes...",o:["a Python error","SQL injection","slow queries","nothing"],c:"SQL injection",e:"Use parameterized queries (cursor.execute(sql,(params,))), never f-string interpolation of user data."},
+ {s:"S",d:"Impossible",q:"Python's str.format() on attacker-controlled format strings can leak secrets via...",o:["{0.__class__} / attribute traversal","too many braces","unicode","slow parsing"],c:"{0.__class__} / attribute traversal",e:"Format-string injection can walk object attributes to reach globals/config; never let users control the format string."},
+ {s:"S",d:"Impossible",q:"A malicious package's setup.py / __init__ can run code at...",o:["only when imported manually","install time and import time","never","only on Windows"],c:"install time and import time",e:"Supply-chain risk: pin versions, review deps, and prefer --require-hashes."},
+ {s:"F",d:"Medium",q:"Why use 'with open(...) as f:' to handle files?",o:["it's faster","it auto-closes the file even on error","it encrypts the file","it's required syntax"],c:"it auto-closes the file even on error",e:"The context manager releases the resource at block exit, like RAII."},
+ {s:"F",d:"Hard",q:"A function using 'yield' is a...",o:["decorator","generator (lazy, one value at a time)","lambda","coroutine lock"],c:"generator (lazy, one value at a time)",e:"Generators produce values on demand without building the whole sequence."},
+ {s:"S",d:"Medium",q:"The safe way to run a SQL query with user input in Python is...",o:["an f-string","parameterized queries with ? / %s placeholders","str.format()","concatenation"],c:"parameterized queries with ? / %s placeholders",e:"Placeholders bind values separately so input can't alter the query."},
+ {s:"S",d:"Hard",q:"A server fetching a user-supplied URL risks...",o:["XSS","SSRF (reaching internal services / cloud metadata)","a syntax error","type confusion"],c:"SSRF (reaching internal services / cloud metadata)",e:"Allow-list hosts and block private ranges; 169.254.169.254 leaks cloud creds."},
+ {s:"S",d:"Impossible",q:"Loading an untrusted pickled object with pickle.load() can...",o:["only waste memory","execute arbitrary code during unpickling","never fail","validate types"],c:"execute arbitrary code during unpickling",e:"pickle reconstructs objects and can run __reduce__ — never unpickle untrusted data."}
+];
+var SECNAME={F:"Python Foundations",S:"Python Security"};
+var DCOLOR={Easy:"var(--good)",Medium:"var(--accent2)",Hard:"var(--warn)",Impossible:"var(--bad)"};
+var TIERS=[["F","Easy"],["F","Medium"],["F","Hard"],["F","Impossible"],["S","Easy"],["S","Medium"],["S","Hard"],["S","Impossible"]];
+var QSEQ=[],QI=0,QFIRST=0,QTRIED=false;
+function qshuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function buildQuizSeq(){QSEQ=[];TIERS.forEach(function(t){var g=QUIZ.filter(function(q){return q.s===t[0]&&q.d===t[1];});qshuffle(g);g.forEach(function(q){QSEQ.push(q);});});QI=0;QFIRST=0;}
+function renderQuizStep(){
+  var host=document.getElementById("quizbox");if(!host)return;
+  if(QI>=QSEQ.length){
+    var pct=Math.round(100*QFIRST/QSEQ.length);
+    host.innerHTML='<div class="note" style="text-align:center;font-size:16px"><div style="font-size:40px">\u{1F40D}</div><b>Complete — all '+QSEQ.length+' questions solved.</b><br>First-try correct: <b>'+QFIRST+' / '+QSEQ.length+' ('+pct+'%)</b><br><small style="color:var(--muted)">'+(pct>=80?"Excellent command of Python.":pct>=60?"Strong — review the few that tripped you.":"Good persistence — revisit the lessons and run it again.")+'</small><div style="margin-top:14px"><button class="btn primary" onclick="buildQuizSeq();renderQuizStep();">↺ Restart quiz</button></div></div>';
+    setDone(CUR);renderSide();return;
+  }
+  var q=QSEQ[QI];QTRIED=false;
+  var opts=qshuffle(q.o.slice());
+  var pct=Math.round(100*QI/QSEQ.length);
+  host.innerHTML=
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap"><small style="color:var(--muted);font-weight:700">Question '+(QI+1)+' of '+QSEQ.length+'</small>'
+    +'<span class="chip" style="font-size:11px;border:1px solid '+DCOLOR[q.d]+';border-radius:20px;padding:3px 10px"><b style="color:'+DCOLOR[q.d]+'">'+SECNAME[q.s]+'</b> &middot; <span style="color:'+DCOLOR[q.d]+'">'+q.d+'</span></span></div>'
+    +'<div class="progressbar" style="margin-bottom:18px"><span style="width:'+pct+'%"></span></div>'
+    +'<div class="exercise"><div style="font-size:16px;font-weight:600;margin-bottom:14px">'+esc(q.q)+'</div>'
+    +'<div id="qopts">'+opts.map(function(o){return '<button class="btn qopt" style="display:block;width:100%;text-align:left;margin:7px 0;padding:11px 14px" onclick="answerQuiz(this)" data-v="'+escA(o)+'">'+esc(o)+'</button>';}).join("")
+    +'</div><div id="qfeedback" style="margin-top:12px;min-height:20px"></div><div id="qnext" style="margin-top:12px"></div></div>';
+}
+function answerQuiz(btn){
+  var q=QSEQ[QI],chosen=btn.getAttribute("data-v"),fb=document.getElementById("qfeedback");
+  if(chosen===q.c){
+    btn.style.borderColor="var(--good)";btn.style.background="color-mix(in srgb,var(--good) 15%,transparent)";
+    if(!QTRIED)QFIRST++;
+    var bs=document.querySelectorAll("#qopts button");for(var i=0;i<bs.length;i++)bs[i].disabled=true;
+    fb.innerHTML='<span class="verdict ok">✓ Correct'+(QTRIED?"":" — first try!")+'</span> '+esc(q.e);
+    document.getElementById("qnext").innerHTML='<button class="btn primary" onclick="QI++;renderQuizStep();">'+(QI===QSEQ.length-1?"Finish ✓":"Next question →")+'</button>';
+  }else{
+    QTRIED=true;btn.style.borderColor="var(--bad)";btn.style.background="color-mix(in srgb,var(--bad) 12%,transparent)";btn.disabled=true;
+    fb.innerHTML='<span class="verdict no">✗ Not quite — try another answer.</span>';
+  }
+}
+
+/* ===================== LESSONS ===================== */
+var LESSONS=[
+{id:'intro',part:'Part 1 — Foundations',module:'Getting started',title:'What is Python?',
+ body:`<p><b>Python</b> is a readable, batteries-included language that dominates AI/ML, security tooling, automation, and scripting. It's dynamically typed and runs everywhere. In this lab it runs <b>real CPython</b> in your browser (via Pyodide).</p>
+ <p>Open the <b>Python Shell</b> (right edge) and run your first line:</p>`
+ +codeblock(`print("Hello, " + "world")`)
+ +`<p>Press <b>► Run in shell</b>. The first run takes a few seconds while the engine loads, then it's instant. <code>print()</code> writes to output; <code>+</code> joins strings.</p>
+ <div class="note"><b>The mental model:</b> Python executes top to bottom. Indentation (not braces) defines blocks — consistency matters.</div>`,
+ exercise:{prompt:`Print the exact text <code>Python runs here</code>.`,starter:`print(`,solution:`print("Python runs here")`,hint:`<code>print("Python runs here")</code>`}},
+
+{id:'variables',part:'Part 1 — Foundations',module:'Getting started',title:'Variables & types',
+ body:`<p>No declaration keyword — just assign. Types are inferred and dynamic.</p>`
+ +codeblock(`name = "Ilyas"\nage = 23\npi = 3.14159\nactive = True\nprint(name, age, pi, active)\nprint(type(age), type(pi))`)
+ +`<p>Core types: <code>int</code>, <code>float</code>, <code>str</code>, <code>bool</code>, <code>NoneType</code> (the value <code>None</code>).</p>`
+ +codeblock(`x = None\nprint(x is None)`)
+ +`<div class="note"><b>Naming:</b> use <code>snake_case</code>. Variables are references to objects — assignment binds a name to a value.</div>`,
+ exercise:{prompt:`Assign <code>city = "Fès"</code> and print it.`,starter:`city = `,solution:`city = "Fès"\nprint(city)`,hint:`<code>city = "Fès"</code> then <code>print(city)</code>.`}},
+
+{id:'numbers',part:'Part 1 — Foundations',module:'Getting started',title:'Numbers & operators',
+ body:`<p>Arithmetic: <code>+ - * /</code>, floor <code>//</code>, modulo <code>%</code>, power <code>**</code>.</p>`
+ +codeblock(`print(7 / 2)\nprint(7 // 2)\nprint(7 % 2)\nprint(2 ** 10)`)
+ +`<div class="note warn"><b>Note:</b> <code>/</code> always returns a float in Python 3 (<code>7/2 == 3.5</code>); use <code>//</code> for integer division.</div>`,
+ exercise:{prompt:`Print the remainder of <code>2026 % 7</code>.`,starter:`print(`,solution:`print(2026 % 7)`,hint:`<code>%</code> is modulo → 3.`}},
+
+{id:'strings',part:'Part 1 — Foundations',module:'Working with data',title:'Strings & f-strings',
+ body:`<p>Strings are immutable sequences with many methods. f-strings interpolate with <code>{ }</code>.</p>`
+ +codeblock(`name = "Ilyas"\nprint(f"Hello, {name}! You have {2+3} messages.")\nprint(name.upper())\nprint(len(name))\nprint("a,b,c".split(","))`)
+ +`<p>Slicing works on strings: <code>s[start:stop:step]</code>.</p>`
+ +codeblock(`s = "python"\nprint(s[0], s[-1], s[:3], s[::-1])`)
+ ,
+ exercise:{prompt:`Using an f-string, print <code>3 * 3 = 9</code> by interpolating the computed product (don't hard-code 9).`,starter:`print(f"3 * 3 = `,solution:`print(f"3 * 3 = {3*3}")`,hint:`Put <code>{3*3}</code> inside the f-string.`}},
+
+{id:'conditionals',part:'Part 1 — Foundations',module:'Control flow',title:'Conditionals',
+ body:`<p><code>if / elif / else</code>. Blocks are defined by indentation.</p>`
+ +codeblock(`score = 72\nif score >= 90:\n    print("A")\nelif score >= 60:\n    print("Pass")\nelse:\n    print("Fail")`)
+ +`<div class="note"><b>Truthiness:</b> <code>0</code>, <code>0.0</code>, <code>""</code>, <code>[]</code>, <code>{}</code>, <code>None</code> are falsy; most else is truthy. <code>if items:</code> means "not empty".</div>`,
+ exercise:{prompt:`Set <code>x = 150</code> and print <code>"big"</code> if x &gt; 100 else <code>"small"</code>.`,starter:`x = 150\n`,solution:`x = 150\nprint("big" if x > 100 else "small")`,hint:`Use the conditional expression <code>A if cond else B</code>.`}},
+
+{id:'loops',part:'Part 1 — Foundations',module:'Control flow',title:'Loops',
+ body:`<p><code>for</code> iterates over sequences; <code>range()</code> generates numbers; <code>while</code> repeats on a condition.</p>`
+ +codeblock(`total = 0\nfor i in range(1, 6):\n    total += i\nprint(total)`)
+ +codeblock(`for ch in "abc":\n    print(ch)`)
+ +`<div class="note"><b>range(a, b)</b> is <i>a</i> up to but not including <i>b</i>. <code>range(5)</code> is 0,1,2,3,4.</div>`,
+ exercise:{prompt:`Sum the numbers 1 through 10 with a loop and print the total (55).`,starter:`total = 0\n`,solution:`total = 0\nfor i in range(1, 11):\n    total += i\nprint(total)`,hint:`<code>range(1, 11)</code> covers 1..10.`}},
+
+{id:'functions',part:'Part 1 — Foundations',module:'Functions',title:'Functions',
+ body:`<p>Define reusable logic with <code>def</code>. Parameters can have defaults.</p>`
+ +codeblock(`def square(x):\n    return x * x\n\nprint(square(6))`)
+ +codeblock(`def greet(name, greeting="Hi"):\n    return f"{greeting}, {name}"\n\nprint(greet("Sara"))\nprint(greet("Sara", "Welcome"))`)
+ +`<div class="note bad"><b>Gotcha:</b> never use a mutable default like <code>def f(items=[])</code> — the list is created once and shared across calls. Use <code>None</code> and create inside.</div>`,
+ exercise:{prompt:`Write <code>double(n)</code> returning <code>n*2</code>, and print <code>double(21)</code>.`,starter:`def double(n):\n    \n`,solution:`def double(n):\n    return n * 2\nprint(double(21))`,hint:`<code>return n * 2</code> then <code>print(double(21))</code>.`}},
+
+{id:'comprehensions',part:'Part 1 — Foundations',module:'Functions',title:'Comprehensions & lambdas',
+ body:`<p>Comprehensions build collections concisely — the Pythonic way to transform data.</p>`
+ +codeblock(`squares = [x**2 for x in range(1, 6)]\nprint(squares)\nevens = [x for x in range(10) if x % 2 == 0]\nprint(evens)`)
+ +codeblock(`pairs = {w: len(w) for w in ["red", "blue", "green"]}\nprint(pairs)`)
+ +`<p>Lambdas are small anonymous functions:</p>`
+ +codeblock(`nums = [3, 1, 2]\nprint(sorted(nums, key=lambda n: -n))`)
+ ,
+ exercise:{prompt:`Build a list of the cubes of 1..5 with a comprehension and print it (<code>[1, 8, 27, 64, 125]</code>).`,starter:`print([`,solution:`print([x**3 for x in range(1, 6)])`,hint:`<code>[x**3 for x in range(1, 6)]</code>`}},
+
+{id:'lists',part:'Part 2 — Data structures',module:'Collections',title:'Lists',
+ body:`<p>Ordered, mutable sequences.</p>`
+ +codeblock(`nums = [10, 20, 30]\nnums.append(40)\nnums.insert(0, 5)\nprint(nums)\nprint(nums[0], nums[-1], len(nums))\nprint(30 in nums)`)
+ +codeblock(`a = [1, 2, 3, 4, 5]\nprint(a[1:3])\nprint(sorted([3, 1, 2]))\nprint(sum(a), max(a), min(a))`)
+ ,
+ exercise:{prompt:`Create <code>[3, 1, 2]</code>, sort it ascending, and print it.`,starter:`a = [3, 1, 2]\n`,solution:`a = [3, 1, 2]\na.sort()\nprint(a)`,hint:`<code>a.sort()</code> sorts in place.`}},
+
+{id:'dicts',part:'Part 2 — Data structures',module:'Collections',title:'Dictionaries',
+ body:`<p>Key–value mappings — Python's workhorse structure.</p>`
+ +codeblock(`user = {"name": "Ilyas", "role": "security engineer"}\nprint(user["name"])\nuser["skills"] = ["python", "pentest"]\nprint(user.get("age", "unknown"))\nprint(list(user.keys()))`)
+ +codeblock(`for key, value in user.items():\n    print(key, "->", value)`)
+ ,
+ exercise:{prompt:`Make <code>{"x": 1, "y": 2}</code> and print its keys as a list.`,starter:`d = `,solution:`d = {"x": 1, "y": 2}\nprint(list(d.keys()))`,hint:`<code>list(d.keys())</code>`}},
+
+{id:'tuples-sets',part:'Part 2 — Data structures',module:'Collections',title:'Tuples & sets',
+ body:`<p><b>Tuples</b> are immutable ordered sequences; <b>sets</b> are unordered collections of unique items.</p>`
+ +codeblock(`point = (3, 4)\nx, y = point\nprint(x, y)`)
+ +codeblock(`seen = {1, 2, 2, 3, 3, 3}\nprint(seen)\nseen.add(4)\nprint(3 in seen)\nprint({1,2,3} & {2,3,4})`)
+ +`<div class="note"><b>Use a set</b> to dedupe or test membership fast; use a tuple for fixed records you won't change.</div>`,
+ exercise:{prompt:`Turn the list <code>[1,1,2,3,3]</code> into a set and print how many unique values it has.`,starter:`nums = [1,1,2,3,3]\n`,solution:`nums = [1,1,2,3,3]\nprint(len(set(nums)))`,hint:`<code>len(set(nums))</code> → 3`}},
+
+{id:'oop',part:'Part 3 — Pythonic code',module:'OOP & modules',title:'Classes & objects',
+ body:`<p>Classes bundle data and behavior. <code>__init__</code> is the constructor; <code>self</code> is the instance.</p>`
+ +codeblock(`class Scanner:\n    def __init__(self, target):\n        self.target = target\n        self.findings = []\n    def add(self, f):\n        self.findings.append(f)\n        return self\n    def count(self):\n        return len(self.findings)\n\ns = Scanner("10.0.0.5")\ns.add("open:22").add("open:80")\nprint(s.target, s.count())`)
+ ,
+ exercise:{prompt:`Create the Scanner above, add one finding, and print <code>count()</code> (1).`,starter:`class Scanner:\n    def __init__(self, t):\n        self.findings = []\n    def add(self, f):\n        self.findings.append(f); return self\n    def count(self):\n        return len(self.findings)\n`,solution:`class Scanner:\n    def __init__(self, t):\n        self.findings = []\n    def add(self, f):\n        self.findings.append(f); return self\n    def count(self):\n        return len(self.findings)\ns = Scanner("x")\ns.add("a")\nprint(s.count())`,hint:`Instantiate, <code>.add(...)</code>, then <code>.count()</code>.`}},
+
+{id:'stdlib',part:'Part 3 — Pythonic code',module:'OOP & modules',title:'The standard library',
+ body:`<p>"Batteries included" — import powerful modules without installing anything.</p>`
+ +codeblock(`import math, random, json\nfrom collections import Counter\n\nprint(math.sqrt(144))\nprint(Counter("mississippi"))\nprint(json.dumps({"ok": True}))`)
+ +`<div class="note"><b>Know these:</b> <code>math</code>, <code>random</code>, <code>json</code>, <code>re</code> (regex), <code>datetime</code>, <code>collections</code>, <code>itertools</code>, <code>pathlib</code>, <code>hashlib</code>, <code>secrets</code>.</div>`,
+ exercise:{prompt:`Import <code>math</code> and print <code>math.factorial(5)</code> (120).`,starter:`import math\n`,solution:`import math\nprint(math.factorial(5))`,hint:`<code>math.factorial(5)</code>`}},
+
+{id:'errors',part:'Part 3 — Pythonic code',module:'OOP & modules',title:'Error handling',
+ body:`<p>Catch exceptions with <code>try / except</code>; raise your own with <code>raise</code>.</p>`
+ +codeblock(`def parse_age(s):\n    try:\n        return int(s)\n    except ValueError:\n        return f"not a number: {s}"\n\nprint(parse_age("42"))\nprint(parse_age("abc"))`)
+ +`<div class="note warn"><b>Catch narrowly.</b> Prefer <code>except ValueError</code> over a bare <code>except:</code> — swallowing everything hides real bugs.</div>`,
+ exercise:{prompt:`In a try/except, convert <code>int("xx")</code> and on failure print <code>"bad input"</code>.`,starter:`try:\n    \nexcept ValueError:\n    \n`,solution:`try:\n    int("xx")\nexcept ValueError:\n    print("bad input")`,hint:`<code>int("xx")</code> raises <code>ValueError</code>.`}},
+
+{id:'sec-eval',part:'Part 4 — Python Security',module:'Code execution',title:'eval / exec: the RCE trap',
+ body:`<p>As a security engineer, this is Python's most notorious footgun. <code>eval()</code> and <code>exec()</code> execute arbitrary code — feeding them untrusted input is <b>remote code execution</b>.</p>
+ <h3>The safe way to parse data</h3>
+ <p>Need to turn <code>"[1, 2, 3]"</code> into a list? Use <code>ast.literal_eval</code> — it parses literals only, never executes:</p>`
+ +codeblock(`import ast\ndata = ast.literal_eval("[1, 2, 3]")\nprint(data, type(data))\n# ast.literal_eval("__import__('os').system('id')") would RAISE, not run it`)
+ +`<div class="note bad"><b>Rule:</b> never <code>eval</code>/<code>exec</code> untrusted input. For data → <code>ast.literal_eval</code> or <code>json.loads</code>. For "dynamic behavior" → an explicit allowlist / dispatch dict, never string execution.</div>`,
+ exercise:{prompt:`Use <code>ast.literal_eval</code> to parse <code>"(1, 2)"</code> into a tuple and print it.`,starter:`import ast\n`,solution:`import ast\nprint(ast.literal_eval("(1, 2)"))`,hint:`<code>ast.literal_eval("(1, 2)")</code>`}},
+
+{id:'sec-cmd',part:'Part 4 — Python Security',module:'Injection',title:'Command injection',
+ body:`<p>Building shell commands from user input is classic command injection. The input <code>; rm -rf /</code> or <code>$(…)</code> gets executed by the shell.</p>
+ <h3>Vulnerable vs safe</h3>`
+ +staticblock(`import subprocess\n\n# VULNERABLE — the shell parses user input\nfilename = user_input  # e.g. "x.txt; cat /etc/passwd"\nsubprocess.run(f"cat {filename}", shell=True)\n\n# SAFE — argument list, no shell\nsubprocess.run(["cat", filename], shell=False)`,'python','illustrative · needs an OS shell — run locally')
+ +`<div class="note bad"><b>Defenses:</b> pass a <b>list</b> of arguments with <code>shell=False</code> (the default), validate/allowlist filenames, and never interpolate user input into a shell string. The same rule applies to <code>os.system</code> (avoid it entirely).</div>
+ <p>You can still practice the <i>validation</i> half right here — allowlisting a filename:</p>`
+ +codeblock(`import re\ndef safe_name(name):\n    if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):\n        raise ValueError("rejected: " + name)\n    return name\n\nprint(safe_name("report.txt"))\ntry:\n    safe_name("x.txt; rm -rf /")\nexcept ValueError as e:\n    print(e)`)
+ ,
+ exercise:{prompt:`Write <code>safe_name</code> that allows only <code>[A-Za-z0-9_.-]+</code> and returns the name; print <code>safe_name("data.csv")</code>.`,starter:`import re\ndef safe_name(name):\n    \n`,solution:`import re\ndef safe_name(name):\n    if not re.fullmatch(r"[A-Za-z0-9_.-]+", name):\n        raise ValueError("rejected")\n    return name\nprint(safe_name("data.csv"))`,hint:`Use <code>re.fullmatch(r"[A-Za-z0-9_.-]+", name)</code>.`}},
+
+{id:'sec-deser',part:'Part 4 — Python Security',module:'Deserialization',title:'pickle & unsafe deserialization',
+ body:`<p><code>pickle.loads()</code> on untrusted data is <b>remote code execution</b> — a crafted pickle can run arbitrary code via <code>__reduce__</code> during unpickling. The same danger lives in <code>yaml.load</code> (vs <code>yaml.safe_load</code>).</p>`
+ +staticblock(`import pickle\n# NEVER unpickle untrusted bytes — this can execute code:\n# obj = pickle.loads(attacker_controlled_bytes)\n\n# yaml: always safe_load untrusted input\n# import yaml; data = yaml.safe_load(untrusted)   # not yaml.load`,'python','illustrative · do not run untrusted pickles')
+ +`<p>For untrusted data, use a <b>data-only</b> format like JSON — it can't instantiate arbitrary objects:</p>`
+ +codeblock(`import json\nraw = '{"user": "ilyas", "admin": false}'\nobj = json.loads(raw)\nprint(obj["user"], obj["admin"])`)
+ +`<div class="note bad"><b>Rule:</b> untrusted input → <code>json.loads</code> / <code>yaml.safe_load</code>. Reserve <code>pickle</code> for data you fully control, end to end.</div>`,
+ exercise:{prompt:`Parse the JSON <code>'{"ok": true}'</code> with <code>json.loads</code> and print the value of <code>ok</code>.`,starter:`import json\n`,solution:`import json\nprint(json.loads('{"ok": true}')["ok"])`,hint:`<code>json.loads(...)["ok"]</code>`}},
+
+{id:'sec-crypto',part:'Part 4 — Python Security',module:'Secrets & hashing',title:'Hashing, secrets & timing',
+ body:`<p>Doing crypto right in Python comes down to using the correct module.</p>
+ <h3>Password hashing</h3>
+ <div class="note bad">Never store passwords with <code>md5</code>/<code>sha1</code> (fast, crackable). Use a slow, salted KDF: <code>bcrypt</code>, <code>argon2</code>, or <code>scrypt</code>.</div>`
+ +codeblock(`import hashlib, os\n# scrypt is in the stdlib hashlib — slow & salted\nsalt = os.urandom(16)\ndk = hashlib.scrypt(b"hunter2", salt=salt, n=16384, r=8, p=1, dklen=32)\nprint("derived key length:", len(dk))`)
+ +`<h3>Secure tokens & constant-time compare</h3>`
+ +codeblock(`import secrets, hmac\ntoken = secrets.token_hex(16)\nprint("token:", token[:12], "...")\n# constant-time comparison avoids timing attacks:\nprint(hmac.compare_digest("abc", "abc"))`)
+ +`<div class="note"><b>Rules:</b> tokens → <code>secrets</code> (not <code>random</code>); compare secrets with <code>hmac.compare_digest</code> (not <code>==</code>); hash passwords with a slow KDF and a per-user salt.</div>`,
+ exercise:{prompt:`Use <code>secrets.token_hex(8)</code> to make a token and print its length (16 hex chars).`,starter:`import secrets\n`,solution:`import secrets\nprint(len(secrets.token_hex(8)))`,hint:`<code>token_hex(8)</code> → 16 hex characters.`}},
+
+{id:'fileio',part:'Part 3 — Pythonic code',module:'I/O',title:'Files & context managers',
+ body:`<p>The <code>with</code> statement is Python's RAII — it guarantees cleanup (closing a file, releasing a lock) even if an error fires. Always read/write files inside <code>with</code>.</p>`
+ +codeblock(`with open("/tmp/notes.txt", "w") as f:\n    f.write("recon\\nexploit\\nreport\\n")\n\nwith open("/tmp/notes.txt") as f:\n    lines = f.read().splitlines()\n\nprint(len(lines), "lines")\nprint(lines[1])`)
+ +`<div class="note"><b>Why <code>with</code>:</b> the file closes automatically at the end of the block — no leaked handles, no forgotten <code>close()</code>. The same pattern manages sockets, locks, and database connections.</div>`,
+ exercise:{prompt:`Using <code>with open(...)</code>, write <code>"hi"</code> to <code>/tmp/x.txt</code>, read it back, and <code>print</code> it.`,starter:`with open("/tmp/x.txt", "w") as f:\n    \n`,solution:`with open("/tmp/x.txt","w") as f:\n    f.write("hi")\nwith open("/tmp/x.txt") as f:\n    print(f.read())`,hint:`Open once to write, again to read.`}},
+
+{id:'generators',part:'Part 3 — Pythonic code',module:'Lazy evaluation',title:'Generators & yield',
+ body:`<p>A <b>generator</b> produces values lazily with <code>yield</code> — one at a time, without building the whole sequence in memory. Essential for streaming large data (logs, network, big files).</p>`
+ +codeblock(`def squares(n):\n    for i in range(n):\n        yield i * i\n\ngen = squares(5)\nprint(list(gen))          # [0, 1, 4, 9, 16]\n\n# memory-efficient: never materializes all values at once\ntotal = sum(x for x in squares(1000))\nprint(total)`)
+ +`<div class="note"><b>Lazy = scalable:</b> a generator over a 10 GB log file touches one line at a time. The genexpr <code>(x for x in ...)</code> is the same idea inline.</div>`,
+ exercise:{prompt:`Write a generator <code>evens(n)</code> that yields even numbers 0,2,…&lt;n. Print <code>list(evens(10))</code> → <code>[0, 2, 4, 6, 8]</code>.`,starter:`def evens(n):\n    \n`,solution:`def evens(n):\n    for i in range(0, n, 2):\n        yield i\nprint(list(evens(10)))`,hint:`<code>yield i</code> inside a stepped range.`}},
+
+{id:'decorators',part:'Part 3 — Pythonic code',module:'Higher-order',title:'Decorators',
+ body:`<p>A <b>decorator</b> wraps a function to add behavior — logging, timing, auth checks, caching — without touching the function's body. It's a function that takes a function and returns a new one.</p>`
+ +codeblock(`def shout(fn):\n    def wrapper(*args, **kwargs):\n        return fn(*args, **kwargs).upper()\n    return wrapper\n\n@shout\ndef greet(name):\n    return f"hello {name}"\n\nprint(greet("ilyas"))     # HELLO ILYAS`)
+ +`<div class="note"><b>Everywhere in frameworks:</b> Flask's <code>@app.route</code>, <code>@login_required</code>, <code>@staticmethod</code>, <code>@functools.cache</code> — all decorators. They separate cross-cutting concerns from logic.</div>`,
+ exercise:{prompt:`Write a decorator <code>double</code> that doubles a function's numeric return. Decorate <code>def five(): return 5</code> and print <code>five()</code> → 10.`,starter:`def double(fn):\n    \n`,solution:`def double(fn):\n    def w(*a, **k):\n        return fn(*a, **k) * 2\n    return w\n@double\ndef five():\n    return 5\nprint(five())`,hint:`Return a wrapper that multiplies <code>fn(...)</code> by 2.`}},
+
+{id:'functional',part:'Part 3 — Pythonic code',module:'Higher-order',title:'lambda, map & filter',
+ body:`<p><code>lambda</code> is an inline anonymous function. <code>map</code> transforms every item; <code>filter</code> keeps items matching a predicate. Often a comprehension is clearer, but these shine when passing behavior around.</p>`
+ +codeblock(`nums = [1, 2, 3, 4, 5, 6]\ndoubled = list(map(lambda x: x * 2, nums))\nevens = list(filter(lambda x: x % 2 == 0, nums))\nprint(doubled)\nprint(evens)\n\n# sorting by a key function\nwords = ["bb", "a", "cccc"]\nprint(sorted(words, key=lambda w: len(w)))`),
+ exercise:{prompt:`Use <code>filter</code> + a <code>lambda</code> to keep numbers &gt; 3 from <code>[1,2,3,4,5]</code>, and print the list → <code>[4, 5]</code>.`,starter:`nums = [1,2,3,4,5]\n`,solution:`nums = [1,2,3,4,5]\nprint(list(filter(lambda x: x > 3, nums)))`,hint:`<code>filter(lambda x: x > 3, nums)</code>`}},
+
+{id:'sec-sqli',part:'Part 4 — Python Security',module:'Injection',title:'⚠ SQL injection',
+ body:`<p>Building SQL by string formatting is as dangerous in Python as anywhere. The fix is <b>parameterized queries</b> — the driver binds values separately from the query.</p>`
+ +staticblock(`import sqlite3\ncur = conn.cursor()\n\n# VULNERABLE: f-string / % formatting puts input INTO the query\nname = request.args["name"]\ncur.execute(f"SELECT * FROM users WHERE name = '{name}'")\n# name = ' OR '1'='1   -> returns everything\n\n# SAFE: parameterized — '?' placeholders, values passed separately\ncur.execute("SELECT * FROM users WHERE name = ?", (name,))`,'python','illustrative')
+ +`<div class="note bad"><b>Rule:</b> never use <code>f""</code>, <code>%</code>, <code>.format()</code> or <code>+</code> to put input into a query. Use <code>?</code> (sqlite3), <code>%s</code> with a params tuple (psycopg2/MySQL), or an ORM (SQLAlchemy, Django). Same principle for NoSQL and LDAP.</div>`},
+
+{id:'sec-ssrf',part:'Part 4 — Python Security',module:'Input to sinks',title:'⚠ SSRF & path traversal',
+ body:`<p>Two input-to-sink classes common in Python web services and tools:</p>
+ <p><b>SSRF</b> — the server fetches a URL the user controls, reaching internal services (cloud metadata, admin panels):</p>`
+ +staticblock(`import requests\nurl = request.args["url"]\nr = requests.get(url)        # VULNERABLE\n# url = http://169.254.169.254/latest/meta-data/  -> steals cloud creds\n# FIX: allow-list schemes+hosts, resolve DNS and block private ranges,\n#      disable redirects, use a vetted fetch wrapper.`,'python','illustrative')
+ +`<p><b>Path traversal / zip-slip</b> — user-controlled paths escape the intended directory:</p>`
+ +staticblock(`# VULNERABLE\nopen(os.path.join("/data", request.args["file"]))   # file=../../etc/passwd\n\n# FIX: resolve and verify containment\nbase = os.path.realpath("/data")\np = os.path.realpath(os.path.join(base, user_file))\nif not p.startswith(base + os.sep): raise ValueError("traversal")`,'python','illustrative')
+ +`<div class="note bad"><b>Common thread:</b> validate and canonicalize anything that becomes a URL or a filesystem path. Allow-list; never blocklist.</div>`},
+
+{id:'sec-offensive',part:'Part 4 — Python Security',module:'Tooling',title:'Python as a security tool',
+ body:`<p>Python is the lingua franca of security tooling — fast to write, batteries included. Understanding these building blocks matters for both writing tools and recognizing malicious scripts. <i>(Illustrative.)</i></p>`
+ +staticblock(`import socket\n# a trivial TCP port scanner\ndef scan(host, ports):\n    open_ports = []\n    for p in ports:\n        s = socket.socket()\n        s.settimeout(0.3)\n        if s.connect_ex((host, p)) == 0:\n            open_ports.append(p)\n        s.close()\n    return open_ports\n\n# requests for web recon, scapy for packets, paramiko for SSH,\n# pwntools for exploitation, impacket for Windows/AD protocols.`,'python','illustrative')
+ +`<div class="note bad"><b>Dual-use & supply chain:</b> the same ecosystem is abused — typosquatted PyPI packages, malicious <code>setup.py</code>, and <b>pickle</b>d ML models that execute code on load. Pin and hash dependencies (<code>pip install --require-hashes</code>), review <code>setup.py</code>, and never <code>pickle.load</code> or load a model from an untrusted source.</div>`},
+{id:'cheatsheet',ref:true,part:'Reference',module:'Reference',title:'📘 Cheat sheet',
+ body:`<p>One-screen reference. Open the shell and try any of these.</p>
+ <h2>Basics</h2>
+ <table class="tbl"><tr><th>Syntax</th><th>Meaning</th></tr>
+ <tr><td><code>x = 5</code></td><td>assign (no keyword)</td></tr>
+ <tr><td><code>f"{x}"</code></td><td>f-string interpolation</td></tr>
+ <tr><td><code>def f(a, b=1):</code></td><td>function with default</td></tr>
+ <tr><td><code>lambda x: x+1</code></td><td>anonymous function</td></tr></table>
+ <h2>Collections</h2>
+ <table class="tbl"><tr><th>Type</th><th>Literal</th></tr>
+ <tr><td>list (mutable)</td><td><code>[1, 2, 3]</code></td></tr>
+ <tr><td>tuple (immutable)</td><td><code>(1, 2)</code></td></tr>
+ <tr><td>dict</td><td><code>{"k": v}</code></td></tr>
+ <tr><td>set (unique)</td><td><code>{1, 2, 3}</code></td></tr>
+ <tr><td>comprehension</td><td><code>[x*2 for x in xs if x]</code></td></tr></table>
+ <h2>Idioms</h2>
+ <table class="tbl"><tr><th>Expr</th><th>Does</th></tr>
+ <tr><td><code>s[::-1]</code></td><td>reverse</td></tr>
+ <tr><td><code>len(set(xs))</code></td><td>count unique</td></tr>
+ <tr><td><code>for k,v in d.items()</code></td><td>iterate dict</td></tr>
+ <tr><td><code>with open(f) as fh:</code></td><td>auto-closing file</td></tr></table>
+ <h2>Security quick rules</h2>
+ <table class="tbl"><tr><th>Do</th><th>Not</th></tr>
+ <tr><td><code>ast.literal_eval(s)</code></td><td><code>eval(s)</code> / <code>exec(s)</code></td></tr>
+ <tr><td><code>subprocess.run([...], shell=False)</code></td><td><code>shell=True</code> with input</td></tr>
+ <tr><td><code>json.loads</code> / <code>yaml.safe_load</code></td><td><code>pickle.loads</code> / <code>yaml.load</code></td></tr>
+ <tr><td><code>secrets.token_hex()</code></td><td><code>random</code> for tokens</td></tr>
+ <tr><td><code>hmac.compare_digest</code></td><td><code>==</code> on secrets</td></tr>
+ <tr><td>scrypt/bcrypt/argon2 + salt</td><td>md5 / sha1 passwords</td></tr></table>`},
+
+{id:'quiz',part:'Reference',module:'Assessment',title:'🎯 Quiz',
+ body:`<p>Shuffled questions across Python foundations and security, Easy → Impossible. Each must be answered correctly to advance; your <b>first-try</b> score is tracked.</p><div id="quizbox"></div>`,
+ onRender:function(){buildQuizSeq();renderQuizStep();}}
+];
+
+/* ---------- boot ---------- */
+loadDone();renderSide();renderQuick();updateProgress();go(0);
+</script>
+</body>
+</html>

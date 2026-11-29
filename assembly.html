@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assembly Lab — Learn by Running a CPU</title>
+<meta name="description" content="An interactive assembly course with a real animated CPU emulator: registers, memory, the stack, control flow, then the security side. Part of the G.M.I programming-languages series.">
+<style>
+:root{
+  --bg:#e9f7f4; --panel:#f5fdfb; --ink:#0f302b; --muted:#4f7a72; --line:#c8e8e1;
+  --accent:#0d9488; --accent2:#2dd4bf; --good:#15a34a; --bad:#e11d48; --warn:#d97706;
+  --code-bg:#07211d; --code-ink:#cfeee7; --code-key:#5eead4; --code-str:#ffd98a; --code-num:#ffc46b; --code-com:#6f9c93;
+  --radius:14px; --shadow:0 6px 24px rgba(10,80,70,.13);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#071815; --panel:#0c221e; --ink:#d9f5ef; --muted:#7fb3aa; --line:#1d4038;
+    --accent:#2dd4bf; --accent2:#0d9488; --code-bg:#051512; --shadow:0 6px 24px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#071815; --panel:#0c221e; --ink:#d9f5ef; --muted:#7fb3aa; --line:#1d4038;
+  --accent:#2dd4bf; --accent2:#0d9488; --code-bg:#051512; --shadow:0 6px 24px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
+code,pre,.mono{font-family:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+a{color:var(--accent);text-decoration:none}
+.hidden{display:none !important}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
+.logo .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#2dd4bf,#0f766e);display:grid;place-items:center;color:#042f2a;font-weight:800;font-size:12px}
+.logo small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:.5px}
+header .spacer{flex:1}
+.progresswrap{display:flex;align-items:center;gap:10px;min-width:180px}
+.progressbar{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.progressbar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#042f2a;border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn:disabled{opacity:.75;cursor:default}
+.btn.qopt:hover:not(:disabled){border-color:var(--accent);background:var(--bg)}
+.shell{flex:1;display:flex;min-height:0}
+nav.side{width:290px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 10px}
+.side .part{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:16px 10px 6px;font-weight:800}
+.side .mod{font-size:12px;color:var(--muted);margin:10px 10px 2px;font-weight:700}
+.side a.lesson{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;color:var(--ink);cursor:pointer;font-size:13.5px}
+.side a.lesson:hover{background:var(--bg)}
+.side a.lesson.active{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-weight:700}
+.side a.lesson .tick{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex-shrink:0;display:grid;place-items:center;font-size:10px}
+.side a.lesson.done .tick{background:var(--good);border-color:var(--good);color:#fff}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.content{flex:1;overflow:auto;padding:30px 40px 60px;max-width:860px;width:100%;margin:0 auto}
+.lesson-head .crumb{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.lesson-head h1{font-size:28px;margin:6px 0 4px}
+.lesson-body h2{font-size:19px;margin:26px 0 8px}
+.lesson-body h3{font-size:15px;margin:18px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.lesson-body p{margin:10px 0}
+.lesson-body ul,.lesson-body ol{margin:10px 0 10px 22px}
+.lesson-body li{margin:4px 0}
+.lesson-body code{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);padding:1px 6px;border-radius:6px;font-size:13px}
+.note{border-left:3px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 14%,transparent);padding:10px 14px;border-radius:8px;margin:14px 0}
+.note.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.note.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.note b{color:var(--ink)}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:12px;background:var(--panel)}
+table.tbl{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
+table.tbl th,table.tbl td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+table.tbl th{background:var(--bg);font-weight:700}
+.codeblock{background:var(--code-bg);border-radius:12px;margin:14px 0;overflow:hidden;box-shadow:var(--shadow)}
+.codeblock .cbhead{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.codeblock .cbhead .t{color:#7fcabf;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+.codeblock pre{margin:0;padding:14px 16px;color:var(--code-ink);font-size:13px;line-height:1.7;overflow:auto;white-space:pre}
+.tok-key{color:var(--code-key);font-weight:600}.tok-str{color:var(--code-str)}.tok-num{color:var(--code-num)}.tok-com{color:var(--code-com);font-style:italic}.tok-lbl{color:#ffa9d6;font-weight:600}
+.exercise{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:22px 0;background:var(--panel)}
+.exercise h3{margin:0 0 6px;color:var(--accent);text-transform:none;letter-spacing:0;font-size:15px}
+.exercise textarea{width:100%;min-height:110px;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical}
+.exercise .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.verdict{font-weight:700;font-size:13px}
+.verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
+.exout{margin-top:10px;background:var(--code-bg);color:var(--code-ink);border-radius:8px;padding:10px 12px;font-family:"SF Mono",monospace;font-size:12.5px;white-space:pre-wrap;min-height:10px}
+.lesson-nav{display:flex;justify-content:space-between;margin-top:40px;gap:10px}
+.termtoggle{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:44;background:linear-gradient(180deg,var(--accent),var(--accent2));color:#042f2a;border:0;border-radius:12px 0 0 12px;padding:16px 9px;cursor:pointer;font-weight:800;font-size:12px;writing-mode:vertical-rl;letter-spacing:2px;text-transform:uppercase;box-shadow:-5px 0 18px rgba(10,80,70,.22)}
+.termtoggle:hover{filter:brightness(1.08);padding-right:12px}
+.termbackdrop{position:fixed;inset:0;background:rgba(5,20,18,.4);z-index:45;opacity:0;visibility:hidden;transition:opacity .2s}
+.termbackdrop.show{opacity:1;visibility:visible}
+.termpanel{position:fixed;top:0;right:0;bottom:0;width:500px;max-width:95vw;background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 34px rgba(8,40,34,.25);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:46}
+.termpanel.open{transform:none}
+.termpanel .thead{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),transparent)}
+.termpanel .thead .title{font-weight:800;font-size:14px;letter-spacing:.3px}
+.termpanel .thead .title b{color:var(--accent2)}
+.termpanel .editor{display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+.termpanel .editor textarea{height:150px;border:0;background:var(--code-bg);color:var(--code-ink);padding:12px 14px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical;outline:none}
+.termpanel .editbar{display:flex;gap:8px;padding:9px 12px;align-items:center;flex-wrap:wrap}
+.cpuwrap{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:12px}
+.cpusec{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:800;margin-bottom:-4px}
+.regrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.reg{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;transition:background .3s,color .3s}
+.reg .rn{font-size:10px;color:var(--accent2);text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.reg .rv{font-size:16px;color:var(--code-ink);font-weight:800;font-family:"SF Mono",monospace}
+.reg.flash{background:var(--accent);border-color:var(--accent)}
+.reg.flash .rv,.reg.flash .rn{color:#042f2a}
+.flags{display:flex;gap:8px}
+.flag{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-family:"SF Mono",monospace;font-size:12px;color:var(--code-ink)}
+.flag b{color:var(--accent2)}
+.flag.on{border-color:var(--accent);color:var(--accent)}
+.memgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+.cell{background:var(--code-bg);border:1px solid var(--line);border-radius:6px;padding:4px 2px;text-align:center;transition:background .3s,color .3s}
+.cell .ca{color:var(--muted);font-size:9px;font-family:monospace}
+.cell .cv{color:var(--code-ink);font-weight:800;font-size:12px;font-family:"SF Mono",monospace}
+.cell.sp{border-color:var(--accent2);box-shadow:0 0 0 1px var(--accent2) inset}
+.cell.flash{background:var(--accent);border-color:var(--accent)}
+.cell.flash .cv,.cell.flash .ca{color:#042f2a}
+.asmout{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-family:"SF Mono",monospace;font-size:13px;color:var(--accent2);min-height:20px}
+.listing{background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:6px;font-family:"SF Mono",monospace;font-size:12px;max-height:180px;overflow:auto}
+.listing .li{padding:2px 8px;border-radius:4px;color:var(--code-ink);white-space:pre}
+.listing .li.cur{background:var(--accent);color:#042f2a;font-weight:700}
+.listing .li.lbl{color:#ffa9d6}
+main{transition:margin-right .3s cubic-bezier(.4,0,.2,1)}
+@media (min-width:1101px){ body.term-open main{margin-right:500px} }
+@media (max-width:900px){
+  nav.side{position:fixed;left:0;top:55px;bottom:0;z-index:40;transform:translateX(-100%);transition:transform .25s}
+  nav.side.open{transform:none}
+  .content{padding:20px 16px 50px}
+}
+.menu-btn{display:none}
+@media (max-width:900px){.menu-btn{display:inline-block}}
+</style>
+</head>
+<body>
+<header>
+  <button class="btn sm menu-btn" onclick="document.querySelector('nav.side').classList.toggle('open')">☰</button>
+  <div class="logo"><span class="mark">⚙</span><div>Assembly&nbsp;Lab<small>learn by running a CPU · G.M.I</small></div></div>
+  <a class="btn sm" href="index.html" title="Back to all languages" style="text-decoration:none">← All labs</a>
+  <div class="spacer"></div>
+  <div class="progresswrap"><div class="progressbar"><span id="progfill"></span></div><small id="progtxt" style="color:var(--muted)">0%</small></div>
+  <button class="btn sm" id="themebtn" title="Toggle theme">◐</button>
+</header>
+<div class="shell">
+  <nav class="side" id="side"></nav>
+  <main>
+    <div class="content" id="content"></div>
+    <button class="termtoggle" id="termtoggle" onclick="openTerm()">▦ CPU</button>
+    <div class="termbackdrop" id="termbackdrop" onclick="closeTerm()"></div>
+    <aside class="termpanel" id="termpanel" aria-label="CPU emulator">
+      <div class="thead">
+        <span class="title">CPU <b>Emulator</b></span>
+        <div class="spacer" style="flex:1"></div>
+        <button class="btn sm" onclick="resetCPU()" title="Reset registers & memory">↺ Reset</button>
+        <button class="btn sm" onclick="closeTerm()" title="Close">✕</button>
+      </div>
+      <div class="editor">
+        <textarea id="asminput" spellcheck="false" placeholder="MOV AX, 5&#10;MOV BX, 3&#10;ADD AX, BX&#10;PRINT AX&#10;HLT"></textarea>
+        <div class="editbar">
+          <button class="btn primary sm" onclick="runCPU()">► Run</button>
+          <button class="btn sm" onclick="stepCPU()">⏭ Step</button>
+          <button class="btn sm" onclick="resetCPU()">↺ Reset</button>
+          <small style="color:var(--muted)">Step to watch it animate</small>
+        </div>
+      </div>
+      <div class="cpuwrap">
+        <div><div class="cpusec">Registers</div><div class="regrow" id="regs"></div></div>
+        <div><div class="cpusec">Flags</div><div class="flags" id="flags"></div></div>
+        <div><div class="cpusec">Memory (stack grows down from 16)</div><div class="memgrid" id="memgrid"></div></div>
+        <div><div class="cpusec">Output (PRINT)</div><div class="asmout" id="asmout"></div></div>
+        <div><div class="cpusec">Program</div><div class="listing" id="listing"></div></div>
+      </div>
+    </aside>
+  </main>
+</div>
+<script>
+/* ============ Tiny CPU / assembler (testable, no DOM) ============ */
+/* A teaching assembly: registers AX BX CX DX SP IP, flags ZF SF, 16 memory cells, a stack. */
+function assemble(src){
+  var lines=src.split('\n'),prog=[],labels=Object.create(null),err=null;
+  for(var i=0;i<lines.length;i++){
+    var line=lines[i].replace(/;.*$/,'').trim();
+    if(line==='')continue;
+    var lm=line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)$/);
+    if(lm){ if(labels[lm[1]]!==undefined){err='duplicate label: '+lm[1];} labels[lm[1]]=prog.length; line=lm[2].trim(); if(line==='')continue; }
+    var sp=line.search(/\s/),op,rest;
+    if(sp<0){op=line;rest='';}else{op=line.slice(0,sp);rest=line.slice(sp+1);}
+    var args=rest.trim()===''?[]:rest.split(',').map(function(x){return x.trim();});
+    prog.push({op:op.toUpperCase(),args:args,line:i+1,text:lines[i].trim()});
+  }
+  return {prog:prog,labels:labels,error:err};
+}
+function CPU(asm){ this.prog=asm.prog; this.labels=asm.labels; this.MEMN=16; this.reset(); }
+CPU.prototype.reset=function(){ this.mem=new Array(this.MEMN); for(var i=0;i<this.MEMN;i++)this.mem[i]=0; this.regs={AX:0,BX:0,CX:0,DX:0,SP:this.MEMN,IP:0}; this.flags={ZF:0,SF:0}; this.ip=0; this.output=[]; this.halted=false; this.error=null; };
+CPU.prototype.isReg=function(t){ return this.regs[t.toUpperCase()]!==undefined; };
+CPU.prototype.addr=function(tok){ var inner=tok.slice(1,-1).trim(); if(this.isReg(inner))return this.regs[inner.toUpperCase()]; if(/^-?\d+$/.test(inner))return parseInt(inner,10); throw new Error('bad address '+tok); };
+CPU.prototype.val=function(tok){ tok=tok.trim();
+  if(tok[0]==='['&&tok[tok.length-1]===']'){ var a=this.addr(tok); if(a<0||a>=this.MEMN)throw new Error('memory read out of range: '+a); return this.mem[a]; }
+  if(this.isReg(tok))return this.regs[tok.toUpperCase()];
+  if(/^-?\d+$/.test(tok))return parseInt(tok,10);
+  if(tok[0]==='#'&&/^-?\d+$/.test(tok.slice(1)))return parseInt(tok.slice(1),10);
+  if(/^0x[0-9a-fA-F]+$/.test(tok))return parseInt(tok,16);
+  throw new Error('bad operand "'+tok+'"');
+};
+CPU.prototype.setv=function(tok,v){ tok=tok.trim(); v=v|0;
+  if(tok[0]==='['&&tok[tok.length-1]===']'){ var a=this.addr(tok); if(a<0||a>=this.MEMN)throw new Error('memory write out of range: '+a); this.mem[a]=v; return 'M'+a; }
+  if(this.isReg(tok)){ this.regs[tok.toUpperCase()]=v; return tok.toUpperCase(); }
+  throw new Error('cannot write to "'+tok+'"');
+};
+CPU.prototype.setFlags=function(v){ this.flags.ZF=(v===0)?1:0; this.flags.SF=(v<0)?1:0; };
+CPU.prototype.label=function(name){ name=name.trim(); if(this.labels[name]===undefined)throw new Error('unknown label "'+name+'"'); return this.labels[name]; };
+CPU.prototype.exec=function(ins){ var op=ins.op,a=ins.args,v;
+  switch(op){
+    case 'MOV': this.setv(a[0],this.val(a[1])); return false;
+    case 'ADD': v=this.val(a[0])+this.val(a[1]); this.setv(a[0],v); this.setFlags(v); return false;
+    case 'SUB': v=this.val(a[0])-this.val(a[1]); this.setv(a[0],v); this.setFlags(v); return false;
+    case 'MUL': v=this.val(a[0])*this.val(a[1]); this.setv(a[0],v); this.setFlags(v); return false;
+    case 'INC': v=this.val(a[0])+1; this.setv(a[0],v); this.setFlags(v); return false;
+    case 'DEC': v=this.val(a[0])-1; this.setv(a[0],v); this.setFlags(v); return false;
+    case 'AND': v=this.val(a[0])&this.val(a[1]); this.setv(a[0],v); this.setFlags(v); return false;
+    case 'OR': v=this.val(a[0])|this.val(a[1]); this.setv(a[0],v); this.setFlags(v); return false;
+    case 'XOR': v=this.val(a[0])^this.val(a[1]); this.setv(a[0],v); this.setFlags(v); return false;
+    case 'NOT': v=~this.val(a[0]); this.setv(a[0],v); this.setFlags(v); return false;
+    case 'NEG': v=-this.val(a[0]); this.setv(a[0],v); this.setFlags(v); return false;
+    case 'SHL': v=this.val(a[0])<<this.val(a[1]); this.setv(a[0],v); this.setFlags(v); return false;
+    case 'SHR': v=this.val(a[0])>>this.val(a[1]); this.setv(a[0],v); this.setFlags(v); return false;
+    case 'DIV': { var dv=this.val(a[1]); if(dv===0)throw new Error('divide by zero'); v=Math.trunc(this.val(a[0])/dv); this.setv(a[0],v); this.setFlags(v); return false; }
+    case 'MOD': { var dm=this.val(a[1]); if(dm===0)throw new Error('divide by zero'); v=this.val(a[0])%dm; this.setv(a[0],v); this.setFlags(v); return false; }
+    case 'XCHG': { var x0=this.val(a[0]),x1=this.val(a[1]); this.setv(a[0],x1); this.setv(a[1],x0); return false; }
+    case 'CMP': this.setFlags(this.val(a[0])-this.val(a[1])); return false;
+    case 'JMP': this.ip=this.label(a[0]); return true;
+    case 'JE': case 'JZ': if(this.flags.ZF){this.ip=this.label(a[0]);return true;} return false;
+    case 'JNE': case 'JNZ': if(!this.flags.ZF){this.ip=this.label(a[0]);return true;} return false;
+    case 'JG': if(!this.flags.ZF&&!this.flags.SF){this.ip=this.label(a[0]);return true;} return false;
+    case 'JGE': if(!this.flags.SF){this.ip=this.label(a[0]);return true;} return false;
+    case 'JL': if(this.flags.SF){this.ip=this.label(a[0]);return true;} return false;
+    case 'JLE': if(this.flags.ZF||this.flags.SF){this.ip=this.label(a[0]);return true;} return false;
+    case 'PUSH': this.regs.SP--; if(this.regs.SP<0)throw new Error('stack overflow'); this.mem[this.regs.SP]=this.val(a[0]); return false;
+    case 'POP': if(this.regs.SP>=this.MEMN)throw new Error('stack underflow'); this.setv(a[0],this.mem[this.regs.SP]); this.regs.SP++; return false;
+    case 'CALL': this.regs.SP--; if(this.regs.SP<0)throw new Error('stack overflow'); this.mem[this.regs.SP]=this.ip+1; this.ip=this.label(a[0]); return true;
+    case 'RET': if(this.regs.SP>=this.MEMN)throw new Error('ret with empty stack'); this.ip=this.mem[this.regs.SP]; this.regs.SP++; return true;
+    case 'PRINT': case 'OUT': this.output.push(this.val(a[0])); return false;
+    case 'HLT': case 'HALT': this.halted=true; return false;
+    case 'NOP': return false;
+    default: throw new Error('unknown instruction "'+op+'"');
+  }
+};
+CPU.prototype.step=function(){
+  if(this.halted)return {done:true};
+  if(this.ip<0||this.ip>=this.prog.length){ this.halted=true; return {done:true}; }
+  var ins=this.prog[this.ip]; var before={regs:Object.assign({},this.regs),mem:this.mem.slice(),flags:Object.assign({},this.flags)};
+  var jumped;
+  try{ jumped=this.exec(ins); }
+  catch(e){ this.halted=true; this.error=e.message; return {error:e.message,line:ins.line,sourceLine:ins.line}; }
+  if(!jumped&&!this.halted)this.ip++;
+  this.regs.IP=this.ip;
+  // diff for animation
+  var changed=[];
+  for(var r in this.regs)if(this.regs[r]!==before.regs[r]&&r!=='IP')changed.push(r);
+  for(var i=0;i<this.MEMN;i++)if(this.mem[i]!==before.mem[i])changed.push('M'+i);
+  return {done:this.halted,line:ins.line,sourceLine:ins.line,changed:changed,executedIndex:this.prog.indexOf(ins)};
+};
+CPU.prototype.run=function(maxSteps){ maxSteps=maxSteps||100000; var n=0; while(!this.halted){ if(n++>maxSteps){ this.error='step limit exceeded (infinite loop?)'; this.halted=true; break; } var r=this.step(); if(r.error)break; } return {output:this.output.slice(),error:this.error}; };
+
+/* ============ UI layer ============ */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escA(s){return esc(s).replace(/"/g,'&quot;');}
+var MNEM=/\b(MOV|ADD|SUB|MUL|DIV|MOD|INC|DEC|AND|OR|XOR|NOT|NEG|SHL|SHR|XCHG|CMP|JMP|JE|JZ|JNE|JNZ|JG|JGE|JL|JLE|PUSH|POP|CALL|RET|PRINT|OUT|HLT|HALT|NOP)\b/g;
+function hl(code){
+  return code.split('\n').map(function(line){
+    var ci=line.indexOf(';'); var body=ci<0?line:line.slice(0,ci); var com=ci<0?'':line.slice(ci);
+    var h=esc(body)
+      .replace(/^(\s*)([A-Za-z_][A-Za-z0-9_]*)(\s*:)/,'$1<span class="tok-lbl">$2</span>$3')
+      .replace(MNEM,'<span class="tok-key">$1</span>')
+      .replace(/\b(AX|BX|CX|DX|SP|IP)\b/g,'<span class="tok-num">$1</span>')
+      .replace(/(^|[\s,\[])(-?\d+)\b/g,'$1<span class="tok-num">$2</span>');
+    return h+(com?'<span class="tok-com">'+esc(com)+'</span>':'');
+  }).join('\n');
+}
+function codeblock(code,title){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'asm')+'</span><div class="spacer" style="flex:1"></div>'
+    +'<button class="btn sm" onclick="sendToCPU(this)" data-code="'+escA(code)+'">► Load in CPU</button></div>'
+    +'<pre>'+hl(code)+'</pre></div>';
+}
+function sendToCPU(btn){ document.getElementById('asminput').value=btn.getAttribute('data-code'); openTerm(); buildCPU(); }
+
+/* ---------- CPU visualizer ---------- */
+var ASM={cpu:null,src:null,anim:null};
+function buildCPU(){ var src=document.getElementById('asminput').value; var a=assemble(src); if(a.error){ ASM.cpu=null; renderCPU([]); document.getElementById('asmout').textContent='Assembly error: '+a.error; return null; } ASM.cpu=new CPU(a); ASM.src=src; renderCPU([]); return ASM.cpu; }
+function ensureCPU(){ if(!ASM.cpu||ASM.src!==document.getElementById('asminput').value)return buildCPU(); return ASM.cpu; }
+function resetCPU(){ stopAnim(); buildCPU(); }
+function stepCPU(){ stopAnim(); var c=ensureCPU(); if(!c)return; var r=c.step(); renderCPU(r.changed||[]); if(r.error)document.getElementById('asmout').textContent='Runtime error (line '+r.line+'): '+r.error; }
+function runCPU(){ stopAnim(); var c=buildCPU(); if(!c)return; ASM.anim=setInterval(function(){ if(!ASM.cpu||ASM.cpu.halted){ stopAnim(); renderCPU([]); return; } var r=ASM.cpu.step(); renderCPU(r.changed||[]); if(r.error){ document.getElementById('asmout').textContent='Runtime error (line '+r.line+'): '+r.error; stopAnim(); } if(ASM.cpu.halted)stopAnim(); },340); }
+function stopAnim(){ if(ASM.anim){clearInterval(ASM.anim);ASM.anim=null;} }
+function renderCPU(changed){
+  changed=changed||[];
+  var c=ASM.cpu;
+  var regs=document.getElementById('regs'),flags=document.getElementById('flags'),mg=document.getElementById('memgrid'),ls=document.getElementById('listing');
+  if(!c){ regs.innerHTML='';flags.innerHTML='';mg.innerHTML='';ls.innerHTML=''; return; }
+  regs.innerHTML=['AX','BX','CX','DX','SP','IP'].map(function(r){ return '<div class="reg'+(changed.indexOf(r)>=0?' flash':'')+'"><div class="rn">'+r+'</div><div class="rv">'+c.regs[r]+'</div></div>'; }).join('');
+  flags.innerHTML=['ZF','SF'].map(function(f){ return '<div class="flag'+(c.flags[f]?' on':'')+'"><b>'+f+'</b> '+c.flags[f]+'</div>'; }).join('');
+  var m=''; for(var i=0;i<c.MEMN;i++){ m+='<div class="cell'+(changed.indexOf('M'+i)>=0?' flash':'')+(c.regs.SP===i?' sp':'')+'"><div class="ca">'+i+'</div><div class="cv">'+c.mem[i]+'</div></div>'; }
+  mg.innerHTML=m;
+  document.getElementById('asmout').textContent=c.output.length?c.output.join('   '):(c.halted?'(halted)':'(ready — press Step or Run)');
+  ls.innerHTML=c.prog.map(function(ins,idx){ var cur=(idx===c.ip&&!c.halted); return '<div class="li'+(cur?' cur':'')+'">'+(cur?'▶ ':'  ')+esc(ins.text)+'</div>'; }).join('');
+}
+
+/* ---------- render ---------- */
+var CUR=0;
+function renderSide(){
+  var el=document.getElementById('side');var h='';var part=null,mod=null;
+  LESSONS.forEach(function(L,i){
+    if(L.part!==part){part=L.part;h+='<div class="part">'+esc(part)+'</div>';mod=null;}
+    if(L.module!==mod){mod=L.module;h+='<div class="mod">'+esc(mod)+'</div>';}
+    var done=isDone(i)?' done':'';var active=i===CUR?' active':'';
+    h+='<a class="lesson'+done+active+'" onclick="go('+i+')"><span class="tick"'+(L.ref?' style="border:0;font-size:12px"':'')+'>'+(L.ref?'📘':(isDone(i)?'✓':''))+'</span>'+esc(L.title)+'</a>';
+  });
+  el.innerHTML=h;
+}
+function renderLesson(){
+  var L=LESSONS[CUR];
+  var h='<div class="lesson-head"><div class="crumb">'+esc(L.part)+' · '+esc(L.module)+'</div><h1>'+esc(L.title)+'</h1></div>';
+  h+='<div class="lesson-body">'+L.body+'</div>';
+  if(L.exercise){
+    var ex=L.exercise;
+    h+='<div class="exercise"><h3>✎ Your turn</h3><p>'+ex.prompt+'</p>'
+      +'<textarea id="exin" spellcheck="false">'+esc(ex.starter||'')+'</textarea>'
+      +'<div class="row"><button class="btn primary sm" onclick="checkExercise()">Check answer</button>'
+      +'<button class="btn sm" onclick="runExercise()">Just run it</button>'
+      +'<button class="btn sm" onclick="document.getElementById(\'asminput\').value=document.getElementById(\'exin\').value;openTerm();buildCPU();">Open in CPU</button>'
+      +(ex.hint?'<button class="btn sm" onclick="document.getElementById(\'hint\').classList.toggle(\'hidden\')">Hint</button>':'')
+      +'<button class="btn sm" onclick="document.getElementById(\'exin\').value=this.getAttribute(\'data-s\');" data-s="'+escA(ex.solution)+'">Reveal solution</button>'
+      +'<span class="verdict" id="exverdict"></span></div>'
+      +(ex.hint?'<div id="hint" class="note hidden" style="margin-top:10px">'+ex.hint+'</div>':'')
+      +'<div class="exout" id="exout"></div></div>';
+  }
+  var isLast=CUR===LESSONS.length-1;
+  var nextBtn=isLast?'':'<button class="btn" onclick="go('+(CUR+1)+')">Next →</button>';
+  var navRight='';
+  if(L.ref||L.exercise||L.id==='quiz'){navRight=nextBtn;}
+  else{navRight=(isDone(CUR)?'<button class="btn" disabled>✓ Completed</button>':'<button class="btn primary" onclick="markRead()">Mark as done ✓</button>')+(nextBtn?' '+nextBtn:'');}
+  h+='<div class="lesson-nav"><button class="btn" onclick="go('+(CUR-1)+')" '+(CUR===0?'disabled':'')+'>← Previous</button><div style="display:flex;gap:8px;align-items:center">'+navRight+'</div></div>';
+  document.getElementById('content').innerHTML=h;
+  document.getElementById('content').scrollTop=0;
+  if(L.onRender)L.onRender();
+}
+function go(i){if(i<0||i>=LESSONS.length)return;CUR=i;renderSide();renderLesson();if(window.innerWidth<=900)document.querySelector('nav.side').classList.remove('open');}
+function markRead(){setDone(CUR);renderLesson();}
+
+/* ---------- exercise ---------- */
+function runProg(src){ var a=assemble(src); if(a.error)return {err:'assembly error: '+a.error}; var c=new CPU(a); var r=c.run(); return {out:c.output.join(','),err:r.error}; }
+function runExercise(){ var r=runProg(document.getElementById('exin').value); document.getElementById('exout').textContent=r.err?('⛔ '+r.err):('output: '+(r.out||'(none)')); }
+function checkExercise(){
+  var ex=LESSONS[CUR].exercise,code=document.getElementById('exin').value;
+  if(!code.trim())return;
+  var got=runProg(code), want=runProg(ex.solution);
+  document.getElementById('exout').textContent=got.err?('⛔ '+got.err):('output: '+(got.out||'(none)'));
+  var v=document.getElementById('exverdict');
+  if(got.err){v.className='verdict no';v.textContent='✗ '+got.err;return;}
+  if(got.out===want.out){v.className='verdict ok';v.textContent='✓ correct!';setDone(CUR);renderSide();updateProgress();}
+  else{v.className='verdict no';v.textContent='✗ not quite — output was '+(got.out||'(none)')+'.';}
+}
+
+/* ---------- progress / theme ---------- */
+var doneSet=new Set();
+function loadDone(){try{doneSet=new Set(JSON.parse(localStorage.getItem('asmlab_done')||'[]'));}catch(e){doneSet=new Set();}}
+function saveDone(){try{localStorage.setItem('asmlab_done',JSON.stringify(Array.from(doneSet)));}catch(e){}}
+function isDone(i){return doneSet.has(LESSONS[i].id);}
+function setDone(i){doneSet.add(LESSONS[i].id);saveDone();updateProgress();renderSide();}
+function updateProgress(){var total=LESSONS.filter(function(l){return !l.ref;}).length;var p=Math.round(100*doneSet.size/Math.max(1,total));document.getElementById('progfill').style.width=p+'%';document.getElementById('progtxt').textContent=p+'%';}
+document.getElementById('themebtn').onclick=function(){var r=document.documentElement;var cur=r.getAttribute('data-theme');var next=cur==='dark'?'light':(cur==='light'?'dark':'dark');r.setAttribute('data-theme',next);try{localStorage.setItem('asmlab_theme',next);}catch(e){}};
+try{var _t=localStorage.getItem('asmlab_theme');if(_t)document.documentElement.setAttribute('data-theme',_t);}catch(e){}
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){if(document.activeElement&&document.activeElement.id==='exin')checkExercise();else if(document.activeElement&&document.activeElement.id==='asminput')stepCPU();}});
+
+/* ===================== QUIZ ===================== */
+var QUIZ=[
+ {s:"F",d:"Easy",q:"A register is...",o:["a file on disk","a tiny, fast storage location inside the CPU","a network port","a type of RAM stick"],c:"a tiny, fast storage location inside the CPU",e:"Registers (AX, BX...) are the CPU's fastest storage."},
+ {s:"F",d:"Easy",q:"MOV AX, 5 does what?",o:["adds 5 to AX","compares AX and 5","puts 5 into AX","prints AX"],c:"puts 5 into AX",e:"MOV copies the source into the destination."},
+ {s:"F",d:"Easy",q:"Which instruction stops the program?",o:["END","STOP","HLT","EXIT"],c:"HLT",e:"HLT halts execution."},
+ {s:"F",d:"Easy",q:"ADD AX, BX leaves the result in...",o:["BX","AX","a new register","memory"],c:"AX",e:"The destination (first operand) receives the result."},
+ {s:"F",d:"Easy",q:"[0] in an operand means...",o:["the number zero","the value in memory cell 0","register 0","a label"],c:"the value in memory cell 0",e:"Square brackets mean 'the memory at this address'."},
+ {s:"F",d:"Medium",q:"CMP AX, BX mainly sets...",o:["AX","the flags (ZF, SF)","memory","the stack"],c:"the flags (ZF, SF)",e:"CMP subtracts and updates flags without storing the result."},
+ {s:"F",d:"Medium",q:"JZ (jump if zero) jumps when...",o:["AX is zero","the Zero Flag is set","SP is zero","always"],c:"the Zero Flag is set",e:"The previous CMP/arithmetic set ZF=1 when the result was 0."},
+ {s:"F",d:"Medium",q:"PUSH AX does what to SP?",o:["increments it","decrements it, then stores AX","leaves it","doubles it"],c:"decrements it, then stores AX",e:"The stack grows downward; PUSH lowers SP then writes."},
+ {s:"F",d:"Medium",q:"A loop in assembly is built from...",o:["a for keyword","a label plus a conditional jump back to it","indentation","a while block"],c:"a label plus a conditional jump back to it",e:"e.g. DEC CX; JNZ loop."},
+ {s:"F",d:"Medium",q:"CALL label does what before jumping?",o:["clears registers","pushes the return address onto the stack","sets ZF","prints"],c:"pushes the return address onto the stack",e:"RET later pops it to come back."},
+ {s:"F",d:"Hard",q:"After CMP AX, BX, JG jumps when...",o:["AX == BX","AX > BX","AX < BX","never"],c:"AX > BX",e:"JG uses the flags: result positive and non-zero."},
+ {s:"F",d:"Hard",q:"XOR AX, AX is a common idiom to...",o:["double AX","set AX to zero","copy AX","compare AX"],c:"set AX to zero",e:"Any value XOR itself is 0 — a fast zeroing trick."},
+ {s:"F",d:"Hard",q:"RET gets the return address from...",o:["a register only","the top of the stack","a fixed memory cell","the label table"],c:"the top of the stack",e:"It pops the address CALL pushed, then jumps there."},
+ {s:"F",d:"Impossible",q:"Why does the Instruction Pointer (IP) matter?",o:["it stores results","it holds the address of the next instruction to execute","it counts loops","it is the stack top"],c:"it holds the address of the next instruction to execute",e:"Control flow = changing IP; jumps/calls rewrite it."},
+ {s:"F",d:"Impossible",q:"'Little-endian' refers to...",o:["small programs","storing the least-significant byte first in memory","short jumps","a CPU brand"],c:"storing the least-significant byte first in memory",e:"x86 is little-endian; byte order matters when reading multi-byte values."},
+ {s:"S",d:"Easy",q:"A buffer overflow writes...",o:["to the CPU cache","past the end of a buffer into adjacent memory","to the network","to a register only"],c:"past the end of a buffer into adjacent memory",e:"It can corrupt neighbouring data — including the saved return address."},
+ {s:"S",d:"Easy",q:"The most prized target of a classic stack overflow is the...",o:["Zero Flag","saved return address on the stack","AX register","program name"],c:"saved return address on the stack",e:"Overwriting it redirects execution when the function returns."},
+ {s:"S",d:"Easy",q:"A stack canary is...",o:["a debugger","a known value placed before the return address to detect overwrites","a fast register","a CPU core"],c:"a known value placed before the return address to detect overwrites",e:"If the canary changed on return, the program aborts."},
+ {s:"S",d:"Medium",q:"NX / DEP (No-eXecute) protects by...",o:["encrypting the stack","marking the stack non-executable so injected shellcode won't run","hiding addresses","slowing the CPU"],c:"marking the stack non-executable so injected shellcode won't run",e:"It stops running code placed in data regions."},
+ {s:"S",d:"Medium",q:"ASLR defends by...",o:["adding canaries","randomizing memory addresses each run","disabling the stack","encrypting registers"],c:"randomizing memory addresses each run",e:"Attackers can't hardcode addresses if they move every execution."},
+ {s:"S",d:"Medium",q:"Return-Oriented Programming (ROP) exists because...",o:["NX blocks injected code, so attackers reuse existing code 'gadgets'","the stack is slow","registers are small","compilers are buggy"],c:"NX blocks injected code, so attackers reuse existing code 'gadgets'",e:"ROP chains ret-ending snippets already in the binary to bypass NX."},
+ {s:"S",d:"Hard",q:"A ROP 'gadget' is...",o:["a hardware chip","a short instruction sequence ending in RET, chained via the stack","a CPU flag","a register pair"],c:"a short instruction sequence ending in RET, chained via the stack",e:"Each gadget does a little work then returns to the next address on the stack."},
+ {s:"S",d:"Hard",q:"Why does overwriting a return address hijack control flow?",o:["it changes AX","RET loads IP from that stacked value, so execution jumps there","it sets ZF","it clears memory"],c:"RET loads IP from that stacked value, so execution jumps there",e:"RET trusts the stack; a corrupted value sends IP anywhere."},
+ {s:"S",d:"Impossible",q:"A 'ret2libc' attack redirects a return into...",o:["the kernel","an existing library function (e.g. system()) with attacker-set arguments","the GPU","the BIOS"],c:"an existing library function (e.g. system()) with attacker-set arguments",e:"It reuses legitimate code to sidestep NX without injecting any."},
+ {s:"S",d:"Impossible",q:"PIE (Position-Independent Executable) strengthens ASLR by...",o:["adding canaries","randomizing the main binary's base address too, not just libraries","disabling RET","encrypting the stack"],c:"randomizing the main binary's base address too, not just libraries",e:"Without PIE, the executable's own gadgets sit at fixed addresses."},
+ {s:"F",d:"Easy",q:"Which instruction copies a value into a register?",o:["SET","MOV","LOAD","PUT"],c:"MOV",e:"MOV dst, src copies src into dst."},
+ {s:"F",d:"Easy",q:"SHL AX, 3 (shift left by 3) multiplies AX by...",o:["3","6","8","9"],c:"8",e:"A left shift by n multiplies by 2^n; 2^3 = 8."},
+ {s:"F",d:"Medium",q:"XOR AX, AX is a common idiom for...",o:["doubling AX","zeroing AX","negating AX","comparing AX"],c:"zeroing AX",e:"Any value XOR itself is 0 — smaller/faster than MOV AX,0."},
+ {s:"F",d:"Medium",q:"XCHG AX, BX does what?",o:["adds them","swaps them","compares them","copies AX to BX"],c:"swaps them",e:"XCHG exchanges the two operands in one instruction — no temp needed."},
+ {s:"F",d:"Hard",q:"MOV CX, [BX] (indirect addressing) loads...",o:["the value BX","the memory cell whose address is in BX","BX plus 1","a label"],c:"the memory cell whose address is in BX",e:"[BX] means 'the memory at the address held in BX' — the basis of arrays/pointers."},
+ {s:"S",d:"Easy",q:"CALL stores what on the stack so RET can come back?",o:["the flags","the return address","register AX","nothing"],c:"the return address",e:"CALL pushes the address of the next instruction; RET pops it and jumps there."},
+ {s:"S",d:"Medium",q:"If an overflow overwrites the saved return address, RET will...",o:["crash cleanly","jump to the attacker's chosen address","ignore it","restart"],c:"jump to the attacker's chosen address",e:"RET blindly trusts the stored value — a control-flow hijack."},
+ {s:"S",d:"Hard",q:"NX/DEP forced attackers to adopt which technique?",o:["SQL injection","ROP (return-oriented programming)","phishing","brute force"],c:"ROP (return-oriented programming)",e:"If injected shellcode can't execute, attackers chain existing code gadgets ending in RET."},
+ {s:"S",d:"Impossible",q:"A ret2libc attack sets the return address to...",o:["the canary","a library function like system()","the IP register","a NOP sled only"],c:"a library function like system()",e:"It returns into existing executable library code, sidestepping NX entirely."}
+];
+var SECNAME={F:"Assembly Foundations",S:"Memory & Exploitation"};
+var DCOLOR={Easy:"var(--good)",Medium:"var(--accent2)",Hard:"var(--warn)",Impossible:"var(--bad)"};
+var TIERS=[["F","Easy"],["F","Medium"],["F","Hard"],["F","Impossible"],["S","Easy"],["S","Medium"],["S","Hard"],["S","Impossible"]];
+var QSEQ=[],QI=0,QFIRST=0,QTRIED=false;
+function qshuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function buildQuizSeq(){QSEQ=[];TIERS.forEach(function(t){var g=QUIZ.filter(function(q){return q.s===t[0]&&q.d===t[1];});qshuffle(g);g.forEach(function(q){QSEQ.push(q);});});QI=0;QFIRST=0;}
+function renderQuizStep(){
+  var host=document.getElementById("quizbox");if(!host)return;
+  if(QI>=QSEQ.length){
+    var pct=Math.round(100*QFIRST/QSEQ.length);
+    host.innerHTML='<div class="note" style="text-align:center;font-size:16px"><div style="font-size:40px">\u{1F3C6}</div><b>Complete — all '+QSEQ.length+' questions solved.</b><br>First-try correct: <b>'+QFIRST+' / '+QSEQ.length+' ('+pct+'%)</b><br><small style="color:var(--muted)">'+(pct>=80?"Excellent command of assembly.":pct>=60?"Strong — review the few that tripped you.":"Good persistence — revisit the lessons and run it again.")+'</small><div style="margin-top:14px"><button class="btn primary" onclick="buildQuizSeq();renderQuizStep();">↺ Restart quiz</button></div></div>';
+    setDone(CUR);renderSide();return;
+  }
+  var q=QSEQ[QI];QTRIED=false;
+  var opts=qshuffle(q.o.slice());
+  var pct=Math.round(100*QI/QSEQ.length);
+  host.innerHTML=
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap"><small style="color:var(--muted);font-weight:700">Question '+(QI+1)+' of '+QSEQ.length+'</small>'
+    +'<span class="flag" style="font-size:11px;border:1px solid '+DCOLOR[q.d]+';border-radius:20px;padding:3px 10px"><b style="color:'+DCOLOR[q.d]+'">'+SECNAME[q.s]+'</b> &middot; <span style="color:'+DCOLOR[q.d]+'">'+q.d+'</span></span></div>'
+    +'<div class="progressbar" style="margin-bottom:18px"><span style="width:'+pct+'%"></span></div>'
+    +'<div class="exercise"><div style="font-size:16px;font-weight:600;margin-bottom:14px">'+esc(q.q)+'</div>'
+    +'<div id="qopts">'+opts.map(function(o){return '<button class="btn qopt" style="display:block;width:100%;text-align:left;margin:7px 0;padding:11px 14px" onclick="answerQuiz(this)" data-v="'+escA(o)+'">'+esc(o)+'</button>';}).join("")
+    +'</div><div id="qfeedback" style="margin-top:12px;min-height:20px"></div><div id="qnext" style="margin-top:12px"></div></div>';
+}
+function answerQuiz(btn){
+  var q=QSEQ[QI],chosen=btn.getAttribute("data-v"),fb=document.getElementById("qfeedback");
+  if(chosen===q.c){
+    btn.style.borderColor="var(--good)";btn.style.background="color-mix(in srgb,var(--good) 15%,transparent)";
+    if(!QTRIED)QFIRST++;
+    var bs=document.querySelectorAll("#qopts button");for(var i=0;i<bs.length;i++)bs[i].disabled=true;
+    fb.innerHTML='<span class="verdict ok">✓ Correct'+(QTRIED?"":" — first try!")+'</span> '+esc(q.e);
+    document.getElementById("qnext").innerHTML='<button class="btn primary" onclick="QI++;renderQuizStep();">'+(QI===QSEQ.length-1?"Finish ✓":"Next question →")+'</button>';
+  }else{
+    QTRIED=true;btn.style.borderColor="var(--bad)";btn.style.background="color-mix(in srgb,var(--bad) 12%,transparent)";btn.disabled=true;
+    fb.innerHTML='<span class="verdict no">✗ Not quite — try another answer.</span>';
+  }
+}
+
+/* ===================== LESSONS ===================== */
+var LESSONS=[
+/* ===== PART 1 — FOUNDATIONS ===== */
+{id:'intro',part:'Part 1 — Foundations',module:'The machine',title:'Registers & MOV',
+ body:`<p><b>Assembly</b> is the human-readable form of the instructions a CPU actually runs. There are no variables or loops as such — only <b>registers</b> (tiny fast slots inside the CPU), <b>memory</b>, and simple instructions. Understanding it is the foundation of reverse engineering, exploit development, and malware analysis. This lab runs a real <b>CPU emulator</b>: step through code and watch the registers light up.</p>
+ <p>Our CPU has registers <code>AX BX CX DX</code> (general purpose), <code>SP</code> (stack pointer), <code>IP</code> (instruction pointer), and flags <code>ZF SF</code>. <code>MOV</code> copies a value; <code>PRINT</code> outputs one; <code>HLT</code> stops.</p>`
+ +codeblock(`MOV AX, 5\nMOV BX, 7\nPRINT AX\nPRINT BX\nHLT`)
+ +`<p>Press <b>► Load in CPU</b>, then <b>Step</b> (watch the registers), or <b>Run</b>. Open the CPU panel on the right edge any time.</p>
+ <div class="note"><b>Tip:</b> stepping one instruction at a time and watching AX/BX change is the whole point — this is how a CPU really works, and how a debugger (gdb, x64dbg) shows you a running program.</div>`,
+ exercise:{prompt:`Put the value <code>7</code> into <code>AX</code> and <code>PRINT</code> it.`,starter:`MOV AX, \nPRINT AX`,solution:`MOV AX, 7\nPRINT AX`,hint:`<code>MOV AX, 7</code> then <code>PRINT AX</code>.`}},
+
+{id:'arith',part:'Part 1 — Foundations',module:'Doing math',title:'Arithmetic',
+ body:`<p>The result always lands in the <b>first</b> operand. <code>ADD SUB MUL</code> take two operands; <code>INC</code>/<code>DEC</code> take one.</p>`
+ +codeblock(`MOV AX, 10\nADD AX, 5\nSUB AX, 3\nMUL AX, 2\nPRINT AX\nHLT`)
+ +`<p>Step through it: AX goes 10 → 15 → 12 → 24. Each instruction mutates a register in place.</p>`,
+ exercise:{prompt:`Compute <code>(4 + 6) * 2</code> in <code>AX</code> and <code>PRINT</code> it (should be 20).`,starter:`MOV AX, 4\n`,solution:`MOV AX, 4\nADD AX, 6\nMUL AX, 2\nPRINT AX`,hint:`MOV 4, ADD 6, MUL 2, then PRINT.`}},
+
+{id:'muldiv',part:'Part 1 — Foundations',module:'Doing math',title:'Divide & modulo',
+ body:`<p><code>DIV d, s</code> stores the integer quotient in <code>d</code>; <code>MOD d, s</code> stores the remainder. (Real x86 uses <code>DIV</code> with the RAX/RDX pair, but the idea is the same.)</p>`
+ +codeblock(`MOV AX, 20\nMOV BX, AX      ; keep a copy\nDIV AX, 6       ; AX = 20 / 6 = 3\nMOD BX, 6       ; BX = 20 % 6 = 2\nPRINT AX\nPRINT BX\nHLT`)
+ +`<div class="note"><b>Integer division truncates</b> toward zero — exactly like C. Dividing by zero raises a fault (try it and watch the error).</div>`,
+ exercise:{prompt:`Compute <code>50 / 7</code> in AX and PRINT it (7).`,starter:`MOV AX, 50\n`,solution:`MOV AX, 50\nDIV AX, 7\nPRINT AX`,hint:`<code>DIV AX, 7</code> then PRINT.`}},
+
+{id:'bitwise',part:'Part 1 — Foundations',module:'Bits',title:'Bitwise & shifts',
+ body:`<p>The CPU's native language is bits. <code>AND OR XOR</code> combine two operands, <code>NOT</code> flips one, <code>SHL</code>/<code>SHR</code> shift left/right. These power flags, masks, hashing, and crypto.</p>`
+ +codeblock(`MOV AX, 0xF0\nAND AX, 0x3C     ; mask -> 0x30 = 48\nPRINT AX\nMOV BX, 1\nSHL BX, 4        ; 1 << 4 = 16\nPRINT BX\nXOR AX, AX       ; the idiom to zero a register\nPRINT AX\nHLT`)
+ +`<div class="note"><b><code>XOR AX, AX</code></b> is how real compilers zero a register — it's smaller and faster than <code>MOV AX, 0</code>. You'll see it everywhere in disassembly.</div>`,
+ exercise:{prompt:`Use <code>SHL</code> to compute <code>3 * 8</code> by shifting (3 &lt;&lt; 3 = 24). Put 3 in AX, shift left by 3, PRINT (24).`,starter:`MOV AX, 3\n`,solution:`MOV AX, 3\nSHL AX, 3\nPRINT AX`,hint:`Shifting left by n multiplies by 2^n; 3 &lt;&lt; 3 = 24.`}},
+
+{id:'datamove',part:'Part 1 — Foundations',module:'Moving data',title:'Registers, immediates & XCHG',
+ body:`<p>Operands come in three flavors: a <b>register</b> (<code>AX</code>), an <b>immediate</b> constant (<code>5</code> or <code>0x1F</code>), or a <b>memory</b> reference (<code>[0]</code>). <code>XCHG</code> swaps two operands in one instruction.</p>`
+ +codeblock(`MOV AX, 11\nMOV BX, 22\nXCHG AX, BX      ; swap without a temp register\nPRINT AX         ; 22\nPRINT BX         ; 11\nHLT`)
+ +`<div class="note"><b>No temp needed:</b> swapping normally takes three MOVs through a scratch register. <code>XCHG</code> does it atomically — which also makes it a building block for locks.</div>`,
+ exercise:{prompt:`Load <code>5</code> into AX and <code>9</code> into BX, swap them with <code>XCHG</code>, then PRINT AX and BX (9 then 5).`,starter:`MOV AX, 5\nMOV BX, 9\n`,solution:`MOV AX, 5\nMOV BX, 9\nXCHG AX, BX\nPRINT AX\nPRINT BX`,hint:`<code>XCHG AX, BX</code> swaps them.`}},
+
+/* ===== PART 2 — CONTROL FLOW ===== */
+{id:'cmp',part:'Part 2 — Control flow',module:'Branching',title:'CMP & flags',
+ body:`<p>The CPU can't "see" values — it sets <b>flags</b> and jumps on them. <code>CMP a, b</code> computes <code>a - b</code> and sets <code>ZF</code> (zero → equal) and <code>SF</code> (negative → a &lt; b), without storing the result.</p>`
+ +codeblock(`MOV AX, 8\nCMP AX, 5      ; 8-5=3 -> ZF=0, SF=0\nJG bigger      ; jump if AX > 5\nPRINT 0\nJMP end\nbigger:\nPRINT 1\nend:\nHLT`)
+ +`<div class="note"><b>Conditional jumps:</b> <code>JE/JZ</code> (equal/zero), <code>JNE/JNZ</code> (not), <code>JG JGE JL JLE</code> (greater/less). They read the flags CMP just set.</div>`,
+ exercise:{prompt:`Set <code>AX = 3</code>, compare to 5, and <code>PRINT 1</code> if AX is less than 5, else <code>PRINT 0</code>. (Use <code>JL</code>.)`,starter:`MOV AX, 3\nCMP AX, 5\n`,solution:`MOV AX, 3\nCMP AX, 5\nJL less\nPRINT 0\nJMP end\nless:\nPRINT 1\nend:`,hint:`<code>JL less</code> jumps when AX &lt; 5.`}},
+
+{id:'branching',part:'Part 2 — Control flow',module:'Branching',title:'Building if/else',
+ body:`<p>Every high-level <code>if/else</code> compiles down to <code>CMP</code> + a conditional jump + an unconditional <code>JMP</code> to skip the else. Here's "max of two numbers":</p>`
+ +codeblock(`MOV AX, 12\nMOV BX, 9\nCMP AX, BX\nJGE axwins     ; if AX >= BX, AX is the max\nPRINT BX\nJMP done\naxwins:\nPRINT AX\ndone:\nHLT`)
+ +`<p>Reading disassembly is largely recognizing these shapes — a compare, a branch, two paths that rejoin.</p>`,
+ exercise:{prompt:`Given <code>AX = 4</code> and <code>BX = 10</code>, PRINT the larger value (10) using CMP and a conditional jump.`,starter:`MOV AX, 4\nMOV BX, 10\nCMP AX, BX\n`,solution:`MOV AX, 4\nMOV BX, 10\nCMP AX, BX\nJGE axw\nPRINT BX\nJMP done\naxw:\nPRINT AX\ndone:`,hint:`<code>JGE</code> when AX is the larger.`}},
+
+{id:'loops',part:'Part 2 — Control flow',module:'Iteration',title:'Loops',
+ body:`<p>A loop is just a <b>label</b> and a jump back to it. Count down a register and jump while it's non-zero.</p>`
+ +codeblock(`MOV AX, 0      ; sum\nMOV CX, 5      ; counter\nloop:\nADD AX, CX\nDEC CX\nJNZ loop       ; repeat while CX != 0\nPRINT AX       ; 5+4+3+2+1 = 15\nHLT`)
+ +`<p>Run it and watch CX tick down while AX accumulates. This is how every <code>for</code> and <code>while</code> ultimately works — a counter and a backward jump.</p>`,
+ exercise:{prompt:`Sum the numbers 1 through 4 with a loop and <code>PRINT</code> the total (10).`,starter:`MOV AX, 0\nMOV CX, 4\nloop:\n`,solution:`MOV AX, 0\nMOV CX, 4\nloop:\nADD AX, CX\nDEC CX\nJNZ loop\nPRINT AX`,hint:`Add CX to AX, DEC CX, JNZ back to the label.`}},
+
+{id:'multiply',part:'Part 2 — Control flow',module:'Iteration',title:'Loops as algorithms',
+ body:`<p>With loops you can build any algorithm from primitives. Here's multiplication by repeated addition — the kind of lowering a compiler does on a CPU without a MUL:</p>`
+ +codeblock(`MOV AX, 0      ; product\nMOV BX, 6      ; multiplicand\nMOV CX, 4      ; times\nmul_loop:\nADD AX, BX\nDEC CX\nJNZ mul_loop\nPRINT AX       ; 6 * 4 = 24\nHLT`),
+ exercise:{prompt:`Compute <code>5 factorial</code>? Simpler: use a loop to compute <code>7 * 3</code> by repeated addition and PRINT it (21).`,starter:`MOV AX, 0\nMOV BX, 7\nMOV CX, 3\n`,solution:`MOV AX, 0\nMOV BX, 7\nMOV CX, 3\nL:\nADD AX, BX\nDEC CX\nJNZ L\nPRINT AX`,hint:`Add BX (7) to AX, three times.`}},
+
+/* ===== PART 3 — STACK & SUBROUTINES ===== */
+{id:'memory',part:'Part 3 — Memory & stack',module:'Memory',title:'Memory & addressing',
+ body:`<p>Registers are few; <b>memory</b> holds the rest. Our CPU has 16 cells (addresses 0–15). Square brackets mean "the memory at this address": <code>[0]</code>, or <code>[BX]</code> to use a register as the address (<b>indirect addressing</b> — the basis of arrays and pointers).</p>`
+ +codeblock(`MOV AX, 42\nMOV [0], AX    ; store AX into cell 0\nMOV BX, 0\nMOV CX, [BX]   ; indirect: load cell whose address is in BX\nPRINT CX\nHLT`)
+ +`<p>Watch the memory grid: cell 0 lights up when you store, and CX when you load through BX.</p>`,
+ exercise:{prompt:`Store <code>99</code> into memory cell <code>3</code>, load it into <code>CX</code>, and <code>PRINT CX</code>.`,starter:`MOV AX, 99\n`,solution:`MOV AX, 99\nMOV [3], AX\nMOV CX, [3]\nPRINT CX`,hint:`MOV [3], AX to store; MOV CX, [3] to load.`}},
+
+{id:'arrays',part:'Part 3 — Memory & stack',module:'Memory',title:'Arrays in memory',
+ body:`<p>An array is just consecutive memory cells. Walk it by putting the index in a register and using <code>[reg]</code> indirect addressing — incrementing the register each pass.</p>`
+ +codeblock(`MOV [0], 10\nMOV [1], 20\nMOV [2], 30     ; a 3-element array at cells 0..2\nMOV AX, 0       ; sum\nMOV BX, 0       ; index\nMOV CX, 3       ; count\nsum_loop:\nADD AX, [BX]\nINC BX\nDEC CX\nJNZ sum_loop\nPRINT AX        ; 60\nHLT`)
+ +`<div class="note"><b>Pointer arithmetic, bare:</b> <code>INC BX</code> steps to the next element. In real x86 the step is the element size (<code>ADD RBX, 8</code> for 64-bit ints) — the same idea you saw as pointer arithmetic in C.</div>`,
+ exercise:{prompt:`Store <code>5, 7, 9</code> in cells 0,1,2 and sum them with an indexed loop, PRINT the total (21).`,starter:`MOV [0], 5\nMOV [1], 7\nMOV [2], 9\n`,solution:`MOV [0], 5\nMOV [1], 7\nMOV [2], 9\nMOV AX, 0\nMOV BX, 0\nMOV CX, 3\nL:\nADD AX, [BX]\nINC BX\nDEC CX\nJNZ L\nPRINT AX`,hint:`Use <code>[BX]</code> and <code>INC BX</code> each pass.`}},
+
+{id:'stack',part:'Part 3 — Memory & stack',module:'The stack',title:'The stack',
+ body:`<p>The <b>stack</b> is memory used last-in-first-out, tracked by <code>SP</code>. <code>PUSH</code> lowers SP and writes; <code>POP</code> reads and raises SP. It grows <i>downward</i> from the top of memory.</p>`
+ +codeblock(`MOV AX, 1\nMOV BX, 2\nPUSH AX\nPUSH BX\nPOP AX     ; AX gets 2\nPOP BX     ; BX gets 1  (values swapped!)\nPRINT AX\nPRINT BX\nHLT`)
+ +`<p>Step through and watch <code>SP</code> move and the top memory cells fill. LIFO means the last pushed is the first popped — which swaps AX and BX here.</p>`,
+ exercise:{prompt:`PUSH <code>5</code> then <code>9</code>, POP into <code>AX</code> then <code>BX</code>, and PRINT AX then BX (expect 9 then 5).`,starter:`PUSH 5\nPUSH 9\n`,solution:`PUSH 5\nPUSH 9\nPOP AX\nPOP BX\nPRINT AX\nPRINT BX`,hint:`Last pushed pops first.`}},
+
+{id:'subroutines',part:'Part 3 — Memory & stack',module:'Subroutines',title:'CALL & RET',
+ body:`<p>A subroutine is reusable code you <code>CALL</code> and <code>RET</code> from. <b>CALL pushes the return address onto the stack</b>; RET pops it to jump back. (Remember that fact — it's the heart of the next part.)</p>`
+ +codeblock(`MOV AX, 21\nCALL dbl\nPRINT AX       ; 42\nHLT\ndbl:\nADD AX, AX     ; double AX\nRET            ; return to after CALL`)
+ +`<p>Step through: at <code>CALL</code>, watch <code>SP</code> drop and a return address appear in memory; at <code>RET</code>, execution jumps back.</p>`,
+ exercise:{prompt:`Write a subroutine <code>tri</code> that multiplies AX by 3. Set AX=5, CALL tri, PRINT AX (15).`,starter:`MOV AX, 5\nCALL tri\nPRINT AX\nHLT\ntri:\n`,solution:`MOV AX, 5\nCALL tri\nPRINT AX\nHLT\ntri:\nMUL AX, 3\nRET`,hint:`<code>tri:</code> then <code>MUL AX, 3</code> then <code>RET</code>.`}},
+
+{id:'callerregs',part:'Part 3 — Memory & stack',module:'Subroutines',title:'Saving registers',
+ body:`<p>A subroutine shares the same registers as its caller. If it clobbers <code>BX</code>, the caller's <code>BX</code> is gone. The convention: <b>PUSH the registers you'll trash, POP them before RET</b> — the stack preserves them.</p>`
+ +codeblock(`MOV BX, 100    ; caller's value\nCALL work\nPRINT BX       ; still 100 — work saved/restored it\nHLT\nwork:\nPUSH BX        ; save\nMOV BX, 7      ; clobber freely\nADD BX, 1\nPOP BX         ; restore before returning\nRET`)
+ +`<div class="note"><b>This is a calling convention.</b> Real ABIs (System V, Windows x64) specify which registers a callee must preserve ("callee-saved") and which it may trash — getting this wrong corrupts state in subtle, security-relevant ways.</div>`,
+ exercise:{prompt:`In <code>work</code>, save CX with PUSH, set it to 5, then restore it with POP before RET. Caller sets CX=42, CALLs work, PRINTs CX (still 42).`,starter:`MOV CX, 42\nCALL work\nPRINT CX\nHLT\nwork:\n`,solution:`MOV CX, 42\nCALL work\nPRINT CX\nHLT\nwork:\nPUSH CX\nMOV CX, 5\nPOP CX\nRET`,hint:`PUSH CX first, POP CX before RET.`}},
+
+/* ===== PART 4 — SECURITY / EXPLOITATION ===== */
+{id:'sec-stack',part:'Part 4 — Memory corruption',module:'The attack surface',title:'Return addresses on the stack',
+ body:`<p>Here's the fact that makes memory corruption so dangerous: when you <code>CALL</code>, the CPU stores the <b>return address</b> on the stack. <code>RET</code> blindly trusts whatever value is there and jumps to it.</p>`
+ +codeblock(`MOV AX, 7\nCALL work\nPRINT AX\nHLT\nwork:\nADD AX, 1\nRET          ; <-- returns to the address saved on the stack`)
+ +`<p>Step through and watch: at <code>CALL work</code>, <code>SP</code> drops and a number (the return address) appears in the top memory cell. That number is just data in memory — and data can be overwritten.</p>
+ <div class="note bad"><b>The insight:</b> if an attacker can write past a buffer and change that stored return address, <code>RET</code> will send the CPU wherever they choose. That's a <b>control-flow hijack</b> — the next lesson does it live.</div>`},
+
+{id:'sec-smash',part:'Part 4 — Memory corruption',module:'Exploitation',title:'Stack smashing (live)',
+ body:`<p>Watch a return address get overwritten and execution hijacked — in the emulator. Below, <code>vuln</code> simulates a buffer overflow by writing to the memory cell holding its own saved return address (<code>[SP]</code>), redirecting <code>RET</code> to a <code>pwned</code> routine that was never meant to run.</p>`
+ +codeblock(`JMP main\npwned:            ; attacker's target (index 1)\nMOV AX, 1337\nPRINT AX\nHLT\nmain:\nCALL vuln\nPRINT 0           ; the 'normal' path — never reached\nHLT\nvuln:\nMOV [SP], 1       ; overflow overwrites the saved return address\nRET               ; hijacked -> jumps to pwned, prints 1337`)
+ +`<p><b>Load it, then Step slowly.</b> At <code>CALL vuln</code> the real return address is saved. The <code>MOV [SP], 1</code> is the overflow — it overwrites that saved address. When <code>RET</code> runs, the CPU jumps to <code>pwned</code> and prints <code>1337</code> instead of the intended <code>0</code>.</p>
+ <div class="note bad"><b>This is the classic stack buffer overflow</b> (CWE-121). In a real program the overwrite comes from an unbounded copy like <code>strcpy</code> into a small stack buffer — not an explicit <code>MOV</code> — but the effect is identical: <code>RET</code> hands control to the attacker.</div>`},
+
+{id:'sec-shellcode',part:'Part 4 — Memory corruption',module:'Exploitation',title:'Shellcode & ROP',
+ body:`<p>Once you control the return address, where do you point it?</p>
+ <h3>Shellcode (the original way)</h3>
+ <p>Classic exploits placed their own machine code (<b>shellcode</b> — typically a tiny program that runs <code>/bin/sh</code>) into the overflowed buffer, then set the return address to the buffer. <code>RET</code> jumped into the attacker's code and executed it.</p>
+ <div class="note bad"><b>NX/DEP killed this directly:</b> marking the stack non-executable means the CPU refuses to run bytes in a data region — injected shellcode faults.</div>
+ <h3>ROP (the modern answer)</h3>
+ <p>When you can't inject code, <b>reuse</b> it. <b>Return-Oriented Programming</b> chains tiny existing snippets that each end in <code>RET</code> — "<b>gadgets</b>". The attacker fills the stack with a list of gadget addresses; each gadget does a little work and its <code>RET</code> pops the next. A <b>ret2libc</b> attack returns straight into a library function like <code>system("/bin/sh")</code>.</p>
+ <div class="note"><b>Why it works:</b> ROP executes only code that's already present and executable, so NX never triggers. Defeating it needs ASLR (hide the gadget addresses) and CFI (reject unexpected returns).</div>`},
+
+{id:'sec-defense',part:'Part 4 — Memory corruption',module:'Defenses',title:'Mitigations',
+ body:`<p>Decades of this bug produced layered defenses — and attacker responses:</p>
+ <table class="tbl"><tr><th>Defense</th><th>How it helps</th><th>Attacker response</th></tr>
+ <tr><td><b>Stack canary</b></td><td>a secret value before the return address; checked on RET</td><td>leak or brute-force the canary</td></tr>
+ <tr><td><b>NX / DEP</b></td><td>stack is non-executable, so injected shellcode won't run</td><td><b>ROP</b> — reuse existing code</td></tr>
+ <tr><td><b>ASLR / PIE</b></td><td>randomizes addresses each run, so targets aren't fixed</td><td>info-leak to defeat randomization</td></tr>
+ <tr><td><b>CFI</b></td><td>validates indirect calls/returns</td><td>data-only / JOP attacks</td></tr>
+ </table>
+ <div class="note"><b>Takeaway:</b> every one of these exists because <code>RET</code> trusts the stack. Write bounds-checked code (avoid <code>strcpy</code>/<code>gets</code>), compile with canaries + PIE + RELRO, keep NX/ASLR on, and the whole chain from "overflow" to "shell" falls apart at the first link.</div>`},
+
+{id:'sec-real',part:'Part 4 — Memory corruption',module:'The real world',title:'From toy to real x86-64',
+ body:`<p>This emulator is deliberately tiny, but every concept maps directly onto real 64-bit x86:</p>
+ <table class="tbl"><tr><th>This lab</th><th>Real x86-64</th></tr>
+ <tr><td><code>AX BX CX DX</code></td><td><code>RAX RBX RCX RDX</code> (64-bit), + RSI RDI R8–R15</td></tr>
+ <tr><td><code>SP</code></td><td><code>RSP</code> (stack pointer), <code>RBP</code> (frame pointer)</td></tr>
+ <tr><td><code>IP</code></td><td><code>RIP</code> (instruction pointer)</td></tr>
+ <tr><td><code>CALL</code> / <code>RET</code></td><td>same — push RIP / pop into RIP</td></tr>
+ <tr><td><code>[BX]</code></td><td><code>[rbx]</code>, <code>[rbx+rcx*8]</code> (scaled addressing)</td></tr>
+ <tr><td>overwrite <code>[SP]</code></td><td>overwrite the saved RIP on the real stack</td></tr></table>
+ <div class="note"><b>Your next steps:</b> disassemble real binaries with <code>objdump -d</code>, <code>radare2</code>, or Ghidra; debug with <code>gdb</code> (+ pwndbg/GEF); and practice exploitation on CTF <code>pwn</code> challenges. The flags, the stack, CALL/RET, and the overwrite you just watched are exactly what you'll use there — only the register names and the addressing get richer.</div>`},
+
+{id:'cheatsheet',ref:true,part:'Reference',module:'Reference',title:'📘 Cheat sheet',
+ body:`<p>One-screen reference. Load any snippet into the CPU and step through it.</p>
+ <h2>Data & math</h2>
+ <table class="tbl"><tr><th>Instruction</th><th>Does</th></tr>
+ <tr><td><code>MOV d, s</code></td><td>d = s</td></tr>
+ <tr><td><code>ADD/SUB/MUL/DIV/MOD d, s</code></td><td>d = d ∘ s</td></tr>
+ <tr><td><code>INC/DEC d</code> · <code>NEG d</code></td><td>d ± 1 · negate</td></tr>
+ <tr><td><code>AND/OR/XOR d,s · NOT d</code></td><td>bitwise</td></tr>
+ <tr><td><code>SHL/SHR d, n</code> · <code>XCHG a,b</code></td><td>shift · swap</td></tr>
+ <tr><td><code>[addr]</code> / <code>[REG]</code></td><td>memory / indirect</td></tr></table>
+ <h2>Control flow</h2>
+ <table class="tbl"><tr><th>Instruction</th><th>Does</th></tr>
+ <tr><td><code>CMP a, b</code></td><td>set flags from a−b</td></tr>
+ <tr><td><code>JMP label</code></td><td>unconditional jump</td></tr>
+ <tr><td><code>JE/JZ · JNE/JNZ</code></td><td>jump if (not) equal/zero</td></tr>
+ <tr><td><code>JG · JGE · JL · JLE</code></td><td>signed comparisons</td></tr>
+ <tr><td><code>label:</code></td><td>a jump target</td></tr></table>
+ <h2>Stack & calls</h2>
+ <table class="tbl"><tr><th>Instruction</th><th>Does</th></tr>
+ <tr><td><code>PUSH s / POP d</code></td><td>SP−−, write / read, SP++</td></tr>
+ <tr><td><code>CALL label</code></td><td>push return addr, jump</td></tr>
+ <tr><td><code>RET</code></td><td>pop address, jump to it</td></tr>
+ <tr><td><code>PRINT s</code> · <code>HLT</code></td><td>output · stop</td></tr></table>
+ <h2>Security quick rules</h2>
+ <table class="tbl"><tr><th>Concept</th><th>Why it matters</th></tr>
+ <tr><td>return address on stack</td><td>overwrite → control-flow hijack</td></tr>
+ <tr><td>shellcode / ROP / ret2libc</td><td>what you point RET at</td></tr>
+ <tr><td>canary / NX / ASLR / PIE / CFI</td><td>layered defenses</td></tr>
+ <tr><td>bounds-check (no gets/strcpy)</td><td>the real fix</td></tr></table>`},
+
+{id:'quiz',part:'Reference',module:'Assessment',title:'🎯 Quiz',
+ body:`<p>Shuffled questions across assembly foundations and memory/exploitation, Easy → Impossible. Each must be answered correctly to advance; your <b>first-try</b> score is tracked.</p><div id="quizbox"></div>`,
+ onRender:function(){buildQuizSeq();renderQuizStep();}}
+];
+
+/* ---------- boot ---------- */
+loadDone();renderSide();updateProgress();go(0);
+document.getElementById('asminput').value="MOV AX, 5\nMOV BX, 3\nADD AX, BX\nPRINT AX\nHLT";
+buildCPU();
+</script>
+</body>
+</html>

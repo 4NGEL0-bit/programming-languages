@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JavaScript Lab — Learn JS by Running It</title>
+<meta name="description" content="An interactive JavaScript course with a real in-browser engine: foundations through async, then the security side. Part of the G.M.I programming-languages series.">
+<style>
+:root{
+  --bg:#fdf8e3; --panel:#fffef6; --ink:#2b2510; --muted:#8c7c46; --line:#ece0b4;
+  --accent:#b8860b; --accent2:#eab308; --good:#15a34a; --bad:#e11d48; --warn:#d97706;
+  --code-bg:#1c1708; --code-ink:#f3e9c8; --code-key:#ffd24a; --code-str:#bfe39a; --code-num:#ffc46b; --code-com:#a3925f;
+  --radius:14px; --shadow:0 6px 24px rgba(120,90,10,.13);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16120a; --panel:#211b0e; --ink:#f4ecd2; --muted:#bca971; --line:#3b3117;
+    --accent:#eab308; --accent2:#f59e0b; --code-bg:#110d05; --shadow:0 6px 24px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16120a; --panel:#211b0e; --ink:#f4ecd2; --muted:#bca971; --line:#3b3117;
+  --accent:#eab308; --accent2:#f59e0b; --code-bg:#110d05; --shadow:0 6px 24px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
+code,pre,.mono{font-family:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+a{color:var(--accent);text-decoration:none}
+.hidden{display:none !important}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.3px}
+.logo .mark{width:30px;height:30px;border-radius:8px;background:#f7df1e;display:grid;place-items:center;color:#111;font-weight:800;font-size:13px}
+.logo small{display:block;font-weight:500;color:var(--muted);font-size:11px;letter-spacing:.5px}
+header .spacer{flex:1}
+.progresswrap{display:flex;align-items:center;gap:10px;min-width:180px}
+.progressbar{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.progressbar>span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.btn:disabled{opacity:.75;cursor:default}
+.btn.qopt:hover:not(:disabled){border-color:var(--accent);background:var(--bg)}
+.shell{flex:1;display:flex;min-height:0}
+nav.side{width:290px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 10px}
+.side .part{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:16px 10px 6px;font-weight:800}
+.side .mod{font-size:12px;color:var(--muted);margin:10px 10px 2px;font-weight:700}
+.side a.lesson{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;color:var(--ink);cursor:pointer;font-size:13.5px}
+.side a.lesson:hover{background:var(--bg)}
+.side a.lesson.active{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:700}
+.side a.lesson .tick{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex-shrink:0;display:grid;place-items:center;font-size:10px}
+.side a.lesson.done .tick{background:var(--good);border-color:var(--good);color:#fff}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.content{flex:1;overflow:auto;padding:30px 40px 60px;max-width:860px;width:100%;margin:0 auto}
+.lesson-head .crumb{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+.lesson-head h1{font-size:28px;margin:6px 0 4px}
+.lesson-body h2{font-size:19px;margin:26px 0 8px}
+.lesson-body h3{font-size:15px;margin:18px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.lesson-body p{margin:10px 0}
+.lesson-body ul,.lesson-body ol{margin:10px 0 10px 22px}
+.lesson-body li{margin:4px 0}
+.lesson-body code{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);padding:1px 6px;border-radius:6px;font-size:13px}
+.note{border-left:3px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 8%,transparent);padding:10px 14px;border-radius:8px;margin:14px 0}
+.note.warn{border-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,transparent)}
+.note.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+.note b{color:var(--ink)}
+.kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px;font-size:12px;background:var(--panel)}
+table.tbl{border-collapse:collapse;width:100%;margin:12px 0;font-size:13px}
+table.tbl th,table.tbl td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+table.tbl th{background:var(--bg);font-weight:700}
+.codeblock{background:var(--code-bg);border-radius:12px;margin:14px 0;overflow:hidden;box-shadow:var(--shadow)}
+.codeblock .cbhead{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.06)}
+.codeblock .cbhead .t{color:#8aa0bd;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:700}
+.codeblock pre{margin:0;padding:14px 16px;color:var(--code-ink);font-size:13px;line-height:1.7;overflow:auto;white-space:pre}
+.tok-key{color:var(--code-key);font-weight:600}.tok-str{color:var(--code-str)}.tok-num{color:var(--code-num)}.tok-com{color:var(--code-com);font-style:italic}
+.exercise{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:22px 0;background:var(--panel)}
+.exercise h3{margin:0 0 6px;color:var(--accent);text-transform:none;letter-spacing:0;font-size:15px}
+.exercise textarea{width:100%;min-height:90px;background:var(--code-bg);color:var(--code-ink);border:1px solid var(--line);border-radius:10px;padding:12px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical}
+.exercise .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.verdict{font-weight:700;font-size:13px}
+.verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
+.lesson-nav{display:flex;justify-content:space-between;margin-top:40px;gap:10px}
+.termtoggle{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:44;background:linear-gradient(180deg,var(--accent),var(--accent2));color:#fff;border:0;border-radius:12px 0 0 12px;padding:16px 9px;cursor:pointer;font-weight:800;font-size:12px;writing-mode:vertical-rl;letter-spacing:2px;text-transform:uppercase;box-shadow:-5px 0 18px rgba(20,30,60,.22)}
+.termtoggle:hover{filter:brightness(1.08);padding-right:12px}
+.termbackdrop{position:fixed;inset:0;background:rgba(10,15,30,.4);z-index:45;opacity:0;visibility:hidden;transition:opacity .2s}
+.termbackdrop.show{opacity:1;visibility:visible}
+.termpanel{position:fixed;top:0;right:0;bottom:0;width:470px;max-width:93vw;background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 34px rgba(10,20,40,.2);display:flex;flex-direction:column;transform:translateX(102%);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:46}
+.termpanel.open{transform:none}
+.termpanel .thead{display:flex;align-items:center;gap:8px;padding:13px 16px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 8%,transparent),transparent)}
+.termpanel .thead .title{font-weight:800;font-size:14px;letter-spacing:.3px}
+.termpanel .thead .title b{color:var(--accent2)}
+.termpanel .editor{display:flex;flex-direction:column;border-bottom:1px solid var(--line)}
+.termpanel .editor textarea{height:170px;border:0;background:var(--code-bg);color:var(--code-ink);padding:12px 14px;font-family:"SF Mono",ui-monospace,monospace;font-size:13px;resize:vertical;outline:none}
+.termpanel .editbar{display:flex;gap:8px;padding:9px 12px;align-items:center;flex-wrap:wrap}
+.termpanel .result{flex:1;overflow:auto;padding:12px 14px}
+main{transition:margin-right .3s cubic-bezier(.4,0,.2,1)}
+@media (min-width:1101px){ body.term-open main{margin-right:470px} }
+.result .err{color:var(--bad);font-family:"SF Mono",monospace;font-size:13px;white-space:pre-wrap;background:color-mix(in srgb,var(--bad) 8%,transparent);padding:8px 10px;border-radius:8px}
+.result .ok{color:var(--muted);font-size:12px;margin-bottom:6px}
+.result pre.jsout{margin:0;color:var(--code-ink);background:var(--code-bg);padding:10px 12px;border-radius:8px;font-size:12.5px;white-space:pre-wrap;line-height:1.6}
+.result pre.jsret{margin:8px 0 0;color:var(--code-num);font-size:12.5px;white-space:pre-wrap}
+.quickref{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--bg)}
+.quickref .chip{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:3px 10px;background:var(--panel);cursor:pointer}
+.quickref .chip:hover{border-color:var(--accent)}
+.quickref .chip b{color:var(--accent)}
+@media (max-width:900px){
+  nav.side{position:fixed;left:0;top:55px;bottom:0;z-index:40;transform:translateX(-100%);transition:transform .25s}
+  nav.side.open{transform:none}
+  .content{padding:20px 16px 50px}
+}
+.menu-btn{display:none}
+@media (max-width:900px){.menu-btn{display:inline-block}}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="btn sm menu-btn" onclick="document.querySelector('nav.side').classList.toggle('open')">☰</button>
+  <div class="logo"><span class="mark">JS</span><div>JavaScript&nbsp;Lab<small>learn by running real code · G.M.I</small></div></div>
+  <a class="btn sm" href="index.html" title="Back to all languages" style="text-decoration:none">← All labs</a>
+  <div class="spacer"></div>
+  <div class="progresswrap"><div class="progressbar"><span id="progfill"></span></div><small id="progtxt" style="color:var(--muted)">0%</small></div>
+  <button class="btn sm" id="themebtn" title="Toggle theme">◐</button>
+</header>
+
+<div class="shell">
+  <nav class="side" id="side"></nav>
+  <main>
+    <div class="content" id="content"></div>
+    <button class="termtoggle" id="termtoggle" onclick="openTerm()">▦ JS Console</button>
+    <div class="termbackdrop" id="termbackdrop" onclick="closeTerm()"></div>
+    <aside class="termpanel" id="termpanel" aria-label="JavaScript console">
+      <div class="thead">
+        <span class="title">JavaScript <b>Console</b></span>
+        <div class="spacer" style="flex:1"></div>
+        <button class="btn sm" onclick="document.getElementById('jsinput').value='';document.getElementById('result').innerHTML='';" title="Clear editor">↺ Clear</button>
+        <button class="btn sm" onclick="closeTerm()" title="Close">✕</button>
+      </div>
+      <div class="quickref" id="quickref"></div>
+      <div class="editor">
+        <textarea id="jsinput" spellcheck="false" placeholder="console.log('Hello, ' + 'world');"></textarea>
+        <div class="editbar">
+          <button class="btn primary sm" onclick="runConsole()">► Run</button>
+          <small style="color:var(--muted)">Runs locally in your browser — <span class="kbd">Ctrl/⌘+Enter</span></small>
+        </div>
+      </div>
+      <div class="result" id="result"><div class="ok">Output appears here. Press <b>► Run in console</b> on any example, or type your own and Run.</div></div>
+    </aside>
+  </main>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function escA(s){return esc(s).replace(/"/g,'&quot;');}
+var KW=/\b(const|let|var|function|return|if|else|for|while|do|switch|case|break|continue|new|class|extends|super|this|typeof|instanceof|try|catch|finally|throw|async|await|yield|import|export|from|default|delete|void|null|undefined|true|false|NaN|in|of)\b/g;
+function hlWords(s){return esc(s).replace(KW,'<span class="tok-key">$1</span>');}
+function hl(code){
+  var re=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\b\d+\.?\d*\b)/g;
+  var out='',last=0,m;
+  while((m=re.exec(code))){
+    out+=hlWords(code.slice(last,m.index));
+    if(m[1])out+='<span class="tok-com">'+esc(m[1])+'</span>';
+    else if(m[2])out+='<span class="tok-str">'+esc(m[2])+'</span>';
+    else if(m[3])out+='<span class="tok-num">'+esc(m[3])+'</span>';
+    last=re.lastIndex;
+  }
+  out+=hlWords(code.slice(last));
+  return out;
+}
+function fmt(v){
+  if(typeof v==='string')return v;
+  if(v===undefined)return 'undefined';
+  if(v===null)return 'null';
+  if(typeof v==='function')return 'ƒ '+(v.name||'anonymous')+'()';
+  if(typeof v==='bigint')return v.toString()+'n';
+  try{return JSON.stringify(v,function(k,val){return typeof val==='function'?('ƒ '+(val.name||'anonymous')):(typeof val==='bigint'?val.toString()+'n':val);},2);}
+  catch(e){return String(v);}
+}
+
+/* ---------- JS execution engine (native, sandboxed-ish) ---------- */
+function runJS(code){
+  var logs=[];
+  function push(prefix,a){logs.push(prefix+Array.prototype.map.call(a,fmt).join(' '));}
+  var cons={
+    log:function(){push('',arguments);},
+    info:function(){push('',arguments);},
+    debug:function(){push('',arguments);},
+    warn:function(){push('⚠ ',arguments);},
+    error:function(){push('⛔ ',arguments);},
+    table:function(v){logs.push(fmt(v));}
+  };
+  try{
+    var fn=new Function('console','"use strict";\n'+code+'\n//# sourceURL=jslab.js');
+    var ret=fn(cons);
+    return {out:logs,ret:ret};
+  }catch(e){return {out:logs,error:(e&&e.toString)?e.toString():String(e)};}
+}
+function renderResult(r){
+  var h='';
+  if(r.out&&r.out.length)h+='<pre class="jsout">'+esc(r.out.join('\n'))+'</pre>';
+  if(r.error)h+='<div class="err">'+esc(r.error)+'</div>';
+  else if(r.ret!==undefined)h+='<pre class="jsret">⟶ '+esc(fmt(r.ret))+'</pre>';
+  if(!h)h='<div class="ok">(ran — no output. Use <code>console.log(...)</code> to print something.)</div>';
+  return h;
+}
+function normOut(r){var s=(r.out||[]).join('\n');if(r.ret!==undefined)s+='\n⟶'+fmt(r.ret);return s.replace(/\s+$/,'').replace(/^\s+/,'');}
+
+/* ---------- code block ---------- */
+function codeblock(code,title){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'javascript')+'</span><div class="spacer" style="flex:1"></div>'
+    +'<button class="btn sm" onclick="sendToConsole(this)" data-code="'+escA(code)+'">► Run in console</button></div>'
+    +'<pre>'+hl(code)+'</pre></div>';
+}
+function staticblock(code,title,label){
+  return '<div class="codeblock"><div class="cbhead"><span class="t">'+(title||'javascript')+'</span><div class="spacer" style="flex:1"></div>'
+    +'<span class="t" style="opacity:.6">'+(label||'illustrative')+'</span></div>'
+    +'<pre>'+hl(code)+'</pre></div>';
+}
+function sendToConsole(btn){
+  document.getElementById('jsinput').value=btn.getAttribute('data-code');
+  openTerm();runConsole();
+}
+
+/* ---------- render ---------- */
+var CUR=0;
+function renderSide(){
+  var el=document.getElementById('side');var h='';var part=null,mod=null;
+  LESSONS.forEach(function(L,i){
+    if(L.part!==part){part=L.part;h+='<div class="part">'+esc(part)+'</div>';mod=null;}
+    if(L.module!==mod){mod=L.module;h+='<div class="mod">'+esc(mod)+'</div>';}
+    var done=isDone(i)?' done':'';var active=i===CUR?' active':'';
+    h+='<a class="lesson'+done+active+'" onclick="go('+i+')"><span class="tick"'+(L.ref?' style="border:0;font-size:12px"':'')+'>'+(L.ref?'📘':(isDone(i)?'✓':''))+'</span>'+esc(L.title)+'</a>';
+  });
+  el.innerHTML=h;
+}
+function renderLesson(){
+  var L=LESSONS[CUR];
+  var h='<div class="lesson-head"><div class="crumb">'+esc(L.part)+' · '+esc(L.module)+'</div><h1>'+esc(L.title)+'</h1></div>';
+  h+='<div class="lesson-body">'+L.body+'</div>';
+  if(L.exercise){
+    var ex=L.exercise;
+    h+='<div class="exercise"><h3>✎ Your turn</h3><p>'+ex.prompt+'</p>'
+      +'<textarea id="exin" spellcheck="false">'+esc(ex.starter||'')+'</textarea>'
+      +'<div class="row"><button class="btn primary sm" onclick="checkExercise()">Check answer</button>'
+      +'<button class="btn sm" onclick="runExercise()">Just run it</button>'
+      +(ex.hint?'<button class="btn sm" onclick="document.getElementById(\'hint\').classList.toggle(\'hidden\')">Hint</button>':'')
+      +'<button class="btn sm" onclick="document.getElementById(\'exin\').value=this.getAttribute(\'data-s\');" data-s="'+escA(ex.solution)+'">Reveal solution</button>'
+      +'<span class="verdict" id="exverdict"></span></div>'
+      +(ex.hint?'<div id="hint" class="note hidden" style="margin-top:10px">'+ex.hint+'</div>':'')
+      +'<div id="exresult" style="margin-top:10px"></div></div>';
+  }
+  var isLast=CUR===LESSONS.length-1;
+  var nextBtn=isLast?'':'<button class="btn" onclick="go('+(CUR+1)+')">Next →</button>';
+  var navRight='';
+  if(L.ref||L.exercise||L.id==='quiz'){navRight=nextBtn;}
+  else{navRight=(isDone(CUR)?'<button class="btn" disabled>✓ Completed</button>':'<button class="btn primary" onclick="markRead()">Mark as done ✓</button>')+(nextBtn?' '+nextBtn:'');}
+  h+='<div class="lesson-nav"><button class="btn" onclick="go('+(CUR-1)+')" '+(CUR===0?'disabled':'')+'>← Previous</button><div style="display:flex;gap:8px;align-items:center">'+navRight+'</div></div>';
+  document.getElementById('content').innerHTML=h;
+  document.getElementById('content').scrollTop=0;
+  if(L.onRender)L.onRender();
+}
+function go(i){if(i<0||i>=LESSONS.length)return;CUR=i;renderSide();renderLesson();if(window.innerWidth<=900)document.querySelector('nav.side').classList.remove('open');}
+function markRead(){setDone(CUR);renderLesson();}
+
+/* ---------- exercise ---------- */
+function checkExercise(){
+  var ex=LESSONS[CUR].exercise;var code=document.getElementById('exin').value;
+  if(!code.trim())return;
+  var got=runJS(code),want=runJS(ex.solution);
+  document.getElementById('exresult').innerHTML=renderResult(got);
+  var v=document.getElementById('exverdict');
+  if(got.error){v.className='verdict no';v.textContent='✗ error — '+got.error;return;}
+  if(normOut(got)===normOut(want)){v.className='verdict ok';v.textContent='✓ correct!';setDone(CUR);renderSide();updateProgress();}
+  else{v.className='verdict no';v.textContent='✗ not quite — your output doesn\'t match the expected result yet.';}
+}
+function runExercise(){document.getElementById('exresult').innerHTML=renderResult(runJS(document.getElementById('exin').value));}
+
+/* ---------- console ---------- */
+function runConsole(){document.getElementById('result').innerHTML=renderResult(runJS(document.getElementById('jsinput').value));}
+function openTerm(){document.getElementById('termpanel').classList.add('open');document.body.classList.add('term-open');if(window.innerWidth<=1100)document.getElementById('termbackdrop').classList.add('show');var i=document.getElementById('jsinput');if(i)i.focus();}
+function closeTerm(){document.getElementById('termpanel').classList.remove('open');document.body.classList.remove('term-open');document.getElementById('termbackdrop').classList.remove('show');}
+var QUICK=[['map','[1,2,3].map(x=>x*2)'],['filter','[1,2,3,4].filter(x=>x%2===0)'],['reduce','[1,2,3,4].reduce((a,b)=>a+b,0)'],['async','(async()=>{await 0;console.log("done")})()'],['obj','console.log(Object.keys({a:1,b:2}))']];
+function renderQuick(){document.getElementById('quickref').innerHTML=QUICK.map(function(q){return '<span class="chip" onclick="document.getElementById(\'jsinput\').value=this.getAttribute(\'data-c\');runConsole();" data-c="'+escA(q[1])+'"><b>'+esc(q[0])+'</b></span>';}).join('');}
+
+/* ---------- progress ---------- */
+var doneSet=new Set();
+function loadDone(){try{doneSet=new Set(JSON.parse(localStorage.getItem('jslab_done')||'[]'));}catch(e){doneSet=new Set();}}
+function saveDone(){try{localStorage.setItem('jslab_done',JSON.stringify([].concat(Array.from(doneSet))));}catch(e){}}
+function isDone(i){return doneSet.has(LESSONS[i].id);}
+function setDone(i){doneSet.add(LESSONS[i].id);saveDone();updateProgress();renderSide();}
+function updateProgress(){var total=LESSONS.filter(function(l){return !l.ref;}).length;var p=Math.round(100*doneSet.size/Math.max(1,total));document.getElementById('progfill').style.width=p+'%';document.getElementById('progtxt').textContent=p+'%';}
+
+/* ---------- theme ---------- */
+document.getElementById('themebtn').onclick=function(){var r=document.documentElement;var cur=r.getAttribute('data-theme');var next=cur==='dark'?'light':(cur==='light'?'dark':'dark');r.setAttribute('data-theme',next);try{localStorage.setItem('jslab_theme',next);}catch(e){}};
+try{var t=localStorage.getItem('jslab_theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}
+document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){if(document.activeElement&&document.activeElement.id==='exin')checkExercise();else runConsole();}});
+
+/* ===================== QUIZ ===================== */
+var QUIZ=[
+ {s:"F",d:"Easy",q:"Which keyword declares a variable that cannot be reassigned?",o:["var","let","const","static"],c:"const",e:"const forbids reassignment of the binding (object contents can still mutate)."},
+ {s:"F",d:"Easy",q:"typeof [] returns...",o:["'array'","'object'","'list'","'undefined'"],c:"'object'",e:"Arrays are objects; use Array.isArray() to test for an array."},
+ {s:"F",d:"Easy",q:"Which is strict equality (no type coercion)?",o:["=","==","===","=:="],c:"===",e:"=== compares value AND type; == coerces types first."},
+ {s:"F",d:"Easy",q:"[1,2,3].length is...",o:["2","3","4","undefined"],c:"3",e:"length is the number of elements."},
+ {s:"F",d:"Easy",q:"How do you write an arrow function returning x+1?",o:["x => x+1","function x+1","x -> x+1","=>(x) x+1"],c:"x => x+1",e:"Concise arrow body returns the expression implicitly."},
+ {s:"F",d:"Easy",q:"Template literals are wrapped in...",o:["'single quotes'","\"double quotes\"","`backticks`","/slashes/"],c:"`backticks`",e:"Backticks allow ${expression} interpolation and multi-line strings."},
+ {s:"F",d:"Easy",q:"Which prints to the browser console?",o:["print()","echo()","console.log()","System.out"],c:"console.log()",e:"console.log is the standard output method."},
+ {s:"F",d:"Medium",q:"What does [1,2,3].map(x=>x*2) return?",o:["[1,2,3]","[2,4,6]","6","[1,4,9]"],c:"[2,4,6]",e:"map transforms each element, returning a new array."},
+ {s:"F",d:"Medium",q:"What does 0.1 + 0.2 === 0.3 evaluate to?",o:["true","false","NaN","error"],c:"false",e:"IEEE-754 floating point: 0.1+0.2 is 0.30000000000000004."},
+ {s:"F",d:"Medium",q:"let {a} = {a:1,b:2} assigns a =",o:["{a:1}","1","undefined","[1]"],c:"1",e:"Object destructuring pulls the property a into a variable."},
+ {s:"F",d:"Medium",q:"[1,2,3].reduce((acc,x)=>acc+x, 0) returns...",o:["[6]","6","[1,2,3]","0"],c:"6",e:"reduce folds the array into a single accumulated value."},
+ {s:"F",d:"Medium",q:"...rest and ...spread use which operator?",o:["**","...","::","=>"],c:"...",e:"The spread/rest operator expands or collects elements."},
+ {s:"F",d:"Medium",q:"What is the output type of JSON.parse('{\"a\":1}')?",o:["string","object","array","number"],c:"object",e:"JSON.parse turns a JSON string into a JS value — here an object."},
+ {s:"F",d:"Hard",q:"A closure is...",o:["a closed file handle","a function that remembers its lexical scope","a finished loop","a private class"],c:"a function that remembers its lexical scope",e:"Inner functions keep access to outer variables even after the outer function returns."},
+ {s:"F",d:"Hard",q:"Inside a regular function, 'this' is determined by...",o:["where it is defined","how it is called","the file name","always the window"],c:"how it is called",e:"Regular functions bind this at call time; arrow functions inherit it lexically."},
+ {s:"F",d:"Hard",q:"What does 'await' require to be used (pre-top-level-await)?",o:["a loop","an async function","a class","strict mode"],c:"an async function",e:"await pauses an async function until a promise settles."},
+ {s:"F",d:"Hard",q:"var declarations are hoisted and initialized to...",o:["0","null","undefined","the value"],c:"undefined",e:"var is hoisted and set to undefined; let/const are hoisted but in the temporal dead zone."},
+ {s:"F",d:"Hard",q:"Which creates a shallow copy of array arr?",o:["arr.copy()","[...arr]","arr.clone()","new Array(arr)"],c:"[...arr]",e:"Spread copies the top level; nested objects are still shared."},
+ {s:"F",d:"Impossible",q:"typeof NaN is...",o:["'nan'","'number'","'undefined'","'object'"],c:"'number'",e:"NaN is a numeric value meaning 'not a number' — its type is number."},
+ {s:"F",d:"Impossible",q:"[]+[] evaluates to...",o:["0","'' (empty string)","[]","NaN"],c:"'' (empty string)",e:"+ coerces both arrays to strings; empty arrays stringify to '', so ''+'' is ''."},
+ {s:"F",d:"Impossible",q:"The event loop processes microtasks (promises) relative to macrotasks (setTimeout)...",o:["after all macrotasks","before the next macrotask","randomly","never"],c:"before the next macrotask",e:"The microtask queue drains fully between each macrotask."},
+ {s:"F",d:"Impossible",q:"Object.freeze(obj) prevents...",o:["reading properties","adding/removing/changing own properties (shallow)","garbage collection","JSON.stringify"],c:"adding/removing/changing own properties (shallow)",e:"It is shallow — nested objects remain mutable."},
+ {s:"S",d:"Easy",q:"XSS (Cross-Site Scripting) happens when...",o:["the server is slow","untrusted input is rendered as executable HTML/JS","cookies expire","CSS is too large"],c:"untrusted input is rendered as executable HTML/JS",e:"Attacker-controlled strings run in the victim's browser."},
+ {s:"S",d:"Easy",q:"Which is safer for inserting user text into the DOM?",o:["element.innerHTML = input","element.textContent = input","document.write(input)","eval(input)"],c:"element.textContent = input",e:"textContent never parses HTML, so scripts can't execute."},
+ {s:"S",d:"Easy",q:"eval(userInput) is dangerous because it...",o:["is slow","executes arbitrary code from the input","uses too much memory","blocks cookies"],c:"executes arbitrary code from the input",e:"Never eval untrusted data — it's remote code execution."},
+ {s:"S",d:"Easy",q:"A secrets/API key committed in client-side JS is...",o:["safe if minified","visible to anyone who opens DevTools","encrypted automatically","protected by HTTPS"],c:"visible to anyone who opens DevTools",e:"All client JS is public; keep secrets server-side."},
+ {s:"S",d:"Medium",q:"Prototype pollution abuses keys like __proto__ to...",o:["speed up objects","inject properties onto Object.prototype affecting all objects","delete the prototype","encrypt data"],c:"inject properties onto Object.prototype affecting all objects",e:"Unsafe recursive merges let attackers taint every object."},
+ {s:"S",d:"Medium",q:"A Content Security Policy (CSP) primarily helps by...",o:["encrypting traffic","restricting which scripts/sources the page may load/run","hashing passwords","compressing JS"],c:"restricting which scripts/sources the page may load/run",e:"A strong CSP blocks injected inline scripts — a key XSS mitigation."},
+ {s:"S",d:"Medium",q:"The httpOnly cookie flag prevents...",o:["cookies expiring","JavaScript from reading the cookie (document.cookie)","the server from setting it","HTTPS"],c:"JavaScript from reading the cookie (document.cookie)",e:"It limits token theft via XSS."},
+ {s:"S",d:"Medium",q:"Supply-chain risk in JS mostly comes from...",o:["the V8 engine","malicious or compromised npm dependencies","using const","large files"],c:"malicious or compromised npm dependencies",e:"A transitive dependency can run install scripts and exfiltrate data."},
+ {s:"S",d:"Hard",q:"DOM-based XSS differs from reflected XSS because the payload...",o:["comes from the server response","is executed entirely client-side via unsafe DOM sinks","requires a database","only affects mobile"],c:"is executed entirely client-side via unsafe DOM sinks",e:"Sinks like innerHTML/location are fed by sources like location.hash — no server round-trip."},
+ {s:"S",d:"Hard",q:"Which best stops prototype pollution in a merge function?",o:["use var","skip keys __proto__/constructor/prototype, or use Map/Object.create(null)","minify the code","use ==="],c:"skip keys __proto__/constructor/prototype, or use Map/Object.create(null)",e:"Reject dangerous keys or use null-prototype objects."},
+ {s:"S",d:"Hard",q:"Why is textContent not enough when building an href from user input?",o:["it is slow","javascript: URLs can still execute when clicked","it escapes too much","it needs a server"],c:"javascript: URLs can still execute when clicked",e:"Validate the URL scheme (allow http/https) — escaping text doesn't neutralize a javascript: href."},
+ {s:"S",d:"Impossible",q:"A 'trusted types' policy in the browser mitigates DOM-XSS by...",o:["encrypting the DOM","forcing dangerous sinks to accept only vetted typed values","disabling JS","blocking cookies"],c:"forcing dangerous sinks to accept only vetted typed values",e:"innerHTML etc. reject raw strings unless produced by an approved policy."},
+ {s:"S",d:"Impossible",q:"Why can a JSONP endpoint be a security risk?",o:["it is deprecated","it executes a remote script with your page's privileges, bypassing CORS","it is slow","it uses POST"],c:"it executes a remote script with your page's privileges, bypassing CORS",e:"JSONP = loading attacker-influenced JS as a <script> — no same-origin protection."},
+ {s:"F",d:"Medium",q:"Which removes duplicates from an array most directly?",o:["[...new Set(arr)]","arr.sort()","arr.map(x=>x)","arr.flat()"],c:"[...new Set(arr)]",e:"A Set stores unique values; spreading it back gives a deduped array."},
+ {s:"F",d:"Hard",q:"In a regex, the 'g' flag means...",o:["greedy only","global — find all matches, not just the first","group","generate"],c:"global — find all matches, not just the first",e:"Without g, match/replace stop at the first hit."},
+ {s:"S",d:"Medium",q:"A JWT payload is...",o:["encrypted","base64-encoded and readable by anyone","hashed","compressed"],c:"base64-encoded and readable by anyone",e:"Only the signature gives trust; never put secrets in the payload."},
+ {s:"S",d:"Hard",q:"A regex like /^(a+)+$/ on crafted input causes...",o:["a syntax error","ReDoS — catastrophic backtracking that hangs the event loop","a memory leak only","nothing"],c:"ReDoS — catastrophic backtracking that hangs the event loop",e:"Nested quantifiers blow up; on single-threaded Node it's a full outage."},
+ {s:"S",d:"Impossible",q:"Reflecting req.headers.origin into Access-Control-Allow-Origin WITH credentials lets...",o:["nothing bad","any site read the user's authenticated responses","faster CORS","the server cache better"],c:"any site read the user's authenticated responses",e:"Never pair origin reflection / '*' with Allow-Credentials; use an allow-list."}
+];
+var SECNAME={F:"JS Foundations",S:"JS Security"};
+var DCOLOR={Easy:"var(--good)",Medium:"var(--accent2)",Hard:"var(--warn)",Impossible:"var(--bad)"};
+var TIERS=[["F","Easy"],["F","Medium"],["F","Hard"],["F","Impossible"],["S","Easy"],["S","Medium"],["S","Hard"],["S","Impossible"]];
+var QSEQ=[],QI=0,QFIRST=0,QTRIED=false;
+function qshuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function buildQuizSeq(){QSEQ=[];TIERS.forEach(function(t){var g=QUIZ.filter(function(q){return q.s===t[0]&&q.d===t[1];});qshuffle(g);g.forEach(function(q){QSEQ.push(q);});});QI=0;QFIRST=0;}
+function renderQuizStep(){
+  var host=document.getElementById("quizbox");if(!host)return;
+  if(QI>=QSEQ.length){
+    var pct=Math.round(100*QFIRST/QSEQ.length);
+    host.innerHTML='<div class="note" style="text-align:center;font-size:16px"><div style="font-size:40px">\u{1F393}</div><b>Complete — all '+QSEQ.length+' questions solved.</b><br>First-try correct: <b>'+QFIRST+' / '+QSEQ.length+' ('+pct+'%)</b><br><small style="color:var(--muted)">'+(pct>=80?"Excellent command of JavaScript.":pct>=60?"Strong — review the few that tripped you.":"Good persistence — revisit the lessons and run it again.")+'</small><div style="margin-top:14px"><button class="btn primary" onclick="buildQuizSeq();renderQuizStep();">↺ Restart quiz</button></div></div>';
+    setDone(CUR);renderSide();return;
+  }
+  var q=QSEQ[QI];QTRIED=false;
+  var opts=qshuffle(q.o.slice());
+  var pct=Math.round(100*QI/QSEQ.length);
+  host.innerHTML=
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap"><small style="color:var(--muted);font-weight:700">Question '+(QI+1)+' of '+QSEQ.length+'</small>'
+    +'<span class="chip" style="font-size:11px;border:1px solid '+DCOLOR[q.d]+';border-radius:20px;padding:3px 10px"><b style="color:'+DCOLOR[q.d]+'">'+SECNAME[q.s]+'</b> &middot; <span style="color:'+DCOLOR[q.d]+'">'+q.d+'</span></span></div>'
+    +'<div class="progressbar" style="margin-bottom:18px"><span style="width:'+pct+'%"></span></div>'
+    +'<div class="exercise"><div style="font-size:16px;font-weight:600;margin-bottom:14px">'+esc(q.q)+'</div>'
+    +'<div id="qopts">'+opts.map(function(o){return '<button class="btn qopt" style="display:block;width:100%;text-align:left;margin:7px 0;padding:11px 14px" onclick="answerQuiz(this)" data-v="'+escA(o)+'">'+esc(o)+'</button>';}).join("")
+    +'</div><div id="qfeedback" style="margin-top:12px;min-height:20px"></div><div id="qnext" style="margin-top:12px"></div></div>';
+}
+function answerQuiz(btn){
+  var q=QSEQ[QI],chosen=btn.getAttribute("data-v"),fb=document.getElementById("qfeedback");
+  if(chosen===q.c){
+    btn.style.borderColor="var(--good)";btn.style.background="color-mix(in srgb,var(--good) 15%,transparent)";
+    if(!QTRIED)QFIRST++;
+    var bs=document.querySelectorAll("#qopts button");for(var i=0;i<bs.length;i++)bs[i].disabled=true;
+    fb.innerHTML='<span class="verdict ok">✓ Correct'+(QTRIED?"":" — first try!")+'</span> '+esc(q.e);
+    document.getElementById("qnext").innerHTML='<button class="btn primary" onclick="QI++;renderQuizStep();">'+(QI===QSEQ.length-1?"Finish ✓":"Next question →")+'</button>';
+  }else{
+    QTRIED=true;btn.style.borderColor="var(--bad)";btn.style.background="color-mix(in srgb,var(--bad) 12%,transparent)";btn.disabled=true;
+    fb.innerHTML='<span class="verdict no">✗ Not quite — try another answer.</span>';
+  }
+}
+
+/* ===================== LESSONS ===================== */
+var LESSONS=[
+{id:'intro',part:'Part 1 — Foundations',module:'Getting started',title:'What is JavaScript?',
+ body:`<p><b>JavaScript</b> is the language of the web — it runs in every browser and, via Node.js, on servers, tooling, and your security scripts. It's dynamically typed, multi-paradigm (functional + object-oriented), and single-threaded with an event loop.</p>
+ <p>Open the <b>JS Console</b> (the tab on the right edge) and run your first line:</p>`
+ +codeblock(`console.log("Hello, " + "world");`)
+ +`<p>Press <b>► Run in console</b>. <code>console.log</code> prints to output; <code>+</code> joins strings. Everything in this course runs <b>locally in your browser</b> — nothing is sent anywhere.</p>
+ <div class="note"><b>The mental model:</b> you write expressions and statements, the engine evaluates them. The last expression's value and anything you <code>console.log</code> show up in the console.</div>`,
+ exercise:{prompt:`Print the text <code>JavaScript runs here</code> using <code>console.log</code>.`,starter:`console.log(`,solution:`console.log("JavaScript runs here");`,hint:`<code>console.log("...")</code> with the exact text.`}},
+
+{id:'variables',part:'Part 1 — Foundations',module:'Getting started',title:'Variables: let, const, var',
+ body:`<p>Declare variables with <code>const</code> (can't be reassigned), <code>let</code> (can be), or the legacy <code>var</code> (avoid).</p>`
+ +codeblock(`const name = "Ilyas";\nlet score = 10;\nscore = score + 5;\nconsole.log(name, score);`)
+ +`<p><code>const</code> blocks <i>reassignment</i>, not mutation — a const array can still be pushed to:</p>`
+ +codeblock(`const list = [1, 2];\nlist.push(3);\nconsole.log(list);`)
+ +`<div class="note warn"><b>Rule of thumb:</b> use <code>const</code> by default, <code>let</code> when you must reassign, and never <code>var</code> (its function-scoping and hoisting cause bugs).</div>`,
+ exercise:{prompt:`Declare a <code>const</code> called <code>city</code> set to <code>"Fès"</code> and log it.`,starter:`const city = `,solution:`const city = "Fès";\nconsole.log(city);`,hint:`<code>const city = "Fès";</code> then log it.`}},
+
+{id:'types',part:'Part 1 — Foundations',module:'Getting started',title:'Types & typeof',
+ body:`<p>JavaScript has primitives — <code>number</code>, <code>string</code>, <code>boolean</code>, <code>null</code>, <code>undefined</code>, <code>bigint</code>, <code>symbol</code> — and objects (including arrays and functions).</p>`
+ +codeblock(`console.log(typeof 42);\nconsole.log(typeof "hi");\nconsole.log(typeof true);\nconsole.log(typeof undefined);\nconsole.log(typeof {});\nconsole.log(typeof []);`)
+ +`<div class="note bad"><b>Famous gotcha:</b> <code>typeof null</code> is <code>"object"</code> (a historic bug kept for compatibility), and <code>typeof []</code> is <code>"object"</code> too — use <code>Array.isArray(x)</code> to detect arrays.</div>`,
+ exercise:{prompt:`Log the <code>typeof</code> the value <code>3.14</code>.`,starter:`console.log(typeof `,solution:`console.log(typeof 3.14);`,hint:`It's a <code>number</code>.`}},
+
+{id:'operators',part:'Part 1 — Foundations',module:'Getting started',title:'Operators & equality',
+ body:`<p>Arithmetic: <code>+ - * / % **</code>. Comparison: <code>=== !== &lt; &gt; &lt;= &gt;=</code>. Logical: <code>&amp;&amp; || !</code> and the nullish coalescing <code>??</code>.</p>`
+ +codeblock(`console.log(7 % 3);\nconsole.log(2 ** 10);\nconsole.log(1 === 1, 1 === "1");`)
+ +`<div class="note warn"><b>Always use <code>===</code>:</b> the loose <code>==</code> coerces types, so <code>0 == ""</code> and <code>1 == "1"</code> are <code>true</code>. Strict <code>===</code> compares value and type — far fewer surprises.</div>`
+ +codeblock(`const user = null;\nconsole.log(user ?? "guest");`)
+ +`<p><code>??</code> returns the right side only when the left is <code>null</code> or <code>undefined</code> (unlike <code>||</code>, which also triggers on <code>0</code> or <code>""</code>).</p>`,
+ exercise:{prompt:`Compute <code>17 % 5</code> and log it (the remainder).`,starter:`console.log(`,solution:`console.log(17 % 5);`,hint:`<code>%</code> is the remainder operator → 2.`}},
+
+{id:'strings',part:'Part 1 — Foundations',module:'Working with data',title:'Strings & template literals',
+ body:`<p>Strings have many methods. Template literals (backticks) interpolate with <code>\${...}</code> and span multiple lines.</p>`
+ +codeblock(`const name = "Ilyas";\nconst greet = \`Hello, \${name}! You have \${2+3} messages.\`;\nconsole.log(greet);\nconsole.log(name.toUpperCase());\nconsole.log(name.length);`)
+ +`<p>Handy methods: <code>.includes()</code>, <code>.slice()</code>, <code>.split()</code>, <code>.replace()</code>, <code>.trim()</code>.</p>`
+ +codeblock(`console.log("a,b,c".split(","));\nconsole.log("  hi  ".trim());`)
+ ,
+ exercise:{prompt:`Using a template literal, log <code>2 + 2 = 4</code> by interpolating the computed sum (don't hard-code the 4).`,starter:'console.log(`2 + 2 = ',solution:'console.log(`2 + 2 = ${2+2}`);',hint:'Put <code>${2+2}</code> inside the backticks.'}},
+
+{id:'conditionals',part:'Part 1 — Foundations',module:'Control flow',title:'Conditionals',
+ body:`<p><code>if/else if/else</code>, the ternary <code>?:</code>, and <code>switch</code> steer your program.</p>`
+ +codeblock(`const score = 72;\nif (score >= 90) console.log("A");\nelse if (score >= 60) console.log("Pass");\nelse console.log("Fail");`)
+ +codeblock(`const n = 5;\nconsole.log(n % 2 === 0 ? "even" : "odd");`)
+ +`<div class="note"><b>Truthiness:</b> <code>0</code>, <code>""</code>, <code>null</code>, <code>undefined</code>, <code>NaN</code>, and <code>false</code> are "falsy"; everything else is "truthy". <code>if (list.length)</code> is a common shorthand for "not empty".</div>`,
+ exercise:{prompt:`Log <code>"big"</code> if <code>x</code> is greater than 100, otherwise <code>"small"</code>, using a ternary. Use <code>const x = 150;</code>.`,starter:`const x = 150;\nconsole.log(`,solution:`const x = 150;\nconsole.log(x > 100 ? "big" : "small");`,hint:`<code>x > 100 ? "big" : "small"</code>`}},
+
+{id:'loops',part:'Part 1 — Foundations',module:'Control flow',title:'Loops',
+ body:`<p><code>for</code>, <code>while</code>, and the cleaner <code>for...of</code> (values) and <code>for...in</code> (keys).</p>`
+ +codeblock(`let sum = 0;\nfor (let i = 1; i <= 5; i++) sum += i;\nconsole.log(sum);`)
+ +codeblock(`for (const ch of "abc") console.log(ch);`)
+ +`<div class="note warn"><b>Prefer <code>for...of</code></b> for arrays/strings and array methods (<code>map</code>, <code>forEach</code>) for transformations. Use classic <code>for</code> only when you need the index or custom stepping.</div>`,
+ exercise:{prompt:`Use a loop to sum the numbers 1 through 10 and log the total (should be 55).`,starter:`let total = 0;\n`,solution:`let total = 0;\nfor (let i = 1; i <= 10; i++) total += i;\nconsole.log(total);`,hint:`Loop <code>i</code> from 1 to 10, add each to <code>total</code>.`}},
+
+{id:'functions',part:'Part 1 — Foundations',module:'Functions',title:'Functions',
+ body:`<p>Functions package reusable logic. Declarations are hoisted; expressions are not.</p>`
+ +codeblock(`function square(x) {\n  return x * x;\n}\nconsole.log(square(6));`)
+ +codeblock(`const greet = function(name) {\n  return "Hi " + name;\n};\nconsole.log(greet("Sara"));`)
+ +`<p>Default parameters and rest parameters:</p>`
+ +codeblock(`function add(a, b = 10) { return a + b; }\nconsole.log(add(5));\nfunction sumAll(...nums) { return nums.reduce((a,b)=>a+b, 0); }\nconsole.log(sumAll(1,2,3,4));`)
+ ,
+ exercise:{prompt:`Write a function <code>double(n)</code> that returns <code>n*2</code>, and log <code>double(21)</code>.`,starter:`function double(n) {\n  \n}\n`,solution:`function double(n){return n*2;}\nconsole.log(double(21));`,hint:`<code>return n*2;</code> then <code>console.log(double(21));</code>`}},
+
+{id:'arrows',part:'Part 1 — Foundations',module:'Functions',title:'Arrow functions',
+ body:`<p>Arrow functions are concise and inherit <code>this</code> from their surrounding scope (crucial later).</p>`
+ +codeblock(`const square = x => x * x;\nconst add = (a, b) => a + b;\nconst greet = name => {\n  const msg = "Hi " + name;\n  return msg;\n};\nconsole.log(square(5), add(2,3), greet("Yasmine"));`)
+ +`<div class="note"><b>One-liners return implicitly</b> (no braces). With braces <code>{ }</code> you must write <code>return</code> explicitly. To return an object literal, wrap it: <code>() => ({a:1})</code>.</div>`,
+ exercise:{prompt:`Write an arrow function <code>cube</code> that returns <code>n**3</code>, and log <code>cube(3)</code> (27).`,starter:`const cube = `,solution:`const cube = n => n**3;\nconsole.log(cube(3));`,hint:`<code>n => n**3</code>`}},
+
+{id:'scope-closures',part:'Part 1 — Foundations',module:'Functions',title:'Scope & closures',
+ body:`<p>A <b>closure</b> is a function that remembers variables from where it was <i>defined</i>, even after that outer function has returned. This powers private state.</p>`
+ +codeblock(`function counter() {\n  let count = 0;\n  return function() {\n    count++;\n    return count;\n  };\n}\nconst next = counter();\nconsole.log(next());\nconsole.log(next());\nconsole.log(next());`)
+ +`<p><code>count</code> lives on in the returned function's closure — it's private and persistent. This is the foundation of modules, callbacks, and much of functional JS.</p>`,
+ exercise:{prompt:`Make a closure <code>adder(x)</code> that returns a function adding <code>x</code> to its argument. Log <code>adder(10)(5)</code> (15).`,starter:`function adder(x) {\n  \n}\n`,solution:`function adder(x){return function(y){return x+y;};}\nconsole.log(adder(10)(5));`,hint:`Return a function that uses the outer <code>x</code>.`}},
+
+{id:'arrays',part:'Part 2 — Data structures',module:'Arrays',title:'Arrays',
+ body:`<p>Ordered, zero-indexed collections with a rich method set.</p>`
+ +codeblock(`const nums = [10, 20, 30];\nconsole.log(nums[0], nums.length);\nnums.push(40);\nnums.unshift(5);\nconsole.log(nums);\nconsole.log(nums.indexOf(30));\nconsole.log(nums.includes(99));`)
+ +`<p>Slicing and joining:</p>`
+ +codeblock(`const a = [1,2,3,4,5];\nconsole.log(a.slice(1,3));\nconsole.log(a.join("-"));`)
+ ,
+ exercise:{prompt:`Create an array <code>[3,1,2]</code>, sort it ascending, and log it.`,starter:`const a = [3,1,2];\n`,solution:`const a = [3,1,2];\na.sort((x,y)=>x-y);\nconsole.log(a);`,hint:`<code>a.sort((x,y)=>x-y)</code> sorts numbers ascending.`}},
+
+{id:'array-methods',part:'Part 2 — Data structures',module:'Arrays',title:'map / filter / reduce',
+ body:`<p>The functional trio — the heart of modern JS. Each returns a <b>new</b> value; none mutate the original.</p>`
+ +codeblock(`const nums = [1, 2, 3, 4, 5];\nconsole.log(nums.map(x => x * 2));\nconsole.log(nums.filter(x => x % 2 === 0));\nconsole.log(nums.reduce((acc, x) => acc + x, 0));`)
+ +`<p>Chain them for pipelines:</p>`
+ +codeblock(`const result = [1,2,3,4,5,6]\n  .filter(x => x % 2 === 0)\n  .map(x => x * x)\n  .reduce((a, b) => a + b, 0);\nconsole.log(result);`)
+ +`<div class="note"><b>map</b> = transform each · <b>filter</b> = keep some · <b>reduce</b> = fold to one value. Also useful: <code>find</code>, <code>some</code>, <code>every</code>, <code>forEach</code>, <code>flatMap</code>.</div>`,
+ exercise:{prompt:`From <code>[1,2,3,4,5,6]</code>, keep the odd numbers and log them.`,starter:`const nums = [1,2,3,4,5,6];\n`,solution:`const nums=[1,2,3,4,5,6];\nconsole.log(nums.filter(x=>x%2===1));`,hint:`<code>filter(x => x % 2 === 1)</code>`}},
+
+{id:'objects',part:'Part 2 — Data structures',module:'Objects',title:'Objects',
+ body:`<p>Key–value collections — the workhorse of JS data.</p>`
+ +codeblock(`const user = {\n  name: "Ilyas",\n  role: "security engineer",\n  skills: ["python", "pentest"]\n};\nconsole.log(user.name);\nconsole.log(user["role"]);\nconsole.log(Object.keys(user));\nconsole.log(Object.values(user));`)
+ +`<p>Add, update, and iterate:</p>`
+ +codeblock(`const o = { a: 1 };\no.b = 2;\nfor (const [k, v] of Object.entries(o)) console.log(k, v);`)
+ ,
+ exercise:{prompt:`Create an object <code>{x:1, y:2}</code> and log its keys with <code>Object.keys</code>.`,starter:`const p = `,solution:`const p = {x:1, y:2};\nconsole.log(Object.keys(p));`,hint:`<code>Object.keys(p)</code> → ["x","y"]`}},
+
+{id:'destructuring',part:'Part 2 — Data structures',module:'Objects',title:'Destructuring & spread',
+ body:`<p>Pull values out of arrays/objects, and spread them into new ones.</p>`
+ +codeblock(`const [first, second] = [10, 20];\nconst { name, role } = { name: "Sara", role: "analyst" };\nconsole.log(first, second, name, role);`)
+ +codeblock(`const base = { a: 1, b: 2 };\nconst extended = { ...base, c: 3 };\nconsole.log(extended);\nconst merged = [...[1,2], ...[3,4]];\nconsole.log(merged);`)
+ +`<div class="note"><b>Spread copies shallowly</b> — nested objects are shared by reference. For deep copies use <code>structuredClone(obj)</code>.</div>`,
+ exercise:{prompt:`Given <code>const o = {a:1, b:2}</code>, make a new object with all of <code>o</code> plus <code>c:3</code>, and log it.`,starter:`const o = {a:1, b:2};\n`,solution:`const o={a:1,b:2};\nconsole.log({...o, c:3});`,hint:`<code>{...o, c:3}</code>`}},
+
+{id:'json',part:'Part 2 — Data structures',module:'Objects',title:'JSON',
+ body:`<p>JSON is the universal data-exchange format. <code>JSON.stringify</code> serializes; <code>JSON.parse</code> deserializes.</p>`
+ +codeblock(`const obj = { name: "Ilyas", langs: ["js", "py"] };\nconst text = JSON.stringify(obj);\nconsole.log(text);\nconst back = JSON.parse(text);\nconsole.log(back.langs[1]);`)
+ +`<div class="note bad"><b>Security note:</b> never use <code>eval()</code> to parse JSON — always <code>JSON.parse()</code>. <code>eval</code> would execute any code hidden in the string.</div>`,
+ exercise:{prompt:`Parse the JSON string <code>'{"ok":true}'</code> and log the value of its <code>ok</code> property.`,starter:`const s = '{"ok":true}';\n`,solution:`const s='{"ok":true}';\nconsole.log(JSON.parse(s).ok);`,hint:`<code>JSON.parse(s).ok</code>`}},
+
+{id:'this-classes',part:'Part 3 — Modern JS',module:'OOP & async',title:'Classes & this',
+ body:`<p>Classes are syntactic sugar over prototypes. <code>this</code> refers to the instance.</p>`
+ +codeblock(`class Scanner {\n  constructor(target) {\n    this.target = target;\n    this.findings = [];\n  }\n  add(f) {\n    this.findings.push(f);\n    return this;\n  }\n  count() {\n    return this.findings.length;\n  }\n}\nconst s = new Scanner("10.0.0.5");\ns.add("open:22").add("open:80");\nconsole.log(s.target, s.count());`)
+ +`<div class="note warn"><b><code>this</code> depends on how a function is called</b> — not where it's defined. Arrow functions don't have their own <code>this</code>; they inherit it, which is exactly why they're preferred for callbacks inside methods.</div>`,
+ exercise:{prompt:`Create the Scanner above, add one finding, and log <code>count()</code> (1).`,starter:`class Scanner {\n  constructor(t){ this.findings=[]; }\n  add(f){ this.findings.push(f); return this; }\n  count(){ return this.findings.length; }\n}\n`,solution:`class Scanner{constructor(t){this.findings=[];}add(f){this.findings.push(f);return this;}count(){return this.findings.length;}}\nconst s=new Scanner("x");s.add("a");console.log(s.count());`,hint:`<code>new Scanner(...)</code>, <code>.add(...)</code>, then <code>.count()</code>.`}},
+
+{id:'promises',part:'Part 3 — Modern JS',module:'OOP & async',title:'Promises',
+ body:`<p>A <b>Promise</b> represents a value that will exist later — the basis of all async JS (network calls, timers, file reads).</p>`
+ +codeblock(`const p = new Promise((resolve) => {\n  resolve("done");\n});\np.then(value => console.log("Got:", value));`)
+ +codeblock(`Promise.resolve(42)\n  .then(x => x + 1)\n  .then(x => console.log("chained:", x));`)
+ +`<div class="note"><b>In this sandbox</b> async output may appear a moment after sync output, since promises resolve on the microtask queue — after the current code finishes.</div>`,
+ exercise:{prompt:`Create <code>Promise.resolve(5)</code>, add 10 in a <code>.then</code>, and log the result (15).`,starter:`Promise.resolve(5)\n`,solution:`Promise.resolve(5).then(x=>console.log(x+10));`,hint:`<code>.then(x => console.log(x+10))</code>`}},
+
+{id:'async-await',part:'Part 3 — Modern JS',module:'OOP & async',title:'async / await',
+ body:`<p><code>async/await</code> is readable syntax over promises: <code>await</code> pauses an <code>async</code> function until the promise settles.</p>`
+ +codeblock(`async function work() {\n  const a = await Promise.resolve(10);\n  const b = await Promise.resolve(20);\n  return a + b;\n}\nwork().then(sum => console.log("sum:", sum));`)
+ +`<p>Handle failures with <code>try/catch</code>:</p>`
+ +codeblock(`async function safe() {\n  try {\n    await Promise.reject(new Error("boom"));\n  } catch (e) {\n    console.log("caught:", e.message);\n  }\n}\nsafe();`)
+ ,
+ exercise:{prompt:`Write an <code>async</code> function that awaits <code>Promise.resolve(7)</code> and logs it. Call it.`,starter:`async function run() {\n  \n}\nrun();`,solution:`async function run(){const v=await Promise.resolve(7);console.log(v);}\nrun();`,hint:`<code>const v = await Promise.resolve(7);</code> then log <code>v</code>.`}},
+
+{id:'errors',part:'Part 3 — Modern JS',module:'OOP & async',title:'Error handling',
+ body:`<p>Throw and catch errors to fail safely.</p>`
+ +codeblock(`function parseAge(s) {\n  const n = Number(s);\n  if (Number.isNaN(n)) throw new Error("not a number: " + s);\n  return n;\n}\ntry {\n  console.log(parseAge("abc"));\n} catch (e) {\n  console.log("Handled:", e.message);\n}`)
+ +`<div class="note warn"><b>Fail loudly in dev, gracefully in prod.</b> Catch what you can recover from; let truly unexpected errors bubble up to a top-level handler rather than swallowing them silently.</div>`,
+ exercise:{prompt:`In a try/catch, call a function that throws <code>new Error("x")</code> and log <code>e.message</code>.`,starter:`try {\n  \n} catch (e) {\n  \n}`,solution:`try{throw new Error("x");}catch(e){console.log(e.message);}`,hint:`<code>throw new Error("x")</code> then log <code>e.message</code>.`}},
+
+{id:'sec-xss',part:'Part 4 — JavaScript Security',module:'Web attack surface',title:'XSS: the #1 JS vulnerability',
+ body:`<p><b>Cross-Site Scripting (XSS)</b> is untrusted input rendered as executable HTML/JS in a victim's browser — it can steal sessions, keylog, or pivot. As a security engineer this is the JS bug you'll meet most.</p>
+ <h3>The unsafe sink</h3>
+ <p>Assigning user input to <code>innerHTML</code> parses it as HTML — any script-capable markup runs:</p>`
+ +codeblock(`// VULNERABLE — do not do this\nconst userInput = '<img src=x onerror="alert(1)">';\n// element.innerHTML = userInput;  // onerror fires → code runs\nconsole.log("innerHTML would execute:", userInput);`)
+ +`<h3>The fix</h3>
+ <p><code>textContent</code> never parses HTML, so the same payload becomes inert text:</p>`
+ +codeblock(`const userInput = '<img src=x onerror="alert(1)">';\n// element.textContent = userInput;  // shown literally, never executed\nconsole.log("textContent shows literally:", userInput);`)
+ +`<div class="note bad"><b>Rule:</b> default to <code>textContent</code>. If you must render HTML, sanitize with a vetted library (DOMPurify) and apply a strong <b>Content-Security-Policy</b>. Never build HTML by string-concatenating user input.</div>`,
+ exercise:{prompt:`Write a function <code>safeText(s)</code> that returns the string unchanged (simulating assigning to textContent) and log <code>safeText("&lt;b&gt;hi&lt;/b&gt;")</code> — proving it's treated as data, not markup.`,starter:`function safeText(s) {\n  return s;\n}\n`,solution:`function safeText(s){return s;}\nconsole.log(safeText("<b>hi</b>"));`,hint:`Just return <code>s</code>; the point is the string is never parsed as HTML.`}},
+
+{id:'sec-eval',part:'Part 4 — JavaScript Security',module:'Dangerous sinks',title:'eval & injection',
+ body:`<p><code>eval()</code>, <code>new Function(str)</code>, <code>setTimeout("code", …)</code>, and <code>innerHTML</code> all turn strings into executing code. Feeding them untrusted data is remote code execution.</p>`
+ +codeblock(`// NEVER: eval(userSuppliedString)\n// A safe calculator uses a parser or a whitelist, not eval.\nconst allowed = { add: (a,b)=>a+b, mul: (a,b)=>a*b };\nfunction calc(op, a, b) {\n  if (!allowed[op]) throw new Error("op not allowed");\n  return allowed[op](a, b);\n}\nconsole.log(calc("add", 2, 3));`)
+ +`<div class="note bad"><b>Defense:</b> never pass untrusted input to <code>eval</code>/<code>Function</code>. Parse data with <code>JSON.parse</code>, dispatch actions through an explicit allowlist (above), and enable a CSP that forbids <code>unsafe-eval</code>.</div>`,
+ exercise:{prompt:`Using the allowlist pattern, make <code>calc("mul", 4, 5)</code> work and log it (20). Reuse the <code>allowed</code> map.`,starter:`const allowed = { add:(a,b)=>a+b, mul:(a,b)=>a*b };\nfunction calc(op,a,b){ if(!allowed[op]) throw new Error("no"); return allowed[op](a,b); }\n`,solution:`const allowed={add:(a,b)=>a+b,mul:(a,b)=>a*b};function calc(op,a,b){if(!allowed[op])throw new Error("no");return allowed[op](a,b);}\nconsole.log(calc("mul",4,5));`,hint:`<code>console.log(calc("mul",4,5));</code>`}},
+
+{id:'sec-proto',part:'Part 4 — JavaScript Security',module:'Object-level attacks',title:'Prototype pollution',
+ body:`<p>A JS-specific bug: a recursive merge that copies a key like <code>__proto__</code> can inject a property onto <code>Object.prototype</code>, affecting <b>every</b> object in the app — leading to DoS, auth bypass, or RCE in some stacks.</p>`
+ +codeblock(`// Safe merge: reject dangerous keys\nfunction safeMerge(target, src) {\n  for (const k of Object.keys(src)) {\n    if (k === "__proto__" || k === "constructor" || k === "prototype") continue;\n    target[k] = src[k];\n  }\n  return target;\n}\nconsole.log(safeMerge({a:1}, {b:2, __proto__:{polluted:true}}));\nconsole.log(({}).polluted);  // undefined → not polluted`)
+ +`<div class="note"><b>Defenses:</b> skip <code>__proto__</code>/<code>constructor</code>/<code>prototype</code> keys, use <code>Object.create(null)</code> for maps, use <code>Map</code> instead of plain objects for untrusted keys, and <code>Object.freeze(Object.prototype)</code> in hardened apps.</div>`,
+ exercise:{prompt:`Call <code>safeMerge({}, {x:1})</code> and log the result (<code>{x:1}</code>). Reuse the function above.`,starter:`function safeMerge(t,s){for(const k of Object.keys(s)){if(k==="__proto__"||k==="constructor"||k==="prototype")continue;t[k]=s[k];}return t;}\n`,solution:`function safeMerge(t,s){for(const k of Object.keys(s)){if(k==="__proto__"||k==="constructor"||k==="prototype")continue;t[k]=s[k];}return t;}\nconsole.log(safeMerge({},{x:1}));`,hint:`<code>console.log(safeMerge({}, {x:1}));</code>`}},
+
+{id:'sec-supply',part:'Part 4 — JavaScript Security',module:'Ecosystem',title:'Supply chain, secrets & CSP',
+ body:`<p>Most real-world JS risk isn't your code — it's your <b>dependencies</b> and <b>config</b>.</p>
+ <h3>Dependencies</h3>
+ <ul>
+ <li><b>Lockfiles</b> (<code>package-lock.json</code>) pin exact versions.</li>
+ <li><code>npm audit</code> and tools like Trivy/Snyk flag known CVEs.</li>
+ <li>Beware typosquats and malicious <code>postinstall</code> scripts; use <code>npm ci --ignore-scripts</code> in CI where possible.</li>
+ </ul>
+ <h3>Secrets</h3>
+ <div class="note bad">Any key shipped in client-side JS is <b>public</b> — anyone can read it in DevTools. Secrets live server-side, behind an API you control.</div>
+ <h3>CSP & cookies</h3>
+ <ul>
+ <li>A strict <b>Content-Security-Policy</b> blocks injected inline scripts — the strongest systemic XSS defense.</li>
+ <li><code>httpOnly</code> cookies can't be read by JS (limits token theft); <code>Secure</code> + <code>SameSite</code> harden them further.</li>
+ </ul>`
+ +codeblock(`// Spot a leaked secret pattern in client code (static check)\nconst code = 'const API_KEY = "sk_live_abc123";';\nconsole.log(/(sk_live_|api[_-]?key|secret)/i.test(code) ? "⚠ possible secret in client code" : "clean");`)
+ ,
+ exercise:{prompt:`Test whether the string <code>'token = "ghp_xxx"'</code> matches the regex <code>/ghp_/</code> and log the boolean.`,starter:`const s = 'token = "ghp_xxx"';\n`,solution:`const s='token = "ghp_xxx"';\nconsole.log(/ghp_/.test(s));`,hint:`<code>/ghp_/.test(s)</code> → true`}},
+
+
+{id:'regex',part:'Part 3 — Modern JS',module:'Text',title:'Regular expressions',
+ body:`<p>Regex matches patterns in strings — validation, parsing, search-and-replace. In JS a literal is written between slashes: <code>/pattern/flags</code>.</p>`
+ +codeblock(`const s = "contact: ilyas@mail.com and root@test.org";\nconst emails = s.match(/[\\w.]+@[\\w.]+/g);\nconsole.log(emails);                 // two matches\nconsole.log(/^\\d{3}-\\d{4}$/.test("123-4567"));  // true\nconsole.log("a,b;c".split(/[,;]/));  // ["a","b","c"]`)
+ +`<div class="note"><b>Common flags:</b> <code>g</code> (all matches), <code>i</code> (case-insensitive), <code>m</code> (multiline). Capture groups <code>( )</code> pull out parts; <code>\\d \\w \\s</code> are digit/word/space classes.</div>`,
+ exercise:{prompt:`Use <code>.test()</code> with a regex to check if <code>"abc123"</code> contains any digit, and <code>console.log</code> the result (true).`,starter:`const s = "abc123";\n`,solution:`const s = "abc123";\nconsole.log(/\\d/.test(s));`,hint:`<code>/\\d/.test(s)</code> — \\d matches a digit.`}},
+
+{id:'map-set',part:'Part 2 — Data structures',module:'Collections',title:'Map & Set',
+ body:`<p><code>Map</code> is a key→value store with any key type and real size tracking; <code>Set</code> holds unique values. Both are often better than plain objects/arrays for lookups and dedup.</p>`
+ +codeblock(`const m = new Map();\nm.set("user", "ilyas");\nm.set("role", "admin");\nconsole.log(m.get("user"), m.size);\n\nconst s = new Set([1, 2, 2, 3, 3, 3]);\nconsole.log([...s]);        // [1, 2, 3] — duplicates removed\nconsole.log(s.has(2));      // true`)
+ +`<div class="note"><b>Why not just an object?</b> <code>Map</code> keeps insertion order, allows non-string keys, has a true <code>.size</code>, and isn't polluted by prototype keys — which also sidesteps the prototype-pollution class of bug.</div>`,
+ exercise:{prompt:`Use a <code>Set</code> to remove duplicates from <code>[1,1,2,3,3]</code> and <code>console.log</code> the array → <code>[1, 2, 3]</code>.`,starter:`const nums = [1,1,2,3,3];\n`,solution:`const nums = [1,1,2,3,3];\nconsole.log([...new Set(nums)]);`,hint:`<code>[...new Set(nums)]</code>`}},
+
+{id:'sec-redos',part:'Part 4 — JavaScript Security',module:'Denial of service',title:'⚠ ReDoS (regex DoS)',
+ body:`<p>A poorly written regex can take <b>exponential</b> time on crafted input — catastrophic backtracking. One request with a 30-character string can peg a Node event loop for minutes, taking the whole server down (single-threaded!).</p>`
+ +staticblock(`// VULNERABLE: nested quantifiers -> catastrophic backtracking\nconst re = /^(a+)+$/;\nre.test("aaaaaaaaaaaaaaaaaaaaaaaa!");  // hangs — tries every split\n\n// Real-world: email/URL validators with (.*)* or (\\w+)* patterns\n// A single malicious input blocks Node's single event loop for ALL users.`,'javascript','illustrative')
+ +`<div class="note bad"><b>Defenses:</b> avoid nested quantifiers (<code>(x+)+</code>, <code>(x*)*</code>) and overlapping alternations; prefer simple, anchored patterns; cap input length before matching; use a linear-time engine (RE2) or a validator library; and lint with safe-regex. On a single-threaded runtime, ReDoS is a full outage, not a slow function.</div>`},
+
+{id:'sec-node',part:'Part 4 — JavaScript Security',module:'Node.js',title:'⚠ Injection in Node',
+ body:`<p>Server-side JS reaches the OS, filesystem, and network — so Node brings the classic injection sinks back. <i>(Illustrative.)</i></p>`
+ +staticblock(`const { exec } = require("child_process");\n// VULNERABLE: command injection\nexec("ping " + req.query.host);        // host=x; rm -rf /\n// SAFER: execFile with an args array (no shell)\nexecFile("ping", ["-c", "1", req.query.host]);\n\n// VULNERABLE: path traversal\nfs.readFile("/data/" + req.query.file); // file=../../etc/passwd\n\n// VULNERABLE: SSRF\nfetch(req.query.url);                   // url=http://169.254.169.254/...`,'javascript','illustrative')
+ +`<div class="note bad"><b>Rules:</b> use <code>execFile</code>/<code>spawn</code> with an args array (never string-concatenated shell commands), canonicalize file paths against a base dir, and allow-list outbound URLs/hosts. Same input-to-sink discipline as PHP/Python — the language changed, the bug classes didn't.</div>`},
+
+{id:'sec-jwt',part:'Part 4 — JavaScript Security',module:'Auth',title:'⚠ JWT & auth pitfalls',
+ body:`<p>JSON Web Tokens are everywhere in JS apps — and widely misused. A JWT is <code>header.payload.signature</code>; the signature is what makes it trustworthy. <i>(Illustrative.)</i></p>`
+ +staticblock(`// The payload is base64 — NOT encrypted. Anyone can read it:\n//   atob(token.split(".")[1])  ->  {"user":"ilyas","role":"user"}\n\n// Classic failures:\n//  - "alg":"none"   accepted  -> forge any token, no signature\n//  - verifying with a GUESSABLE secret ("secret", "changeme")\n//  - confusing RS256 (public key) with HS256 -> sign with the public key\n//  - trusting the token's claims without server-side checks`,'javascript','illustrative')
+ +`<div class="note bad"><b>Rules:</b> never put secrets in a JWT payload (it's readable). Pin the algorithm server-side (reject <code>none</code> and algorithm switching), use a strong random secret / proper keys, set short expiries, and still check authorization server-side — a valid signature proves who issued the token, not what they're allowed to do.</div>`},
+
+{id:'sec-csrf',part:'Part 4 — JavaScript Security',module:'Browser trust',title:'⚠ CSRF & CORS',
+ body:`<p>Two browser trust-boundary issues every JS dev meets. <i>(Illustrative.)</i></p>
+ <p><b>CSRF</b> rides a logged-in user's cookies to make requests they didn't intend. <b>CORS</b> misconfiguration accidentally lets any site read your authenticated API responses.</p>`
+ +staticblock(`// DANGEROUS CORS: reflecting any origin + allowing credentials\nres.setHeader("Access-Control-Allow-Origin", req.headers.origin); // any site\nres.setHeader("Access-Control-Allow-Credentials", "true");\n// -> evil.com can now read this user's authenticated responses\n\n// SAFE: allow-list specific origins; never pair "*"/reflection with credentials`,'javascript','illustrative')
+ +`<div class="note bad"><b>Defenses:</b> for CSRF — anti-CSRF tokens and <code>SameSite</code> cookies; for CORS — an explicit origin allow-list, and never reflect <code>Origin</code> while allowing credentials. The browser's same-origin policy is a protection; CORS deliberately pokes holes in it, so configure it narrowly.</div>`},
+{id:'cheatsheet',ref:true,part:'Reference',module:'Reference',title:'📘 Cheat sheet',
+ body:`<p>One-screen reference. Open the console and try any of these.</p>
+ <h2>Declarations</h2>
+ <table class="tbl"><tr><th>Syntax</th><th>Meaning</th></tr>
+ <tr><td><code>const x = 1</code></td><td>block-scoped, no reassignment</td></tr>
+ <tr><td><code>let y = 2</code></td><td>block-scoped, reassignable</td></tr>
+ <tr><td><code>x => x+1</code></td><td>arrow function</td></tr></table>
+ <h2>Arrays</h2>
+ <table class="tbl"><tr><th>Method</th><th>Does</th></tr>
+ <tr><td><code>.map(fn)</code></td><td>transform each → new array</td></tr>
+ <tr><td><code>.filter(fn)</code></td><td>keep matching → new array</td></tr>
+ <tr><td><code>.reduce(fn,init)</code></td><td>fold to one value</td></tr>
+ <tr><td><code>.find(fn)</code></td><td>first match</td></tr>
+ <tr><td><code>.some/.every(fn)</code></td><td>any / all match (boolean)</td></tr>
+ <tr><td><code>[...a, ...b]</code></td><td>concat via spread</td></tr></table>
+ <h2>Objects</h2>
+ <table class="tbl"><tr><th>Expr</th><th>Does</th></tr>
+ <tr><td><code>Object.keys(o)</code></td><td>array of keys</td></tr>
+ <tr><td><code>Object.entries(o)</code></td><td>array of [k,v]</td></tr>
+ <tr><td><code>{...o, c:3}</code></td><td>copy + add</td></tr>
+ <tr><td><code>const {a}=o</code></td><td>destructure</td></tr></table>
+ <h2>Async</h2>
+ <table class="tbl"><tr><th>Expr</th><th>Does</th></tr>
+ <tr><td><code>new Promise(res=>…)</code></td><td>deferred value</td></tr>
+ <tr><td><code>await p</code></td><td>wait (in async fn)</td></tr>
+ <tr><td><code>try{…}catch(e){…}</code></td><td>handle errors</td></tr></table>
+ <h2>Security quick rules</h2>
+ <table class="tbl"><tr><th>Do</th><th>Not</th></tr>
+ <tr><td><code>el.textContent</code></td><td><code>el.innerHTML = userInput</code></td></tr>
+ <tr><td><code>JSON.parse(s)</code></td><td><code>eval(s)</code></td></tr>
+ <tr><td>allowlist dispatch</td><td><code>new Function(userStr)</code></td></tr>
+ <tr><td>skip <code>__proto__</code> on merge</td><td>blind recursive merge</td></tr>
+ <tr><td>secrets server-side</td><td>API keys in client JS</td></tr></table>`},
+
+{id:'quiz',part:'Reference',module:'Assessment',title:'🎯 Quiz',
+ body:`<p>Shuffled questions across JS foundations and security, Easy → Impossible. Each must be answered correctly to advance; your <b>first-try</b> score is tracked.</p><div id="quizbox"></div>`,
+ onRender:function(){buildQuizSeq();renderQuizStep();}}
+];
+
+/* ---------- boot ---------- */
+loadDone();renderSide();renderQuick();updateProgress();go(0);
+</script>
+</body>
+</html>
