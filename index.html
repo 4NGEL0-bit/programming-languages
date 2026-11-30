@@ -113,21 +113,21 @@ footer .sig{font-weight:700;letter-spacing:1px}
 <script>
 /* Each lab: file, title, short tag, descriptor, accent color, progress key, non-ref lesson total, security? */
 var LABS=[
- {f:"sql-course.html",   name:"SQL",        mark:"SQL", tag:"Queries & data",       desc:"SELECT to injection — query a real in-browser SQLite database.", ac:"#4f46e5", key:"sqllab_done",  total:34, sec:true},
- {f:"sql-security-lab.html",name:"SQL Security",mark:"!", tag:"Attack / audit / defend", desc:"A dedicated red-vs-blue lab on SQL injection and hardening.", ac:"#4338ca", key:"sqlseclab_done", total:12, sec:true},
- {f:"javascript.html",   name:"JavaScript", mark:"JS",  tag:"The web language",      desc:"Runs natively in the browser — syntax, the DOM, then web-security.", ac:"#b8860b", key:"jslab_done",  total:24, sec:true},
- {f:"python.html",       name:"Python",     mark:"Py",  tag:"Scripting & tooling",   desc:"Real CPython via Pyodide — from basics to offensive-security scripting.", ac:"#2e7d32", key:"pylab_done",  total:19, sec:true},
- {f:"html-css.html",     name:"HTML / CSS", mark:"&lt;&gt;", tag:"Structure & style", desc:"Live sandboxed rendering — markup, layout, and client-side pitfalls.", ac:"#e8551f", key:"htmllab_done",total:17, sec:true},
- {f:"bash.html",         name:"Bash",       mark:"$_",  tag:"The shell",             desc:"A virtual filesystem + shell interpreter — scripting and recon.", ac:"#dc2626", key:"bashlab_done",total:18, sec:true},
- {f:"php.html",          name:"PHP",        mark:"php", tag:"Server-side web",       desc:"Custom PHP interpreter — the language behind most of the web's bugs.", ac:"#7c3aed", key:"phplab_done", total:21, sec:true},
- {f:"assembly.html",     name:"Assembly",   mark:"ASM", tag:"The bare metal",        desc:"A stepping CPU emulator — registers, the stack, and exploitation.", ac:"#0d9488", key:"asmlab_done", total:20, sec:true},
- {f:"c.html",            name:"C",          mark:"C",   tag:"Systems & memory",      desc:"Real interpreter with pointers and a modeled heap — then memory safety.", ac:"#44566b", key:"clab_done",  total:33, sec:true},
- {f:"cpp.html",          name:"C++",        mark:"C++", tag:"Systems + OOP",         desc:"Classes, vectors, RAII — plus vtable hijacking and type confusion.", ac:"#c026d3", key:"cpplab_done",total:32, sec:true},
- {f:"java.html",         name:"Java",       mark:"J",   tag:"JVM & Android",         desc:"Memory-safe by design — so the security is injection & deserialization.", ac:"#8a5a2b", key:"javalab_done",total:30, sec:true},
- {f:"solidity.html",     name:"Solidity",   mark:"◆",   tag:"Smart contracts",       desc:"An EVM-ish simulator — contracts, transactions, and reentrancy.", ac:"#3d4450", key:"sollab_done", total:19, sec:true},
- {f:"powershell.html",   name:"PowerShell", mark:"PS",  tag:"Windows & AD",          desc:"The object pipeline — plus the attacker's favourite shell (AMSI, LOLBins).", ac:"#2b5c8a", key:"pwshlab_done", total:18, sec:true},
- {f:"go.html",           name:"Go",         mark:"Go",  tag:"Cloud & tooling",       desc:"A full Go interpreter — goroutines, and why C2s are written in it.", ac:"#00a8c6", key:"golab_done", total:20, sec:true},
- {f:"rust.html",         name:"Rust",       mark:"Rs",  tag:"Memory-safe systems",   desc:"Ownership & the borrow checker — memory safety without a GC.", ac:"#b7410e", key:"rustlab_done", total:20, sec:true}
+ {f:"sql/course.html",   name:"SQL",        mark:"SQL", tag:"Queries & data",       desc:"SELECT to injection — query a real in-browser SQLite database.", ac:"#4f46e5", key:"sqllab_done",  total:34, sec:true},
+ {f:"sql/security-lab.html",name:"SQL Security",mark:"!", tag:"Attack / audit / defend", desc:"A dedicated red-vs-blue lab on SQL injection and hardening.", ac:"#4338ca", key:"sqlseclab_done", total:12, sec:true},
+ {f:"javascript/lab.html",   name:"JavaScript", mark:"JS",  tag:"The web language",      desc:"Runs natively in the browser — syntax, the DOM, then web-security.", ac:"#b8860b", key:"jslab_done",  total:24, sec:true},
+ {f:"python/lab.html",       name:"Python",     mark:"Py",  tag:"Scripting & tooling",   desc:"Real CPython via Pyodide — from basics to offensive-security scripting.", ac:"#2e7d32", key:"pylab_done",  total:19, sec:true},
+ {f:"html-css/lab.html",     name:"HTML / CSS", mark:"&lt;&gt;", tag:"Structure & style", desc:"Live sandboxed rendering — markup, layout, and client-side pitfalls.", ac:"#e8551f", key:"htmllab_done",total:17, sec:true},
+ {f:"bash/lab.html",         name:"Bash",       mark:"$_",  tag:"The shell",             desc:"A virtual filesystem + shell interpreter — scripting and recon.", ac:"#dc2626", key:"bashlab_done",total:18, sec:true},
+ {f:"php/lab.html",          name:"PHP",        mark:"php", tag:"Server-side web",       desc:"Custom PHP interpreter — the language behind most of the web's bugs.", ac:"#7c3aed", key:"phplab_done", total:21, sec:true},
+ {f:"assembly/lab.html",     name:"Assembly",   mark:"ASM", tag:"The bare metal",        desc:"A stepping CPU emulator — registers, the stack, and exploitation.", ac:"#0d9488", key:"asmlab_done", total:20, sec:true},
+ {f:"c/lab.html",            name:"C",          mark:"C",   tag:"Systems & memory",      desc:"Real interpreter with pointers and a modeled heap — then memory safety.", ac:"#44566b", key:"clab_done",  total:33, sec:true},
+ {f:"cpp/lab.html",          name:"C++",        mark:"C++", tag:"Systems + OOP",         desc:"Classes, vectors, RAII — plus vtable hijacking and type confusion.", ac:"#c026d3", key:"cpplab_done",total:32, sec:true},
+ {f:"java/lab.html",         name:"Java",       mark:"J",   tag:"JVM & Android",         desc:"Memory-safe by design — so the security is injection & deserialization.", ac:"#8a5a2b", key:"javalab_done",total:30, sec:true},
+ {f:"solidity/lab.html",     name:"Solidity",   mark:"◆",   tag:"Smart contracts",       desc:"An EVM-ish simulator — contracts, transactions, and reentrancy.", ac:"#3d4450", key:"sollab_done", total:19, sec:true},
+ {f:"powershell/lab.html",   name:"PowerShell", mark:"PS",  tag:"Windows & AD",          desc:"The object pipeline — plus the attacker's favourite shell (AMSI, LOLBins).", ac:"#2b5c8a", key:"pwshlab_done", total:18, sec:true},
+ {f:"go/lab.html",           name:"Go",         mark:"Go",  tag:"Cloud & tooling",       desc:"A full Go interpreter — goroutines, and why C2s are written in it.", ac:"#00a8c6", key:"golab_done", total:20, sec:true},
+ {f:"rust/lab.html",         name:"Rust",       mark:"Rs",  tag:"Memory-safe systems",   desc:"Ownership & the borrow checker — memory safety without a GC.", ac:"#b7410e", key:"rustlab_done", total:20, sec:true}
 ];
 function doneCount(key){ try{ var a=JSON.parse(localStorage.getItem(key)||"[]"); return Array.isArray(a)?a.length:0; }catch(e){ return 0; } }
 function render(){
