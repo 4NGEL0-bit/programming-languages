@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NoSQL Security Projects — TP1 to TP5 · G.M.I</title>
+<style>
+:root{--bg:#0f1f17;--panel:#16291f;--ink:#e6f7ec;--muted:#9bbcaa;--accent:#13aa52;--accent2:#5fd39a;--line:#24402f}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.deck{height:100%;display:flex;flex-direction:column}
+.slide{flex:1;display:none;flex-direction:column;justify-content:center;padding:6vh 8vw;max-width:1100px;margin:0 auto;width:100%}
+.slide.on{display:flex}
+.kicker{color:var(--accent2);text-transform:uppercase;letter-spacing:2px;font-size:13px;font-weight:700}
+h1{font-size:44px;margin:10px 0 14px;line-height:1.15}
+h2{font-size:32px;margin:8px 0 16px}
+p,li{font-size:19px;line-height:1.55;color:var(--ink)}
+.muted{color:var(--muted)}
+ul{padding-left:22px;margin:0}
+li{margin:8px 0}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:16px}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{color:var(--accent2);font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card b{color:var(--accent2)}
+.flow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.box{background:var(--panel);border:1px solid var(--accent);border-radius:10px;padding:12px 16px;font-weight:700}
+.arrow{color:var(--accent2);font-size:22px}
+footer{display:flex;justify-content:space-between;align-items:center;padding:14px 8vw;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+button{background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+button:hover{border-color:var(--accent)}
+.pos{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<div class="deck">
+<section class="slide on">
+  <div class="kicker">NoSQL security · G.M.I</div>
+  <h1>Five NoSQL labs, from a notes app to a Kubernetes log viewer</h1>
+  <p class="muted">Each lab adds a layer: the app, the database, authentication, a SOC view, and finally a deployment with secrets kept out of the repository.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">Overview</div>
+  <h2>What each lab builds</h2>
+  <table>
+    <tr><th>Lab</th><th>Project</th><th>Stack (from package.json)</th></tr>
+    <tr><td>TP1</td><td>marksync: a Markdown sync app</td><td>Express, Socket.IO, marked</td></tr>
+    <tr><td>TP2</td><td>todo-app, with an AWS staging config</td><td>Express, Socket.IO, marked, Terraform</td></tr>
+    <tr><td>TP3</td><td>task-manager-api with MongoDB</td><td>Express, Mongoose, Helmet, CORS, Morgan, tests</td></tr>
+    <tr><td>TP4</td><td>SOC-lite: incidents, logs and users</td><td>React + Vite frontend; Express, Mongoose, JWT, bcrypt backend</td></tr>
+    <tr><td>TP5</td><td>logviewer on Kubernetes</td><td>Express, MongoDB driver, Terraform (namespace, MongoDB StatefulSet, deployment)</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <div class="kicker">TP4 · SOC-lite</div>
+  <h2>How the SOC view is wired</h2>
+  <div class="flow">
+    <div class="box">React frontend</div><div class="arrow">→</div>
+    <div class="box">axios calls</div><div class="arrow">→</div>
+    <div class="box">Express API</div><div class="arrow">→</div>
+    <div class="box">MongoDB via Mongoose</div>
+  </div>
+  <div class="grid">
+    <div class="card"><b>Authentication</b><p>The backend issues JSON Web Tokens and hashes passwords with bcrypt. The token secret comes from the environment.</p></div>
+    <div class="card"><b>Pages</b><p>Login, dashboard, incidents with detail views, and logs. Routes live in the backend under auth, incident, log, user and dashboard modules.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Security in the repository</div>
+  <h2>Secrets stay out of Git</h2>
+  <div class="grid">
+    <div class="card"><b>Environment files</b><p>The <code>.env</code> file is ignored by Git. Only <code>.env.example</code> with placeholder values is committed.</p></div>
+    <div class="card"><b>Kubernetes secrets</b><p>The database password is read from a secret. The committed file is <code>mongo-secret.example.yaml</code> with placeholders.</p></div>
+    <div class="card"><b>Terraform</b><p>Literal passwords are replaced with a placeholder. Terraform state and variable files are ignored.</p></div>
+    <div class="card"><b>Reports</b><p>Lab reports that contained cloud credentials are not part of this repository.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Scope</div>
+  <h2>What this repository contains</h2>
+  <ul>
+    <li>Source code and configuration for TP1 to TP5, one folder per lab.</li>
+    <li>The NoSQL course page, with a browser runner for find, count, insert, update and delete, and the operator-injection lesson.</li>
+    <li>TP6 and TP7 are not included, because their folders are empty.</li>
+    <li>Runtime is not verified in this repository. Run each lab with its own package.json or Docker setup.</li>
+  </ul>
+</section>
+
+<section class="slide">
+  <div class="kicker">Run it</div>
+  <h2>Start any lab</h2>
+  <ul>
+    <li><code>npm install</code> then <code>npm start</code> inside the lab folder (TP1, TP2, TP3, TP4 backend and frontend, TP5 app).</li>
+    <li>TP3 ships a <code>docker-compose.yml</code>. Copy <code>.env.example</code> to <code>.env</code> wherever a lab needs one.</li>
+    <li>TP5 needs a Kubernetes cluster and the Terraform configuration in <code>iac/</code>.</li>
+  </ul>
+</section>
+
+<footer>
+  <button id="prev">← Previous</button>
+  <span class="pos" id="pos"></span>
+  <button id="next">Next →</button>
+</footer>
+</div>
+<script>
+const slides=[...document.querySelectorAll('.slide')];let i=0;
+function show(n){i=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,k)=>s.classList.toggle('on',k===i));document.getElementById('pos').textContent=(i+1)+' / '+slides.length;}
+document.getElementById('prev').onclick=()=>show(i-1);
+document.getElementById('next').onclick=()=>show(i+1);
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')show(i+1);if(e.key==='ArrowLeft')show(i-1);});
+show(0);
+</script>
+</body>
+</html>

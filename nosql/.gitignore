@@ -1,0 +1,24 @@
+# Secrets: never publish these
+**/.env
+**/k8s/mongo-secret.yaml
+**/k8s/*secret*.yaml
+!**/*.example.yaml
+!**/.env.example
+
+# Dependencies and build output
+**/node_modules/
+**/dist/
+**/build/
+
+# Terraform state and local files
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/*.tfvars
+
+# Logs and editor files
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
