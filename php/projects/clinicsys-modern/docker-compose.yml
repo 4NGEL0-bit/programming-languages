@@ -1,0 +1,63 @@
+# Local stack: PHP app, MySQL 8, phpMyAdmin.
+# Credentials come from a .env file (copy .env.example to .env and set your own values).
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: clinicsys_app
+    ports:
+      - "8080:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_USER: ${MYSQL_USER:-clinicuser}
+      DB_PASS: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+      DB_NAME: ${MYSQL_DATABASE:-clinic_db}
+    networks:
+      - clinic_network
+
+  db:
+    image: mysql:8.0
+    container_name: clinicsys_db
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-clinic_db}
+      MYSQL_USER: ${MYSQL_USER:-clinicuser}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/mysql
+      # First run only: create the tables, then load the demo accounts.
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./seed_users.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - clinic_network
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:5
+    container_name: clinicsys_phpmyadmin
+    ports:
+      - "127.0.0.1:8081:80"   # bound to localhost only
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+    depends_on:
+      - db
+    networks:
+      - clinic_network
+
+volumes:
+  db_data:
+
+networks:
+  clinic_network:
+    driver: bridge

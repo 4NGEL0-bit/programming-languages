@@ -1,0 +1,7 @@
+.env
+*.bak
+*.bak-*
+docker-compose.yml
+k8s-*.yaml
+clinicsys.html
+*.md

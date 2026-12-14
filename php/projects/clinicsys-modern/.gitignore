@@ -1,0 +1,6 @@
+.env
+k8s-secret.yaml
+*.bak
+*.bak-*
+vendor/
+node_modules/

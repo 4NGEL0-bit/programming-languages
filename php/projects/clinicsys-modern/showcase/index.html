@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClinicSys Modern</title>
+<style>
+  :root{
+    --bg:#f6f8f7; --surface:#ffffff; --ink:#15211e; --muted:#5b6b67; --line:#dbe4e1;
+    --accent:#0f7b6c; --accent-ink:#ffffff; --soft:#e4f1ee; --warn:#9a5b00; --warn-bg:#fdf3e3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f1715; --surface:#16211e; --ink:#e7efec; --muted:#9bb0aa; --line:#2a3a36;
+      --accent:#3cc2ad; --accent-ink:#06201b; --soft:#1b2d29; --warn:#f1c27a; --warn-bg:#2b2215; }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+  header.top{border-bottom:1px solid var(--line);background:var(--surface)}
+  header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+  .mark{width:28px;height:28px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-size:14px}
+  .tag{font-size:13px;color:var(--muted)}
+  section{padding:56px 0;border-bottom:1px solid var(--line)}
+  section:last-of-type{border-bottom:0}
+  h1{font-size:40px;line-height:1.15;margin:0 0 14px;letter-spacing:-.5px}
+  h2{font-size:24px;margin:0 0 14px}
+  h3{font-size:16px;margin:0 0 6px}
+  p{margin:0 0 12px;color:var(--ink)}
+  .muted{color:var(--muted)}
+  .hero{padding:64px 0 48px}
+  .hero p.lead{font-size:18px;color:var(--muted);max-width:680px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+  .chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--muted)}
+  .grid{display:grid;gap:16px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+  .role-name{font-weight:700;margin-bottom:8px}
+  ul{margin:0;padding-left:18px;color:var(--muted)}
+  li{margin:4px 0}
+  .flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:6px}
+  .node{background:var(--soft);border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600}
+  .arrow{color:var(--muted)}
+  .ba{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .before{background:var(--warn-bg);border-color:transparent}
+  .before h3{color:var(--warn)}
+  .after h3{color:var(--accent)}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;background:var(--soft);padding:1px 6px;border-radius:6px}
+  pre{background:var(--soft);border-radius:10px;padding:14px 16px;overflow:auto;font-size:13px;margin:0}
+  .status{display:inline-block;font-size:12px;border-radius:6px;padding:2px 8px;font-weight:600}
+  .s-done{background:var(--soft);color:var(--accent)}
+  .s-plan{background:var(--warn-bg);color:var(--warn)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:600}
+  .reveal{opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease}
+  .reveal.in{opacity:1;transform:none}
+  @media (max-width:820px){ .g3,.g2,.ba{grid-template-columns:1fr} h1{font-size:32px} }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="mark">C</span>ClinicSys Modern</div>
+    <div class="tag">PHP · MySQL · Docker · Kubernetes</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <h1>A role-based clinic appointment system</h1>
+    <p class="lead">Patients book visits and view their records. Doctors and nurses manage care. Administrators manage users, staff, inventory and settings. Each role sees only its own dashboard.</p>
+    <div class="chips">
+      <span class="chip">PHP 8.1</span><span class="chip">MySQL 8.0</span><span class="chip">Prepared statements</span>
+      <span class="chip">bcrypt passwords</span><span class="chip">Docker Compose</span><span class="chip">Kubernetes</span>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <h2>Roles</h2>
+    <div class="grid g2">
+      <div class="card"><div class="role-name">Patient</div><ul><li>Self-registration</li><li>Book appointments</li><li>View medical history and payments</li></ul></div>
+      <div class="card"><div class="role-name">Doctor</div><ul><li>Appointments and visit notes</li><li>Diagnoses and referrals</li><li>Patient records</li></ul></div>
+      <div class="card"><div class="role-name">Nurse</div><ul><li>Task list</li><li>Recording vitals</li></ul></div>
+      <div class="card"><div class="role-name">Administrator</div><ul><li>Users and staff</li><li>Inventory and payments</li><li>System logs and clinic settings</li></ul></div>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <h2>How a request flows</h2>
+    <div class="flow">
+      <span class="node">Browser</span><span class="arrow">→</span>
+      <span class="node">Apache + PHP</span><span class="arrow">→</span>
+      <span class="node">includes/db.php</span><span class="arrow">→</span>
+      <span class="node">MySQL 8</span>
+    </div>
+    <p class="muted" style="margin-top:14px">Credentials come from environment variables. Compose reads them from <code>.env</code>; Kubernetes reads them from a Secret.</p>
+  </section>
+
+  <section class="reveal">
+    <h2>Password handling: before and after</h2>
+    <div class="ba">
+      <div class="card before">
+        <h3>Before</h3>
+        <ul>
+          <li>Demo and self-registered passwords stored in plaintext</li>
+          <li>Login compared plaintext values</li>
+          <li>Accounts created by an administrator could not log in</li>
+          <li>Login altered special characters with HTML escaping</li>
+        </ul>
+      </div>
+      <div class="card after">
+        <h3>After</h3>
+        <ul>
+          <li>Every password stored with <code>password_hash()</code></li>
+          <li>Login uses <code>password_verify()</code></li>
+          <li>Existing plaintext accounts upgraded on first successful login</li>
+          <li>Passwords checked exactly as typed; minimum length of 6</li>
+          <li>Session ID regenerated on login</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="reveal">
+    <h2>Run it</h2>
+    <pre><code>cp .env.example .env      # set real values
+docker compose up --build
+
+# application     http://localhost:8080
+# phpMyAdmin      http://127.0.0.1:8081
+
+BASE=http://localhost:8080 bash tests/auth_smoke.sh</code></pre>
+  </section>
+
+  <section class="reveal">
+    <h2>Project status</h2>
+    <table>
+      <tr><th>Part</th><th>Status</th></tr>
+      <tr><td>Authentication, roles, dashboards</td><td><span class="status s-done">Done</span></td></tr>
+      <tr><td>Appointments, records, payments, inventory</td><td><span class="status s-done">Done</span></td></tr>
+      <tr><td>Password storage and login fix</td><td><span class="status s-done">Done</span></td></tr>
+      <tr><td>Credentials moved out of configuration files</td><td><span class="status s-done">Done</span></td></tr>
+      <tr><td>Automated authentication smoke test</td><td><span class="status s-done">Done</span></td></tr>
+      <tr><td>Single-page interface</td><td><span class="status s-plan">Planned</span></td></tr>
+      <tr><td>Real-time updates (WebSockets)</td><td><span class="status s-plan">Planned</span></td></tr>
+      <tr><td>AI-assisted triage</td><td><span class="status s-plan">Planned</span></td></tr>
+      <tr><td>Automated CI/CD checks</td><td><span class="status s-plan">Planned</span></td></tr>
+    </table>
+  </section>
+</main>
+
+<script>
+  const els = document.querySelectorAll('.reveal');
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { threshold: 0.15 });
+  els.forEach(el => io.observe(el));
+</script>
+</body>
+</html>
