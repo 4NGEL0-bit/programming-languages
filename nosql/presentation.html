@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NoSQL Security Projects — TP1 to TP5 · G.M.I</title>
 <style>
-:root{--bg:#0f1f17;--panel:#16291f;--ink:#e6f7ec;--muted:#9bbcaa;--accent:#13aa52;--accent2:#5fd39a;--line:#24402f}
+:root{--bg:#0a140f;--panel:#122019;--ink:#e6f7ec;--muted:#9bbcaa;--accent:#34d399;--accent2:#5eead4;--line:#24402f}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
 .deck{height:100%;display:flex;flex-direction:column}
 .slide{flex:1;display:none;flex-direction:column;justify-content:center;padding:6vh 8vw;max-width:1100px;margin:0 auto;width:100%}
@@ -75,7 +75,7 @@ button:hover{border-color:var(--accent)}
     <div class="card"><b>Environment files</b><p>The <code>.env</code> file is ignored by Git. Only <code>.env.example</code> with placeholder values is committed.</p></div>
     <div class="card"><b>Kubernetes secrets</b><p>The database password is read from a secret. The committed file is <code>mongo-secret.example.yaml</code> with placeholders.</p></div>
     <div class="card"><b>Terraform</b><p>Literal passwords are replaced with a placeholder. Terraform state and variable files are ignored.</p></div>
-    <div class="card"><b>Reports</b><p>Lab reports that contained cloud credentials are not part of this repository.</p></div>
+    <div class="card"><b>Excluded files</b><p>The repository does not include <code>.env</code> files, real Kubernetes secret files, Terraform state, or the lab reports, which contained credentials.</p></div>
   </div>
 </section>
 
@@ -86,7 +86,7 @@ button:hover{border-color:var(--accent)}
     <li>Source code and configuration for TP1 to TP5, one folder per lab.</li>
     <li>The NoSQL course page, with a browser runner for find, count, insert, update and delete, and the operator-injection lesson.</li>
     <li>TP6 and TP7 are not included, because their folders are empty.</li>
-    <li>Runtime is not verified in this repository. Run each lab with its own package.json or Docker setup.</li>
+    <li>Runtime is not verified in this repository. Run each lab from its own package.json or Docker setup.</li>
   </ul>
 </section>
 
@@ -95,8 +95,9 @@ button:hover{border-color:var(--accent)}
   <h2>Start any lab</h2>
   <ul>
     <li><code>npm install</code> then <code>npm start</code> inside the lab folder (TP1, TP2, TP3, TP4 backend and frontend, TP5 app).</li>
-    <li>TP3 ships a <code>docker-compose.yml</code>. Copy <code>.env.example</code> to <code>.env</code> wherever a lab needs one.</li>
-    <li>TP5 needs a Kubernetes cluster and the Terraform configuration in <code>iac/</code>.</li>
+    <li>TP3 ships a <code>docker-compose.yml</code> for MongoDB. No environment file is needed for its tests.</li>
+    <li>TP4 backend: copy <code>backend/.env.example</code> to <code>backend/.env</code> and set your own values before <code>npm run dev</code>.</li>
+    <li>TP5 needs a Kubernetes cluster. <code>iac/</code> holds the Terraform that creates the namespace, MongoDB StatefulSet and logviewer deployment.</li>
   </ul>
 </section>
 

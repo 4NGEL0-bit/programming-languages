@@ -6,7 +6,7 @@
 <title>NoSQL Lab — Security Logs with Documents</title>
 <meta name="description" content="A NoSQL course: from SQL tables to MongoDB-style documents, query operators, operator injection and its mitigation. Part of the G.M.I programming-languages series.">
 <style>
-:root{--bg:#f4f8f5;--panel:#fff;--ink:#14201a;--muted:#5d7166;--line:#dbe7df;--accent:#13aa52;--accent2:#0f766e;--good:#15a34a;--bad:#e11d48;--warn:#b45309;--code-bg:#0f1f17;--code-ink:#e6f7ec;--shadow:0 6px 24px rgba(10,40,25,.08)}
+:root{--bg:#f1f7f3;--panel:#ffffff;--ink:#11201a;--muted:#55695e;--line:#d6e5dc;--accent:#0f9d58;--accent2:#0f766e;--good:#15a34a;--bad:#e11d48;--warn:#b45309;--code-bg:#0b1812;--code-ink:#e6f7ec;--shadow:0 6px 24px rgba(10,40,25,.08)}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0a140f;--panel:#122019;--ink:#e6f7ec;--muted:#9bbcaa;--line:#24402f;--accent:#34d399;--accent2:#5eead4;--good:#4ade80;--bad:#fb7185;--warn:#fbbf24;--code-bg:#050c08;--shadow:0 6px 24px rgba(0,0,0,.45)}}:root[data-theme="dark"]{--bg:#0a140f;--panel:#122019;--ink:#e6f7ec;--muted:#9bbcaa;--line:#24402f;--accent:#34d399;--accent2:#5eead4;--good:#4ade80;--bad:#fb7185;--warn:#fbbf24;--code-bg:#050c08;--shadow:0 6px 24px rgba(0,0,0,.45)}
 *{box-sizing:border-box}html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
 code,pre,textarea{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace}
@@ -67,6 +67,7 @@ footer{color:var(--muted);font-size:12px;padding:14px;text-align:center}
   <span class="spacer"></span>
   <span class="mono" id="pct" style="font-size:13px">0%</span>
   <div class="progressbar"><span id="bar"></span></div>
+  <button class="btn sm" id="themeBtn" title="Switch light and dark">Theme</button>
   <button class="btn sm" id="resetBtn">Reset progress</button>
 </header>
 <div class="shell">
@@ -325,6 +326,13 @@ function render(){
   c.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ current=b.dataset.go; render(); window.scrollTo(0,0); });
 }
 
+const TH='nosql-theme';
+try{ const t=localStorage.getItem(TH); if(t) document.documentElement.dataset.theme=t; }catch(e){}
+document.getElementById('themeBtn').onclick=()=>{
+  const cur=document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const next=cur==='dark'?'light':'dark';
+  document.documentElement.dataset.theme=next; try{ localStorage.setItem(TH,next); }catch(e){}
+};
 document.getElementById('resetBtn').onclick=()=>{ if(confirm('Clear saved progress in this browser?')){ state={done:{},quiz:null}; save(); render(); } };
 render();
 </script>
