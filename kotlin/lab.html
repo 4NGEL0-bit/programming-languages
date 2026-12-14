@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kotlin Lab — Learn Kotlin by Running It</title>
+<meta name="description" content="An interactive Kotlin course with an in-browser runner: foundations, functional style, object-oriented programming, then the security side. Part of the G.M.I programming-languages series.">
+<style>
+:root{--bg:#f7f5fb;--panel:#ffffff;--ink:#1d1830;--muted:#6f6789;--line:#e4dff0;--accent:#7f52ff;--accent2:#f88a2a;--good:#15a34a;--bad:#e11d48;--warn:#d97706;--code-bg:#1b1630;--code-ink:#ece8ff;--code-key:#c4a7ff;--code-str:#ffc98b;--radius:14px;--shadow:0 6px 24px rgba(40,20,90,.10)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#130f20;--panel:#1c1730;--ink:#efeaff;--muted:#a79dc4;--line:#322a4c;--accent:#a98bff;--accent2:#ffa54f;--code-bg:#0d0a18;--shadow:0 6px 24px rgba(0,0,0,.5)}}
+:root[data-theme="dark"]{--bg:#130f20;--panel:#1c1730;--ink:#efeaff;--muted:#a79dc4;--line:#322a4c;--accent:#a98bff;--accent2:#ffa54f;--code-bg:#0d0a18;--shadow:0 6px 24px rgba(0,0,0,.5)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column}
+code,pre,textarea,.mono{font-family:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace}
+a{color:var(--accent);text-decoration:none}
+.hidden{display:none !important}
+header{display:flex;align-items:center;gap:14px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800}
+.logo .mark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#7f52ff 0 50%,#f88a2a 50%);color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+.logo small{display:block;font-weight:500;color:var(--muted);font-size:11px}
+header .spacer{flex:1}
+.progresswrap{display:flex;align-items:center;gap:10px;min-width:180px}
+.progressbar{flex:1;height:8px;background:var(--line);border-radius:6px;overflow:hidden}
+.progressbar>span{display:block;height:100%;width:0;background:var(--accent);transition:width .4s ease}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 12px;border-radius:9px;cursor:pointer;font-size:13px;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.sm{padding:5px 9px;font-size:12px}
+.shell{flex:1;display:flex;min-height:0}
+nav.side{width:280px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:14px 10px}
+.side .part{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:16px 10px 6px;font-weight:800}
+.side a.lesson{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;color:var(--ink);cursor:pointer;font-size:13.5px}
+.side a.lesson:hover{background:var(--bg)}
+.side a.lesson.active{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);font-weight:700}
+.side a.lesson .tick{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);flex-shrink:0}
+.side a.lesson.done .tick{background:var(--good);border-color:var(--good)}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.content{flex:1;overflow:auto;padding:30px 40px 60px;max-width:880px;width:100%;margin:0 auto}
+.crumb{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;font-weight:700}
+h1{font-size:28px;margin:6px 0 4px}
+h2{font-size:19px;margin:26px 0 8px}
+.lesson-body p{margin:10px 0}
+.lesson-body ul{margin:10px 0 10px 22px}
+.lesson-body code{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);padding:1px 6px;border-radius:6px;font-size:13px}
+.note{border-left:3px solid var(--accent2);background:color-mix(in srgb,var(--accent2) 8%,transparent);padding:10px 14px;border-radius:8px;margin:14px 0}
+.note.warn{border-color:var(--warn)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:16px 0;box-shadow:var(--shadow)}
+textarea.code{width:100%;min-height:150px;background:var(--code-bg);color:var(--code-ink);border:0;border-radius:10px;padding:14px;font-size:13.5px;line-height:1.5;resize:vertical}
+pre.out{background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:12px 14px;min-height:56px;white-space:pre-wrap;margin:10px 0 0;font-size:13px}
+pre.out.err{color:#ffb4c2}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.verdict{font-weight:700;margin-left:6px}
+.verdict.ok{color:var(--good)}
+.verdict.no{color:var(--bad)}
+.illus{display:inline-block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--warn);border:1px solid var(--warn);padding:2px 8px;border-radius:999px;margin-left:8px}
+.qopt{display:block;width:100%;text-align:left;margin:6px 0}
+.qopt.right{border-color:var(--good);color:var(--good)}
+.qopt.wrong{border-color:var(--bad);color:var(--bad)}
+.nav{display:flex;justify-content:space-between;margin-top:26px}
+footer{color:var(--muted);font-size:12px;padding:14px;text-align:center}
+@media (max-width: 760px){nav.side{display:none}.content{padding:20px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="mark">K</div><div>Kotlin Lab<small>G.M.I · programming-languages</small></div></div>
+  <span class="spacer"></span>
+  <div class="progresswrap"><span class="mono" id="pct">0%</span><div class="progressbar"><span id="bar"></span></div></div>
+  <button class="btn sm" id="themeBtn" title="Toggle theme">Theme</button>
+  <button class="btn sm" id="resetBtn" title="Clear saved progress">Reset progress</button>
+</header>
+<div class="shell">
+<nav class="side" id="side"></nav>
+<main><div class="content" id="content"></div></main>
+</div>
+<footer>Runs in your browser. Progress is saved locally in this browser only.</footer>
+<script>
+// Kotlin-subset interpreter: tokenizer, parser, evaluator.
+// Supports: val/var, fun (expr and block bodies), if/else (statement and expression),
+// while, for (x in range/list), return, lists, lambdas with map/filter/sum,
+// string templates, println/print. Unsupported constructs throw a labelled error.
+(function (root) {
+  class KErr extends Error {}
+  class Ret { constructor(v) { this.v = v; } }
+
+  function tokenize(src) {
+    const toks = []; let i = 0;
+    const multi = ['->', '==', '!=', '<=', '>=', '&&', '||', '..', '?.', '+=', '-=', '*=', '/=', '%='];
+    while (i < src.length) {
+      const c = src[i];
+      if (c === ' ' || c === '\t' || c === '\r' || c === '\n') { i++; continue; }
+      if (c === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; continue; }
+      if (c === '/' && src[i + 1] === '*') { const e = src.indexOf('*/', i + 2); i = e < 0 ? src.length : e + 2; continue; }
+      if (/[0-9]/.test(c)) {
+        let j = i; while (j < src.length && /[0-9_]/.test(src[j])) j++;
+        let isD = false;
+        if (src[j] === '.' && /[0-9]/.test(src[j + 1] || '')) { isD = true; j++; while (j < src.length && /[0-9]/.test(src[j])) j++; }
+        toks.push({ t: 'num', v: Number(src.slice(i, j).replace(/_/g, '')), d: isD }); i = j; continue;
+      }
+      if (c === '"') {
+        i++; const parts = []; let buf = '';
+        while (i < src.length && src[i] !== '"') {
+          if (src[i] === '\\') {
+            const n = src[i + 1];
+            const map = { n: '\n', t: '\t', '"': '"', '\\': '\\', $: '$', r: '\r' };
+            if (!(n in map)) throw new KErr('Unknown escape \\' + n);
+            buf += map[n]; i += 2;
+          } else if (src[i] === '$' && src[i + 1] === '{') {
+            let depth = 1, j = i + 2;
+            while (j < src.length && depth) { if (src[j] === '{') depth++; else if (src[j] === '}') depth--; j++; }
+            if (buf) { parts.push(buf); buf = ''; }
+            parts.push({ e: src.slice(i + 2, j - 1) }); i = j;
+          } else if (src[i] === '$' && /[A-Za-z_]/.test(src[i + 1] || '')) {
+            let j = i + 1; while (j < src.length && /[A-Za-z0-9_]/.test(src[j])) j++;
+            if (buf) { parts.push(buf); buf = ''; }
+            parts.push({ e: src.slice(i + 1, j) }); i = j;
+          } else { buf += src[i]; i++; }
+        }
+        if (src[i] !== '"') throw new KErr('Unterminated string literal');
+        i++; if (buf || parts.length === 0) parts.push(buf);
+        toks.push({ t: 'str', parts }); continue;
+      }
+      if (/[A-Za-z_]/.test(c)) {
+        let j = i; while (j < src.length && /[A-Za-z0-9_]/.test(src[j])) j++;
+        toks.push({ t: 'id', v: src.slice(i, j) }); i = j; continue;
+      }
+      const m = multi.find(o => src.startsWith(o, i));
+      if (m) { toks.push({ t: 'op', v: m }); i += m.length; continue; }
+      if ('+-*/%<>=!(){}[],.:?'.includes(c)) { toks.push({ t: 'op', v: c }); i++; continue; }
+      throw new KErr('Unexpected character "' + c + '"');
+    }
+    toks.push({ t: 'eof' });
+    return toks;
+  }
+
+  const KEYWORDS_UNSUPPORTED = { class: 1, object: 1, interface: 1, when: 1, data: 1, sealed: 1, enum: 1, typealias: 1 };
+
+  class Parser {
+    constructor(toks) { this.t = toks; this.i = 0; }
+    peek(o = 0) { return this.t[this.i + o]; }
+    next() { return this.t[this.i++]; }
+    is(v, o = 0) { const k = this.peek(o); return (k.t === 'op' || k.t === 'id') && k.v === v; }
+    eat(v) { if (this.is(v)) { this.i++; return true; } return false; }
+    expect(v) { if (!this.eat(v)) throw new KErr('Expected "' + v + '" but found ' + this.show(this.peek())); }
+    show(k) { return k.t === 'eof' ? 'end of code' : (k.v !== undefined ? '"' + k.v + '"' : k.t); }
+    ident() { const k = this.next(); if (k.t !== 'id') throw new KErr('Expected a name but found ' + this.show(k)); return k.v; }
+
+    program() { const stmts = []; while (this.peek().t !== 'eof') stmts.push(this.stmt()); return { k: 'block', stmts }; }
+
+    block() {
+      this.expect('{'); const stmts = [];
+      while (!this.is('}')) { if (this.peek().t === 'eof') throw new KErr('Missing closing "}"'); stmts.push(this.stmt()); }
+      this.expect('}'); return { k: 'block', stmts };
+    }
+
+    body() { if (this.is('{')) return this.block(); return { k: 'block', stmts: [this.stmt()] }; }
+
+    skipType() {
+      // Skips a type annotation such as Int, String, List<Int>, Int?
+      this.ident();
+      if (this.eat('<')) { let d = 1; while (d) { const k = this.next(); if (k.v === '<') d++; else if (k.v === '>') d--; else if (k.t === 'eof') throw new KErr('Unclosed type'); } }
+      this.eat('?');
+    }
+
+    stmt() {
+      const k = this.peek();
+      if (k.t === 'id' && KEYWORDS_UNSUPPORTED[k.v]) throw new KErr('"' + k.v + '" is shown as illustrative in this lab; the runner supports functions, variables, control flow and lists');
+      if (this.is('val') || this.is('var')) {
+        const mut = this.next().v === 'var'; const name = this.ident();
+        if (this.eat(':')) this.skipType();
+        this.expect('='); return { k: 'let', name, mut, e: this.expr() };
+      }
+      if (this.is('fun')) {
+        this.next(); const name = this.ident(); this.expect('(');
+        const params = [];
+        while (!this.is(')')) { params.push(this.ident()); if (this.eat(':')) this.skipType(); if (!this.eat(',')) break; }
+        this.expect(')');
+        if (this.eat(':')) this.skipType();
+        if (this.eat('=')) return { k: 'fun', name, params, body: { k: 'block', stmts: [{ k: 'ret', e: this.expr() }] } };
+        return { k: 'fun', name, params, body: this.block() };
+      }
+      if (this.is('return')) { this.next(); if (this.is('}') || this.peek().t === 'eof') return { k: 'ret', e: { k: 'lit', v: undefined } }; return { k: 'ret', e: this.expr() }; }
+      if (this.is('if')) {
+        this.next(); this.expect('('); const c = this.expr(); this.expect(')');
+        const a = this.is('{') ? this.block() : this.stmt();
+        let b = null;
+        if (this.eat('else')) b = this.is('{') ? this.block() : this.stmt();
+        return { k: 'ifs', c, a, b };
+      }
+      if (this.is('while')) { this.next(); this.expect('('); const c = this.expr(); this.expect(')'); return { k: 'while', c, body: this.body() }; }
+      if (this.is('for')) {
+        this.next(); this.expect('('); const name = this.ident(); this.expect('in'); const it = this.expr(); this.expect(')');
+        return { k: 'for', name, it, body: this.body() };
+      }
+      const e = this.expr();
+      const ops = ['=', '+=', '-=', '*=', '/=', '%='];
+      const op = this.peek(); if (op.t === 'op' && ops.includes(op.v)) {
+        if (e.k !== 'name' && e.k !== 'index') throw new KErr('Only a variable or list element can be assigned');
+        this.next(); return { k: 'assign', target: e, op: op.v, e: this.expr() };
+      }
+      return { k: 'expr', e };
+    }
+
+    expr() { return this.bin(0); }
+    static LEVELS = [['||'], ['&&'], ['==', '!='], ['<', '>', '<=', '>='], ['..'], ['+', '-'], ['*', '/', '%']];
+    bin(lvl) {
+      if (lvl === Parser.LEVELS.length) return this.unary();
+      let left = this.bin(lvl + 1);
+      while (this.peek().t === 'op' && Parser.LEVELS[lvl].includes(this.peek().v)) {
+        const op = this.next().v; const right = this.bin(lvl + 1);
+        left = { k: 'bin', op, l: left, r: right };
+      }
+      return left;
+    }
+    unary() {
+      if (this.is('-') || this.is('!')) { const op = this.next().v; return { k: 'un', op, e: this.unary() }; }
+      return this.postfix();
+    }
+    postfix() {
+      let e = this.primary();
+      for (;;) {
+        if (this.is('(')) { this.next(); const args = []; while (!this.is(')')) { args.push(this.expr()); if (!this.eat(',')) break; } this.expect(')'); e = { k: 'call', f: e, args }; }
+        else if (this.is('[')) { this.next(); const idx = this.expr(); this.expect(']'); e = { k: 'index', o: e, idx }; }
+        else if (this.is('.') || this.is('?.')) {
+          const safe = this.next().v === '?.'; const name = this.ident();
+          const args = [];
+          if (this.is('(')) { this.next(); while (!this.is(')')) { args.push(this.expr()); if (!this.eat(',')) break; } this.expect(')'); }
+          if (this.is('{')) args.push(this.primary());
+          if (args.length || this.t[this.i - 1].v === ')') e = { k: 'method', o: e, name, args, safe };
+          else e = { k: 'member', o: e, name, safe };
+        }
+        else break;
+      }
+      return e;
+    }
+    primary() {
+      const k = this.peek();
+      if (k.t === 'num') { this.next(); return { k: 'lit', v: k.v, d: k.d }; }
+      if (k.t === 'str') { this.next(); return { k: 'str', parts: k.parts.map(p => typeof p === 'string' ? p : { e: new Parser(tokenize(p.e)).expr() }) }; }
+      if (this.is('true')) { this.next(); return { k: 'lit', v: true }; }
+      if (this.is('false')) { this.next(); return { k: 'lit', v: false }; }
+      if (this.is('null')) { this.next(); return { k: 'lit', v: null }; }
+      if (this.is('(')) { this.next(); const e = this.expr(); this.expect(')'); return e; }
+      if (this.is('if')) {
+        this.next(); this.expect('('); const c = this.expr(); this.expect(')');
+        const a = this.branch(); let b = { k: 'lit', v: undefined };
+        if (this.eat('else')) b = this.branch();
+        return { k: 'if', c, a, b };
+      }
+      if (this.is('{')) {
+        // lambda: { x -> ... } or { ... } using implicit "it"
+        this.next(); let params = ['it'];
+        const save = this.i;
+        const ps = []; let ok = false;
+        while (this.peek().t === 'id') { ps.push(this.next().v); if (!this.eat(',')) break; }
+        if (ps.length && this.is('->')) { this.next(); params = ps; ok = true; } else this.i = save;
+        const stmts = [];
+        while (!this.is('}')) { if (this.peek().t === 'eof') throw new KErr('Missing closing "}" for lambda'); stmts.push(this.stmt()); }
+        this.expect('}');
+        return { k: 'lambda', params, body: { k: 'block', stmts } };
+      }
+      if (k.t === 'id') {
+        if (KEYWORDS_UNSUPPORTED[k.v]) throw new KErr('"' + k.v + '" is shown as illustrative in this lab');
+        this.next(); return { k: 'name', name: k.v };
+      }
+      throw new KErr('Unexpected ' + this.show(k));
+    }
+    branch() { if (this.is('{')) return this.block(); return this.expr(); }
+  }
+
+  // ---------- evaluator ----------
+  function show(v) {
+    if (v === undefined) return 'Unit';
+    if (v === null) return 'null';
+    if (typeof v === 'boolean') return String(v);
+    if (typeof v === 'number') return Number.isInteger(v) && !v.isD ? String(v) : String(v);
+    if (typeof v === 'string') return v;
+    if (Array.isArray(v)) return '[' + v.map(show).join(', ') + ']';
+    if (v && v.fn) return '(function)';
+    return String(v);
+  }
+
+  class Env {
+    constructor(parent) { this.vars = new Map(); this.parent = parent; }
+    find(n) { let e = this; while (e) { if (e.vars.has(n)) return e; e = e.parent; } return null; }
+    get(n) { const e = this.find(n); if (!e) throw new KErr('Unresolved reference: ' + n); return e.vars.get(n); }
+    def(n, v, mut) { this.vars.set(n, v); this.mut = this.mut || new Set(); if (mut) this.mut.add(n); }
+  }
+
+  function Interp(out) {
+    const globals = new Env(null);
+    const builtins = {
+      println: (...a) => out(a.map(show).join(' ') + '\n'),
+      print: (...a) => out(a.map(show).join(' ')),
+      listOf: (...a) => a,
+      mutableListOf: (...a) => a,
+      emptyList: () => [],
+      maxOf: (a, b) => Math.max(a, b),
+      minOf: (a, b) => Math.min(a, b),
+      readLine: () => null,
+    };
+    // Environment: a name table for builtins, with user globals on top.
+    function callFn(f, args) {
+      if (typeof f === 'function') return f(...args);
+      if (f && f.fn) {
+        const env = new Env(f.env);
+        f.fn.params.forEach((p, i) => env.def(p, args[i], false));
+        try { return execBlock(f.fn.body, env, !!f.fn.lam); } catch (e) { if (e instanceof Ret) return e.v; throw e; }
+      }
+      throw new KErr('Not a function');
+    }
+    function lookup(name, env) {
+      const e = env.find(name); if (e) return e.vars.get(name);
+      if (name in builtins) return builtins[name];
+      throw new KErr('Unresolved reference: ' + name);
+    }
+    function num(v, op) { if (typeof v !== 'number') throw new KErr('"' + op + '" needs numbers, got ' + show(v)); return v; }
+    function binop(op, a, b) {
+      switch (op) {
+        case '+': if (typeof a === 'string' || typeof b === 'string') return show(a) + show(b); return num(a, op) + num(b, op);
+        case '-': return num(a, op) - num(b, op);
+        case '*': return num(a, op) * num(b, op);
+        case '/': { num(a, op); num(b, op); if (b === 0) throw new KErr('Division by zero'); return (Number.isInteger(a) && Number.isInteger(b)) ? Math.trunc(a / b) : a / b; }
+        case '%': return num(a, op) % num(b, op);
+        case '==': return a === b || JSON.stringify(a) === JSON.stringify(b);
+        case '!=': return !binop('==', a, b);
+        case '<': return num(a, op) < num(b, op);
+        case '>': return num(a, op) > num(b, op);
+        case '<=': return num(a, op) <= num(b, op);
+        case '>=': return num(a, op) >= num(b, op);
+        case '..': { const r = []; for (let i = a; i <= b; i++) r.push(i); return r; }
+      }
+      throw new KErr('Unknown operator ' + op);
+    }
+    function method(o, name, args) {
+      if (Array.isArray(o)) {
+        switch (name) {
+          case 'size': return o.length;
+          case 'sum': return o.reduce((x, y) => x + y, 0);
+          case 'map': return o.map(x => callFn(args[0], [x]));
+          case 'filter': return o.filter(x => callFn(args[0], [x]));
+          case 'contains': return o.includes(args[0]);
+          case 'first': return o[0];
+          case 'last': return o[o.length - 1];
+          case 'joinToString': return o.map(show).join(args.length ? args[0] : ', ');
+          case 'reversed': return o.slice().reverse();
+          case 'isEmpty': return o.length === 0;
+        }
+      }
+      if (typeof o === 'string') {
+        switch (name) {
+          case 'length': return o.length;
+          case 'uppercase': return o.toUpperCase();
+          case 'lowercase': return o.toLowerCase();
+          case 'trim': return o.trim();
+          case 'contains': return o.includes(args[0]);
+          case 'toInt': { const n = Number(o); if (!/^-?\d+$/.test(o)) throw new KErr('For input string: "' + o + '"'); return n; }
+          case 'reversed': return o.split('').reverse().join('');
+          case 'isEmpty': return o.length === 0;
+        }
+      }
+      if (typeof o === 'number' && name === 'toString') return show(o);
+      throw new KErr('Unknown member ' + name + ' on ' + show(o));
+    }
+    function ev(n, env) {
+      switch (n.k) {
+        case 'lit': return n.v;
+        case 'str': return n.parts.map(p => typeof p === 'string' ? p : show(ev(p.e, env))).join('');
+        case 'name': return lookup(n.name, env);
+        case 'un': { const v = ev(n.e, env); if (n.op === '!') return !v; return -num(v, '-'); }
+        case 'bin': {
+          if (n.op === '&&') return ev(n.l, env) && ev(n.r, env);
+          if (n.op === '||') return ev(n.l, env) || ev(n.r, env);
+          return binop(n.op, ev(n.l, env), ev(n.r, env));
+        }
+        case 'if': return ev(n.c, env) ? evBranch(n.a, env) : evBranch(n.b, env);
+        case 'lambda': return { fn: { params: n.params, body: n.body, lam: true }, env };
+        case 'call': {
+          const f = ev(n.f, env); return callFn(f, n.args.map(a => ev(a, env)));
+        }
+        case 'index': { const o = ev(n.o, env); const i = ev(n.idx, env); if (!Array.isArray(o)) throw new KErr('Indexing needs a list'); if (i < 0 || i >= o.length) throw new KErr('Index ' + i + ' out of bounds for length ' + o.length); return o[i]; }
+        case 'member': {
+          const o = ev(n.o, env); if (n.safe && o == null) return null;
+          if (n.name === 'size' || n.name === 'length') return Array.isArray(o) ? o.length : o.length;
+          if (n.name === 'isEmpty') return method(o, 'isEmpty', []);
+          throw new KErr('Unknown property ' + n.name);
+        }
+        case 'method': {
+          const o = ev(n.o, env); if (n.safe && o == null) return null;
+          return method(o, n.name, n.args.map(a => ev(a, env)));
+        }
+      }
+      throw new KErr('Cannot evaluate ' + n.k);
+    }
+    function evBranch(b, env) {
+      if (b.k === 'block') { const e2 = new Env(env); let last; for (const s of b.stmts) { last = exec(s, e2, true); } return last; }
+      return ev(b, env);
+    }
+    function exec(s, env, wantValue) {
+      switch (s.k) {
+        case 'let': {
+          if (env.vars.has(s.name)) throw new KErr('Conflicting declarations: ' + s.name);
+          env.def(s.name, ev(s.e, env), s.mut); return undefined;
+        }
+        case 'fun': env.def(s.name, { fn: { params: s.params, body: s.body }, env }, false); return undefined;
+        case 'ret': throw new Ret(ev(s.e, env));
+        case 'expr': { const v = ev(s.e, env); return wantValue ? v : undefined; }
+        case 'assign': {
+          const cur = s.op === '=' ? null : ev(s.target, env);
+          let val = ev(s.e, env);
+          if (s.op !== '=') val = binop(s.op[0], cur, val);
+          if (s.target.k === 'name') {
+            const e = env.find(s.target.name);
+            if (!e) throw new KErr('Unresolved reference: ' + s.target.name);
+            if (!(e.mut && e.mut.has(s.target.name))) throw new KErr('Val cannot be reassigned: ' + s.target.name);
+            e.vars.set(s.target.name, val);
+          } else {
+            const o = ev(s.target.o, env); const i = ev(s.target.idx, env); o[i] = val;
+          }
+          return undefined;
+        }
+        case 'while': { let guard = 0; while (ev(s.c, env)) { if (++guard > 100000) throw new KErr('Loop stopped after 100000 iterations (possible infinite loop)'); const e2 = new Env(env); execBlock(s.body, e2); } return undefined; }
+        case 'for': {
+          const seq = ev(s.it, env); if (!Array.isArray(seq)) throw new KErr('for needs a range or list');
+          for (const x of seq) { const e2 = new Env(env); e2.def(s.name, x, false); execBlock(s.body, e2); }
+          return undefined;
+        }
+        case 'block': return execBlock(s, env);
+        case 'ifs': {
+          const br = ev(s.c, env) ? s.a : s.b;
+          if (!br) return undefined;
+          if (br.k === 'block') return execBlock(br, new Env(env));
+          return exec(br, env, false);
+        }
+      }
+      throw new KErr('Unknown statement ' + s.k);
+    }
+    function execBlock(b, env, wv) { let last; const n = b.stmts.length; b.stmts.forEach((s, i) => { last = exec(s, env, !!wv && i === n - 1); }); return last; }
+    function run(b, env) { return execBlock(b, env); }
+
+    return {
+      run(src) {
+        const ast = new Parser(tokenize(src)).program();
+        // hoist functions so they can be called before their line
+        for (const s of ast.stmts) if (s.k === 'fun') globals.def(s.name, { fn: { params: s.params, body: s.body }, env: globals }, false);
+        const env = globals;
+        for (const s of ast.stmts) {
+          if (s.k === 'fun') continue;
+          exec(s, env, false);
+        }
+      },
+    };
+  }
+
+  root.KotlinInterp = { tokenize, Parser, Interp, KErr, show };
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.KotlinInterp;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+const LESSONS = [
+{ part: 'Part 1 · Foundations', id: 'values', title: 'Values: val and var', sub: 'lab2 · basics', body:
+`<p>Kotlin declares a name with <code>val</code> (read-only) or <code>var</code> (can change). A <code>val</code> cannot be reassigned, and the compiler checks this for you.</p>
+<ul><li><code>val</code> for values that never change</li><li><code>var</code> for values that do change</li></ul>
+<p>String templates put a value inside a string with <code>$name</code> or <code>\${expr}</code>.</p>`,
+  run: 'val name = "Ilyas"\nval year = 2026\nprintln("Hello, $name in $year")\nvar score = 10\nscore += 5\nprintln(score)',
+  ex: { title: 'Print the sum of two values', task: 'Store 6 in a val named a and 7 in a val named b. Print their sum.', start: 'val a = 6\nval b = 7\n// print the sum below\n', expect: '13' } },
+{ part: 'Part 1 · Foundations', id: 'functions', title: 'Functions', sub: 'lab2 · functions', body:
+`<p>A function is declared with <code>fun</code>. Parameters are written as <code>name: Type</code>, and the return type follows the parameter list.</p>
+<p>A one-line function can use <code>=</code> instead of a block.</p>`,
+  run: 'fun add(a: Int, b: Int): Int {\n    return a + b\n}\nfun double(x: Int) = x * 2\nprintln(add(2, 3))\nprintln(double(21))',
+  ex: { title: 'Write a double function', task: 'Write fun double(x: Int) = x * 2, then print double(21).', start: '// write double here, then print double(21)\n', expect: '42' } },
+{ part: 'Part 1 · Foundations', id: 'conditionals', title: 'Conditionals', sub: 'lab2 · control flow', body:
+`<p><code>if</code> works as a statement and as an expression. As an expression it produces a value, so you can assign it to a <code>val</code>.</p>`,
+  run: 'val age = 20\nif (age >= 18) println("adult") else println("minor")\nval label = if (age % 2 == 0) "even" else "odd"\nprintln(label)',
+  ex: { title: 'Even or odd', task: 'Print "even" or "odd" for the value 9, using an if expression stored in a val.', start: 'val n = 9\n// print even or odd\n', expect: 'odd' } },
+{ part: 'Part 1 · Foundations', id: 'loops', title: 'Loops and ranges', sub: 'lab2 · loops', body:
+`<p><code>for (i in 1..5)</code> runs the body for each value from 1 to 5, including both ends. A <code>while</code> loop runs while its condition is true.</p>`,
+  run: 'for (i in 1..3) println("step $i")\nvar i = 0\nwhile (i < 2) {\n    println("while $i")\n    i += 1\n}',
+  ex: { title: 'Sum 1 to 10', task: 'Use a for loop over 1..10 to compute the sum in a var, then print it.', start: 'var total = 0\n// add each number from 1 to 10 to total\nprintln(total)\n', expect: '55' } },
+{ part: 'Part 1 · Foundations', id: 'lists', title: 'Lists', sub: 'lab2 · collections', body:
+`<p><code>listOf</code> makes a read-only list. Lists have <code>size</code>, <code>sum()</code>, <code>contains()</code> and <code>first()</code> / <code>last()</code>.</p>`,
+  run: 'val nums = listOf(4, 8, 15)\nprintln(nums)\nprintln(nums.size)\nprintln(nums.sum())\nprintln(nums.contains(8))',
+  ex: { title: 'Sum a list', task: 'Print the sum of listOf(4, 8, 15).', start: 'val nums = listOf(4, 8, 15)\n// print the sum\n', expect: '27' } },
+{ part: 'Part 2 · Functional style', id: 'lambdas', title: 'Lambdas and higher-order functions', sub: 'lab2 · functional basics', body:
+`<p>A lambda is a function value written in braces. <code>map</code> transforms each element, and <code>filter</code> keeps the elements that match. With one parameter you can use the implicit name <code>it</code>.</p>`,
+  run: 'val nums = listOf(1, 2, 3, 4)\nprintln(nums.map { it * 10 })\nprintln(nums.filter { x -> x > 2 })',
+  ex: { title: 'Squares', task: 'Print the squares of 1, 2, 3, 4 using map.', start: '// print listOf(1, 2, 3, 4) mapped to squares\n', expect: '[1, 4, 9, 16]' } },
+{ part: 'Part 2 · Functional style', id: 'filter', title: 'Filtering collections', sub: 'lab2 · functional basics', body:
+`<p>Chain collection calls to build a small pipeline: filter first, then transform.</p>`,
+  run: 'val nums = listOf(1, 2, 3, 4, 5, 6)\nval evens = nums.filter { it % 2 == 0 }\nprintln(evens)\nprintln(evens.map { it * it })',
+  ex: { title: 'Even numbers', task: 'From listOf(1, 2, 3, 4, 5, 6), print only the even numbers.', start: 'val nums = listOf(1, 2, 3, 4, 5, 6)\n// print the evens\n', expect: '[2, 4, 6]' } },
+{ part: 'Part 3 · Object-oriented', id: 'classes', title: 'Classes and objects', sub: 'lab3 · OOP', illustrative: true, body:
+`<p>A class groups data and behaviour: <code>class Player(val name: String) { fun greet() = "Hi $name" }</code>. Inheritance, interfaces, generics, and data classes are covered in Lab 3 and the advanced set.</p>
+<div class="note warn"><b>Illustrative:</b> the runner in this lab does not execute classes yet. Read the example, then run it in IntelliJ or <code>kotlinc</code> on your PC.</div>`,
+  run: null, ex: null },
+{ part: 'Part 4 · Security', id: 'validation', title: 'Input validation', sub: 'advance · extensions and checks', body:
+`<p>Validate input before you use it. A simple rule for allowed characters keeps unexpected input out of later code, such as queries or file paths.</p>`,
+  run: 'fun isShort(s: String): Boolean = s.length <= 10\nprintln(isShort("abc123"))\nprintln(isShort("a very long input"))',
+  ex: { title: 'Reject long input', task: 'Write fun isShort(s: String): Boolean = s.length <= 5, then print isShort("hello") and isShort("abcdef").', start: '// define isShort, then print isShort("hello") and isShort("abcdef")\n', expect: 'true\nfalse' } },
+{ part: 'Part 4 · Security', id: 'nulls', title: 'Null safety', sub: 'advance · types', body:
+`<p>A type ending in <code>?</code> can hold <code>null</code>. The safe call <code>?.</code> returns <code>null</code> instead of crashing when the value is missing.</p>`,
+  run: 'val name: String? = null\nprintln(name?.length)\nval other: String? = "Kotlin"\nprintln(other?.length)',
+  ex: { title: 'Safe length', task: 'With val s: String? = null, print s?.length.', start: 'val s: String? = null\n// print the safe length\n', expect: 'null' } },
+];
+
+const QUIZ = [
+ { q: 'Which keyword declares a value that cannot be reassigned?', o: ['var', 'val', 'const', 'let'], a: 1 },
+ { q: 'What does listOf(1, 2, 3).map { it * 2 } produce?', o: ['[2, 4, 6]', '[1, 2, 3]', '6', 'Unit'], a: 0 },
+ { q: 'What does 7 / 2 print for two Int values?', o: ['3.5', '3', '4', '3.0'], a: 1 },
+ { q: 'What does name?.length return when name is null?', o: ['0', 'an exception', 'null', 'the string "null"'], a: 2 },
+];
+
+const KEY = 'kotlin-lab-progress-v1';
+let state = { done: {}, quiz: null };
+try { state = Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+const ids = LESSONS.map(l => l.id).concat(['quiz']);
+let current = ids[0];
+
+function runCode(src) {
+  let out = '', err = false;
+  try { KotlinInterp.Interp(s => out += s).run(src); }
+  catch (e) { out += (e instanceof KotlinInterp.KErr ? e.message : 'Runtime error: ' + e.message); err = true; }
+  return { out: out.replace(/\n$/, ''), err };
+}
+
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+function renderSide() {
+  let html = '', lastPart = '';
+  for (const l of LESSONS) {
+    if (l.part !== lastPart) { html += '<div class="part">' + l.part + '</div>'; lastPart = l.part; }
+    html += '<a class="lesson ' + (state.done[l.id] ? 'done ' : '') + (current === l.id ? 'active' : '') + '" data-id="' + l.id + '"><span class="tick"></span>' + l.title + '</a>';
+  }
+  html += '<div class="part">Check</div><a class="lesson ' + (current === 'quiz' ? 'active' : '') + '" data-id="quiz"><span class="tick"></span>Quiz</a>';
+  document.getElementById('side').innerHTML = html;
+  document.querySelectorAll('a.lesson').forEach(a => a.onclick = () => { current = a.dataset.id; render(); window.scrollTo(0, 0); });
+}
+
+function renderProgress() {
+  const total = LESSONS.length + 1;
+  const n = Object.keys(state.done).filter(k => state.done[k]).length;
+  const p = Math.round(100 * n / total);
+  document.getElementById('bar').style.width = p + '%';
+  document.getElementById('pct').textContent = p + '%';
+}
+
+function renderLesson(l) {
+  const idx = LESSONS.indexOf(l);
+  const prev = LESSONS[idx - 1], next = LESSONS[idx + 1];
+  let html = '<div class="crumb">' + esc(l.part) + ' · ' + esc(l.sub) + (l.illustrative ? '<span class="illus">illustrative</span>' : '') + '</div>';
+  html += '<h1>' + esc(l.title) + '</h1><div class="lesson-body">' + l.body + '</div>';
+  if (l.run) {
+    html += '<div class="panel"><h2 style="margin-top:0">Run it</h2><textarea class="code" id="runSrc">' + esc(l.run) + '</textarea>'
+      + '<div class="row"><button class="btn primary" id="runBtn">Run</button></div><pre class="out" id="runOut"></pre></div>';
+  }
+  if (l.ex) {
+    html += '<div class="panel"><h2 style="margin-top:0">Exercise: ' + esc(l.ex.title) + '</h2><p>' + esc(l.ex.task) + '</p>'
+      + '<textarea class="code" id="exSrc">' + esc(l.ex.start) + '</textarea>'
+      + '<div class="row"><button class="btn primary" id="checkBtn">Check</button><span class="verdict" id="verdict"></span></div><pre class="out" id="exOut"></pre></div>';
+  }
+  html += '<div class="nav"><div>' + (prev ? '<button class="btn" data-go="' + prev.id + '">← ' + esc(prev.title) + '</button>' : '') + '</div>'
+    + '<div>' + (next ? '<button class="btn primary" data-go="' + next.id + '">' + esc(next.title) + ' →</button>' : '<button class="btn primary" data-go="quiz">Quiz →</button>') + '</div></div>';
+  return html;
+}
+
+function renderQuiz() {
+  let html = '<div class="crumb">Check</div><h1>Quiz</h1><p>Four questions across the lessons. Your answers are saved on this browser.</p>';
+  QUIZ.forEach((q, i) => {
+    html += '<div class="panel"><b>' + (i + 1) + '. ' + esc(q.q) + '</b>';
+    q.o.forEach((o, j) => { html += '<button class="btn qopt" data-q="' + i + '" data-j="' + j + '">' + esc(o) + '</button>'; });
+    html += '</div>';
+  });
+  html += '<div class="row"><button class="btn primary" id="scoreBtn">Score</button><span id="score" class="verdict"></span></div>';
+  return html;
+}
+
+function render() {
+  renderSide(); renderProgress();
+  const c = document.getElementById('content');
+  if (current === 'quiz') { c.innerHTML = renderQuiz(); wireQuiz(); }
+  else { const l = LESSONS.find(x => x.id === current); c.innerHTML = renderLesson(l); wireLesson(l); }
+  c.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { current = b.dataset.go; render(); window.scrollTo(0, 0); });
+}
+
+function wireLesson(l) {
+  if (l.run) document.getElementById('runBtn').onclick = () => {
+    const r = runCode(document.getElementById('runSrc').value);
+    const el = document.getElementById('runOut'); el.textContent = r.out || '(no output)'; el.className = 'out' + (r.err ? ' err' : '');
+  };
+  if (l.ex) document.getElementById('checkBtn').onclick = () => {
+    const r = runCode(document.getElementById('exSrc').value);
+    const got = r.out.trim(), ok = !r.err && got === l.ex.expect.trim();
+    document.getElementById('exOut').textContent = r.out || '(no output)';
+    document.getElementById('exOut').className = 'out' + (r.err ? ' err' : '');
+    const v = document.getElementById('verdict');
+    v.textContent = ok ? 'Correct' : 'Not yet';
+    v.className = 'verdict ' + (ok ? 'ok' : 'no');
+    if (ok && !state.done[l.id]) { state.done[l.id] = true; save(); renderProgress(); renderSide(); }
+  };
+  if (!l.ex && l.id) { /* illustrative or lesson without exercise: mark read on view */
+    if (!state.done[l.id]) { state.done[l.id] = true; save(); renderProgress(); renderSide(); }
+  }
+}
+
+function wireQuiz() {
+  const answers = state.quiz || {};
+  document.querySelectorAll('.qopt').forEach(b => {
+    const i = +b.dataset.q, j = +b.dataset.j;
+    if (answers[i] !== undefined) {
+      if (j === QUIZ[i].a) b.classList.add('right');
+      if (answers[i] === j && j !== QUIZ[i].a) b.classList.add('wrong');
+    }
+    b.onclick = () => {
+      state.quiz = state.quiz || {}; state.quiz[i] = j; save();
+      document.querySelectorAll('.qopt[data-q="' + i + '"]').forEach(x => x.classList.remove('right', 'wrong'));
+      document.querySelectorAll('.qopt[data-q="' + i + '"]').forEach(x => {
+        if (+x.dataset.j === QUIZ[i].a) x.classList.add('right');
+        if (+x.dataset.j === j && j !== QUIZ[i].a) x.classList.add('wrong');
+      });
+    };
+  });
+  document.getElementById('scoreBtn').onclick = () => {
+    const a = state.quiz || {};
+    const right = QUIZ.reduce((n, q, i) => n + (a[i] === q.a ? 1 : 0), 0);
+    document.getElementById('score').textContent = right + ' / ' + QUIZ.length;
+    if (right === QUIZ.length) { state.done.quiz = true; save(); renderProgress(); renderSide(); }
+  };
+}
+
+document.getElementById('resetBtn').onclick = () => { if (confirm('Clear your saved progress in this browser?')) { state = { done: {}, quiz: null }; save(); render(); } };
+document.getElementById('themeBtn').onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; };
+render();
+</script>
+</body>
+</html>
