@@ -28,7 +28,7 @@ resource "kubernetes_secret" "mongo" {
   string_data = {
     MONGO_USERNAME = "admin"
     MONGO_PASSWORD = "REPLACE_WITH_SECRET"  # set via a secret store; never commit a real value
-    MONGO_URI      = "mongodb://admin:changeme123@mongodb:27017/logviewer?authSource=admin"
+    MONGO_URI      = "REPLACE_WITH_SECRET"  # mongodb://<user>:<password>@mongodb:27017/logviewer?authSource=admin
   }
 }
 

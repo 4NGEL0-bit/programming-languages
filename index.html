@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Programming Languages Lab — Learn by Running It</title>
-<meta name="description" content="An interactive, offline suite of programming-language labs — foundations + security for SQL, JavaScript, Python, HTML/CSS, Bash, PHP, Assembly, C, C++, Java and Solidity. Run real code in the browser. By G.M.I.">
+<meta name="description" content="An interactive, offline suite of programming-language labs — foundations + security for SQL, NoSQL, JavaScript, Python, HTML/CSS, Bash, PHP, Assembly, C, C++, Java and Solidity. Run real code in the browser. By G.M.I.">
 <style>
 :root{
   --bg:#0a0e17; --bg2:#0d1320; --panel:rgba(20,28,43,.72); --panel-solid:#141c2b;
@@ -86,8 +86,8 @@ footer .sig{font-weight:700;letter-spacing:1px}
 </header>
 
 <div class="hero">
-  <h2>Fourteen languages. Run everything in your browser.</h2>
-  <p>Each lab pairs a real in-browser runner (interpreter, renderer, or CPU/EVM emulator) with lessons, graded exercises, and a tiered quiz — every language taken from the basics through its security side. Fifteen labs, all offline. Pick one and start stepping through code.</p>
+  <h2>Fifteen languages. Run everything in your browser.</h2>
+  <p>Each lab pairs a real in-browser runner (interpreter, renderer, or CPU/EVM emulator) with lessons, graded exercises, and a tiered quiz — every language taken from the basics through its security side. Sixteen labs, all offline. Pick one and start stepping through code.</p>
   <div class="overall">
     <div class="ring" id="ring"><span class="rn" id="ringpct">0%</span></div>
     <div class="ostat">
@@ -115,6 +115,7 @@ footer .sig{font-weight:700;letter-spacing:1px}
 var LABS=[
  {f:"sql/course.html",   name:"SQL",        mark:"SQL", tag:"Queries & data",       desc:"SELECT to injection — query a real in-browser SQLite database.", ac:"#4f46e5", key:"sqllab_done",  total:34, sec:true},
  {f:"sql/security-lab.html",name:"SQL Security",mark:"!", tag:"Attack / audit / defend", desc:"A dedicated red-vs-blue lab on SQL injection and hardening.", ac:"#4338ca", key:"sqlseclab_done", total:12, sec:true},
+ {f:"nosql/lab.html",       name:"NoSQL",      mark:"{ }", tag:"Documents & operators", desc:"Document queries in a mongo-style runner, then operator injection and its fix.", ac:"#2f7d55", key:"nosqllab_done", total:8, sec:true},
  {f:"javascript/lab.html",   name:"JavaScript", mark:"JS",  tag:"The web language",      desc:"Runs natively in the browser — syntax, the DOM, then web-security.", ac:"#b8860b", key:"jslab_done",  total:24, sec:true},
  {f:"python/lab.html",       name:"Python",     mark:"Py",  tag:"Scripting & tooling",   desc:"Real CPython via Pyodide — from basics to offensive-security scripting.", ac:"#2e7d32", key:"pylab_done",  total:19, sec:true},
  {f:"html-css/lab.html",     name:"HTML / CSS", mark:"&lt;&gt;", tag:"Structure & style", desc:"Live sandboxed rendering — markup, layout, and client-side pitfalls.", ac:"#e8551f", key:"htmllab_done",total:17, sec:true},

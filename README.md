@@ -10,12 +10,13 @@ Every lab pairs a live in-browser runner (a real interpreter, renderer, or CPU/E
 
 ## The labs
 
-15 labs across 14 languages (SQL has a dedicated security lab of its own). Each one includes a **security section** mapped to real offensive/defensive practice.
+16 labs across 15 languages (SQL has a dedicated security lab of its own). Each one includes a **security section** mapped to real offensive/defensive practice.
 
 | Lab | Runner | Covers |
 |-----|--------|--------|
 | [SQL](sql-course.html) | real SQLite (sql.js WASM) | queries → joins → injection, on a live database |
 | [SQL Security](sql-security-lab.html) | real SQLite | dedicated red-vs-blue lab: SQLi and hardening |
+| [NoSQL](nosql/lab.html) | mongo-style runner (a subset, not MongoDB) | documents and query operators → operator injection, type checks, secrets handling |
 | [JavaScript](javascript.html) | native browser JS | language, DOM, then web security (XSS, proto pollution, ReDoS, JWT, CORS) |
 | [Python](python.html) | real CPython (Pyodide) | foundations → generators/decorators → offensive scripting, injection, pickle |
 | [HTML / CSS](html-css.html) | live sandboxed render | structure, layout, fl/grid → XSS, CSP, SRI, CSRF |

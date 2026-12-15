@@ -67,6 +67,7 @@ footer{color:var(--muted);font-size:12px;padding:14px;text-align:center}
   <span class="spacer"></span>
   <span class="mono" id="pct" style="font-size:13px">0%</span>
   <div class="progressbar"><span id="bar"></span></div>
+  <a class="btn sm" href="../index.html" title="All labs">All labs</a>
   <button class="btn sm" id="themeBtn" title="Switch light and dark">Theme</button>
   <button class="btn sm" id="resetBtn">Reset progress</button>
 </header>
@@ -224,7 +225,7 @@ const QUIZ = [
 const KEY='nosql-lab-progress-v1';
 let state={done:{},quiz:null};
 try{ state=Object.assign(state, JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){}
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem('nosqllab_done', JSON.stringify(Object.keys(state.done).filter(k=>state.done[k]))); }catch(e){} }
 
 let current=LESSONS[0].id;
 const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');

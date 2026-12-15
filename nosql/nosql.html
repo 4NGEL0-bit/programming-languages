@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>NoSQL security labs · G.M.I</title>
-<meta name="description" content="Five NoSQL security labs: a login request followed through the stack, a query console, detection and query-cost trade-offs, and a triage filter.">
+<meta name="description" content="NoSQL operator injection, followed through the stack: a login request, a type-check guard, query cost, detection signatures, log triage and a query console.">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -177,20 +177,6 @@ td.mono{color:var(--ink);font-size:13.5px}
 tr.hit{background:rgba(224,165,38,.08)}
 tr.hit td{color:var(--ink)}
 
-/* timeline (DFIR-style) */
-.tl{position:relative;margin-top:26px;padding-left:28px;max-width:820px}
-.tl::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:1px;background:var(--rule)}
-.tl .ev{position:relative;padding:4px 0 22px}
-.tl .ev::before{content:"";position:absolute;left:-26px;top:8px;width:11px;height:11px;background:var(--faint);border-radius:50%}
-.tl .ev.lab::before{background:var(--ochre)}
-.tl .ev.show::before{background:var(--steel)}
-.tl .ev.chk::before{background:var(--sage)}
-.tl .ev .h{font:14px var(--mono);color:var(--faint)}
-.tl .ev .t{color:var(--ink);font-size:16px}
-.legend{display:flex;gap:16px;margin-top:14px;font-size:14px;color:var(--muted);flex-wrap:wrap}
-.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--faint)}
-.legend .l::before{background:var(--ochre)}.legend .s::before{background:var(--steel)}.legend .c::before{background:var(--sage)}
-
 /* analysis split */
 .split{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:26px;border-top:1px solid var(--rule)}
 .split>div{padding:18px 22px 18px 0}
@@ -240,7 +226,7 @@ footer{padding:56px clamp(20px,8vw,120px) 80px;margin-top:104px;border-top:1px s
 <header class="top">
   <div class="wordmark">G<span>.</span>M<span>.</span>I <span style="color:var(--faint);font-size:14px">· NoSQL</span></div>
   <nav class="navp" aria-label="Sections">
-    <a href="#stage" class="on" data-s="stage">Request</a><a href="#labs" data-s="labs">Labs</a><a href="#cost" data-s="cost">Cost</a><a href="#detect" data-s="detect">Detection</a><a href="#triage" data-s="triage">Triage</a><a href="#timeline" data-s="timeline">History</a><a href="#checks" data-s="checks">Limits</a>
+    <a href="#stage" class="on" data-s="stage">Request</a><a href="#labs" data-s="labs">Labs</a><a href="#cost" data-s="cost">Cost</a><a href="#detect" data-s="detect">Detection</a><a href="#triage" data-s="triage">Triage</a><a href="#checks" data-s="checks">Limits</a>
   </nav>
   <button id="consoleBtn" aria-expanded="false" aria-controls="drawer">Console</button>
   <button id="themeBtn" class="icon" aria-label="Switch theme">
@@ -255,7 +241,7 @@ footer{padding:56px clamp(20px,8vw,120px) 80px;margin-top:104px;border-top:1px s
 <main>
 <section class="hero gut" id="top">
   <h1>A login request, followed through the stack.</h1>
-  <p class="lede">Five NoSQL labs, one case. Step through a login and see where the password goes, what the filter becomes, and where a type check would stop it.</p>
+  <p class="lede">One login request, followed from the browser to the database. See where the password goes, what the filter becomes, and where a type check stops it.</p>
   <dl class="verdict reveal">
     <dt>Finding</dt><dd class="bad">Passing request JSON straight into a filter lets an operator object bypass a password check.</dd>
     <dt>Fix</dt><dd>Reject any value that is not a string before it reaches the query.</dd>
@@ -265,9 +251,9 @@ footer{padding:56px clamp(20px,8vw,120px) 80px;margin-top:104px;border-top:1px s
   <div class="stamp" id="stamp">Runner: 8 of 8 tests pass</div>
   <div class="stats" id="stats">
     <div><div class="n"><span class="count" data-to="8">0</span> of 8</div><div class="t">runner tests pass</div></div>
-    <div><div class="n"><span class="count" data-to="5">0</span></div><div class="t">labs in the suite</div></div>
+    <div><div class="n"><span class="count" data-to="4">0</span></div><div class="t">injection cases run</div></div>
     <div><div class="n"><span class="count" data-to="5">0</span> of 5</div><div class="t">injection lines caught, level 2</div></div>
-    <div><div class="n"><span class="count" data-to="6">0</span></div><div class="t">commits in the repo</div></div>
+    <div><div class="n"><span class="count" data-to="3">0</span></div><div class="t">projects on MongoDB</div></div>
   </div>
 </section>
 
@@ -351,20 +337,6 @@ footer{padding:56px clamp(20px,8vw,120px) 80px;margin-top:104px;border-top:1px s
   <div class="meter" style="margin-top:10px"><div class="row"><span>Threshold</span><span class="track"><span class="fill" id="thermal" style="background:var(--ochre)"></span></span><span class="val" id="thermalv"></span></div></div>
   <div class="note mono" id="tquery"></div>
   <table><thead><tr><th>ts</th><th>user</th><th>action</th><th id="thOk" style="cursor:pointer" title="Click to show failed events only">ok</th><th>severity</th><th>match</th></tr></thead><tbody id="triTab"></tbody></table>
-</section>
-
-<section class="gut reveal" id="timeline">
-  <h2>How the work was built</h2>
-  <p class="sec-lede">Commits in the programming-languages repo, oldest first.</p>
-  <div class="legend"><span class="l">Labs</span><span class="s">Showcase</span><span class="c">Checks and fixes</span></div>
-  <div class="tl">
-    <div class="ev lab"><div class="h">40bfb3f</div><div class="t">Add NoSQL labs (95 files)</div></div>
-    <div class="ev chk"><div class="h">8dc8c81</div><div class="t">Dark theme, theme toggle, corrected claims</div></div>
-    <div class="ev show"><div class="h">a8b9bbd</div><div class="t">Presentation rebuilt as a project showcase</div></div>
-    <div class="ev show"><div class="h">db32730</div><div class="t">Interactive injection demo, log triage, detection tester</div></div>
-    <div class="ev show"><div class="h">f690dff</div><div class="t">Query-cost model, detection sensitivity, severity triage</div></div>
-    <div class="ev show"><div class="h">074c6c4</div><div class="t">Editorial redesign, live filter hero</div></div>
-  </div>
 </section>
 
 <section class="gut reveal" id="checks">
@@ -576,7 +548,7 @@ const SEED={users:[{user:'admin',pass:'s3cret'}],logs:[
     const t=c==='dark'?'light':'dark';r.setAttribute('data-theme',t);try{localStorage.setItem('gmi-nosql-theme',t)}catch(e){}};})();
 
 /* exploration progress */
-const SECS=['stage','labs','cost','detect','triage','timeline','checks'];
+const SECS=['stage','labs','cost','detect','triage','checks'];
 const EXP=new Set();
 function explored(k){EXP.add(k)}
 
@@ -774,13 +746,13 @@ renderSteps();show(0);
 
 /* labs */
 const LABS=[
- {id:'TP1',name:'marksync',desc:'Markdown documents synced in real time.',stack:'express, socket.io, marked',run:'npm install && npm start'},
- {id:'TP2',name:'todo app',desc:'A todo app, with a Terraform staging host on AWS.',stack:'express, socket.io, marked',run:'npm install && npm start'},
- {id:'TP3',name:'task API',desc:'A REST API on MongoDB, with tests.',stack:'express, mongoose, helmet, cors, morgan',run:'docker-compose up · npm test'},
- {id:'TP4',name:'SOC-lite',desc:'Incidents, logs and a dashboard, behind a JWT login.',stack:'Backend: express, mongoose, jsonwebtoken, bcryptjs, dotenv. Frontend: React, react-router, axios, Vite.',run:'backend: copy .env.example to .env, then npm run dev'},
- {id:'TP5',name:'logviewer',desc:'Reads log files into MongoDB, deployed on Kubernetes.',stack:'express, mongodb',run:'Terraform and Kubernetes were not run'}
+ {id:'TP1',name:'marksync',desc:'Real-time Markdown editing over Socket.IO, with a GitLab CI pipeline.',stack:'express, socket.io, marked',db:'none',run:'npm install && npm start'},
+ {id:'TP2',name:'marksync on AWS and Kubernetes',desc:'The TP1 app with Terraform for an AWS staging host and a Kubernetes deployment.',stack:'express, socket.io, marked · Terraform',db:'none',run:'npm install && npm start'},
+ {id:'TP3',name:'task API',desc:'A task REST API with tests, Docker Compose and a CI pipeline.',stack:'express, mongoose, helmet, cors, morgan · Jest',db:'MongoDB',run:'docker-compose up --build · npm test'},
+ {id:'TP4',name:'SOC-lite',desc:'Logs, incidents and a dashboard, behind a JWT login with role checks.',stack:'Backend: express, mongoose, jsonwebtoken, bcryptjs. Frontend: React, Vite.',db:'MongoDB',run:'backend: cp .env.example .env, npm run seed, npm run dev'},
+ {id:'TP5',name:'logviewer',desc:'Reads log files into MongoDB and queries them, with Kubernetes manifests and Terraform.',stack:'express, mongodb · Kubernetes · Terraform',db:'MongoDB',run:'npm start with MONGO_URI set'}
 ];
-$('labslist').innerHTML=LABS.map(l=>'<button class="labrow" aria-expanded="false"><span class="id">'+l.id+'</span><span><span class="name">'+l.name.replace(/</g,'&lt;')+'</span><br><span class="desc">'+l.desc.replace(/</g,'&lt;')+'</span></span><span class="more"><span class="kvs"><div>Stack</div><div>'+l.stack.replace(/</g,'&lt;')+'</div><div>Run</div><div><code>'+l.run.replace(/</g,'&lt;')+'</code></div></span></span></button>').join('');
+$('labslist').innerHTML=LABS.map(l=>'<button class="labrow" aria-expanded="false"><span class="id">'+l.id+'</span><span><span class="name">'+l.name.replace(/</g,'&lt;')+'</span><br><span class="desc">'+l.desc.replace(/</g,'&lt;')+'</span></span><span class="more"><span class="kvs"><div>Stack</div><div>'+l.stack.replace(/</g,'&lt;')+'</div><div>Database</div><div>'+l.db+'</div><div>Run</div><div><code>'+l.run.replace(/</g,'&lt;')+'</code></div></span></span></button>').join('');
 $('labslist').querySelectorAll('.labrow').forEach(b=>b.onclick=()=>{const o=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',String(!o));explored('labs')});
 
 /* meters */

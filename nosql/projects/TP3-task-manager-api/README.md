@@ -1,65 +1,67 @@
-# Task Manager API
+# TP3: Task Manager API
 
-REST API Node.js + MongoDB avec pipeline GitLab CI/CD complet.
+REST API on Node.js and MongoDB, with a full GitLab CI/CD pipeline.
 
 ## Stack
-- **Node.js 20** + Express
-- **MongoDB 7** + Mongoose
-- **Docker** multi-stage
-- **GitLab CI/CD** — 5 stages
 
-## Lancer en local
+- **Node.js 20** and Express
+- **MongoDB 7** and Mongoose
+- **Docker**, multi-stage build
+- **GitLab CI/CD**, five stages
+
+## Run locally
 
 ```bash
-# Avec Docker Compose (recommandé)
+# With Docker Compose (recommended)
 docker-compose up --build
 
-# Sans Docker
+# Without Docker
 npm install
-npm run dev   # nécessite MongoDB local
+npm run dev   # needs a local MongoDB
 ```
 
-## API Endpoints
+## API endpoints
 
 | Method | URL | Description |
 |--------|-----|-------------|
 | GET | /health | Health check |
-| GET | /api/tasks | Toutes les tâches |
-| GET | /api/tasks/:id | Une tâche |
-| POST | /api/tasks | Créer une tâche |
-| PUT | /api/tasks/:id | Modifier une tâche |
-| DELETE | /api/tasks/:id | Supprimer une tâche |
+| GET | /api/tasks | All tasks |
+| GET | /api/tasks/:id | One task |
+| POST | /api/tasks | Create a task |
+| PUT | /api/tasks/:id | Update a task |
+| DELETE | /api/tasks/:id | Delete a task |
 
-### Exemple POST /api/tasks
+### Example: POST /api/tasks
+
 ```json
 {
-  "title": "Ma tâche",
-  "description": "Description optionnelle",
+  "title": "My task",
+  "description": "Optional description",
   "priority": "high",
   "status": "todo"
 }
 ```
 
-## Pipeline GitLab CI/CD
+## GitLab CI/CD pipeline
 
 | Stage | Job | Description |
 |-------|-----|-------------|
 | build | build-job | `npm ci` |
-| test | test-job | Jest + coverage |
+| test | test-job | Jest with coverage |
 | security | security-dependencies-scan | `npm audit` |
-| security | security-secrets-scan | TruffleHog (allow_failure) |
-| build-image | build-image | Docker build + push |
-| deploy-staging | deploy-staging | SSH deploy |
+| security | security-secrets-scan | TruffleHog (allowed to fail) |
+| build-image | build-image | Docker build and push |
+| deploy-staging | deploy-staging | Deploy over SSH |
 
-## Variables GitLab à configurer
+## GitLab variables to set
 
-Dans **Settings → CI/CD → Variables** :
+In **Settings → CI/CD → Variables**:
 
 | Variable | Description |
 |----------|-------------|
-| `CI_REGISTRY_USER` | Automatique GitLab |
-| `CI_REGISTRY_PASSWORD` | Automatique GitLab |
-| `STAGING_SSH_PRIVATE_KEY` | Clé SSH privée du serveur |
-| `STAGING_HOST` | IP/domaine du serveur staging |
-| `STAGING_USER` | Utilisateur SSH |
-| `STAGING_MONGO_URI` | URI MongoDB staging |
+| `CI_REGISTRY_USER` | Set by GitLab |
+| `CI_REGISTRY_PASSWORD` | Set by GitLab |
+| `STAGING_SSH_PRIVATE_KEY` | Private SSH key for the staging server |
+| `STAGING_HOST` | IP or domain of the staging server |
+| `STAGING_USER` | SSH user |
+| `STAGING_MONGO_URI` | MongoDB URI for staging |

@@ -131,7 +131,7 @@ deploy-kubernetes:
   script:
     - kubectl create namespace todo-app --dry-run=client -o yaml | kubectl apply -f -
     - kubectl create secret docker-registry gitlab-registry-secret --docker-server=$CI_REGISTRY --docker-username=$CI_REGISTRY_USER --docker-password=$CI_REGISTRY_PASSWORD --namespace=todo-app --dry-run=client -o yaml | kubectl apply -f -
-    - (Get-Content k8deployment.yml) -replace 'registry.gitlab.com/adammentagui8/todo-app:latest', "${env:CI_REGISTRY_IMAGE}:${env:IMAGE_TAG}" | Set-Content k8deployment.yml
+    - (Get-Content k8deployment.yml) -replace 'registry.gitlab.com/YOUR_NAMESPACE/todo-app:latest', "${env:CI_REGISTRY_IMAGE}:${env:IMAGE_TAG}" | Set-Content k8deployment.yml
     - kubectl apply -f k8deployment.yml
     - kubectl rollout status deployment/todo-app -n todo-app --timeout=120s
     - kubectl get pods -n todo-app
