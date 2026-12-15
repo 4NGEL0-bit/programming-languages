@@ -467,3 +467,7 @@ body {
     to { opacity: 1; }
 }
 
+/* Inline POST buttons styled as links (status changes, deletes) */
+.inline-action { display: inline; margin: 0; padding: 0; }
+.link-button { background: none; border: 0; padding: 0; margin: 0 10px 0 0; font: inherit; color: var(--accent-color); cursor: pointer; text-decoration: none; transition: color 0.2s ease; }
+.link-button:hover { text-decoration: underline; color: var(--primary-color); }

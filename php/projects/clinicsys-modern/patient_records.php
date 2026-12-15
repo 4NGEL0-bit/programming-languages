@@ -2,7 +2,7 @@
 require_once 'db.php';
 require_once 'header.php';
 
-if (!is_logged_in() || !in_array(get_user_role(), ['doctor', 'admin'])) { // Allow admin too?
+if (!is_logged_in() || !in_array(get_user_role(), ['doctor', 'admin'])) {
     redirect('index.php');
 }
 

@@ -24,13 +24,24 @@ if ($result_users) {
 }
 
 // Handle user deletion (example)
-if (isset($_GET['action']) && $_GET['action'] === 'delete' && isset($_GET['user_id'])) {
-    $user_id_to_delete = (int)$_GET['user_id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete' && isset($_POST['user_id'])) {
+    $user_id_to_delete = (int)$_POST['user_id'];
     // Basic check: Don't allow deleting the current admin user
-    if ($user_id_to_delete === $_SESSION['user_id']) {
+    if ($user_id_to_delete === (int)$_SESSION['user_id']) {
         $error_message = "You cannot delete your own account.";
     } else {
-        // Add more checks if needed (e.g., check for related appointments/records)
+        $linked_appointments = 0;
+        // Keep clinical and payment records: refuse to delete anyone with appointments.
+        $stmt_count = $conn->prepare("SELECT COUNT(*) FROM appointments WHERE patient_id = ? OR doctor_id = ?");
+        $stmt_count->bind_param("ii", $user_id_to_delete, $user_id_to_delete);
+        $stmt_count->execute();
+        $stmt_count->bind_result($linked_appointments);
+        $stmt_count->fetch();
+        $stmt_count->close();
+    }
+    if (empty($error_message) && $linked_appointments > 0) {
+        $error_message = "This account has " . (int)$linked_appointments . " appointment(s) on record, so it cannot be deleted. Its medical and payment history is kept.";
+    } elseif (empty($error_message)) {
         $stmt_delete = $conn->prepare("DELETE FROM users WHERE id = ?");
         if ($stmt_delete) {
             $stmt_delete->bind_param("i", $user_id_to_delete);
@@ -104,8 +115,13 @@ if (isset($_GET['action']) && $_GET['action'] === 'delete' && isset($_GET['user_
                         <td><?php echo htmlspecialchars(date("Y-m-d", strtotime($user['created_at']))); ?></td>
                         <td class="action-links">
                             <a href="edit_user.php?user_id=<?php echo $user['id']; ?>">Edit</a>
-                            <?php if ($user['id'] !== $_SESSION['user_id']): // Don't show delete for self ?>
-                            <a href="manage_users.php?action=delete&user_id=<?php echo $user['id']; ?>" onclick="return confirm('Are you sure you want to delete this user? This action cannot be undone.');" style="color: #dc3545;">Delete</a>
+                            <?php if ((int)$user['id'] !== (int)$_SESSION['user_id']): ?>
+                            <form method="POST" action="manage_users.php" class="inline-action" onsubmit="return confirm('Are you sure you want to delete this user? This action cannot be undone.');">
+                                <?php echo csrf_field(); ?>
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="user_id" value="<?php echo (int)$user['id']; ?>">
+                                <button type="submit" class="link-button" style="color: #dc3545;">Delete</button>
+                            </form>
                             <?php endif; ?>
                             <!-- Add more actions like 'View Profile', 'Reset Password' etc. -->
                         </td>

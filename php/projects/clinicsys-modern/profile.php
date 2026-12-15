@@ -129,6 +129,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && empty($error_message)) {
 <?php if (!empty($user_details)): ?>
 <div class="form-container" style="max-width: 800px; margin: 20px auto;">
     <form action="profile.php" method="POST" class="dashboard-form animated-form">
+        <?php echo csrf_field(); ?>
         <div class="form-group">
             <label for="name">Full Name</label>
             <input type="text" id="name" name="name" value="<?php echo htmlspecialchars($user_details['nom']); ?>" required>

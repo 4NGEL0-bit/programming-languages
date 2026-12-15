@@ -30,10 +30,8 @@ if ($user_role === 'patient') {
 } elseif ($user_role === 'admin') {
     // Admin can see all, potentially add filters later
 } else {
-    // Other roles might not see this page or have limited view
-    // For now, let's assume they don't have direct access or it's handled by dashboard links
-    // To prevent direct access for roles not intended:
-    // redirect('dashboard.php'); 
+    // Payments are visible to the patient they belong to and to administrators only.
+    redirect('dashboard.php');
 }
 
 $sql .= " ORDER BY p.payment_date DESC";
@@ -98,10 +96,7 @@ if ($stmt) {
                     <td><?php echo htmlspecialchars($payment['appointment_date']); ?></td>
                     <td><?php echo htmlspecialchars($payment['doctor_name']); ?></td>
                     <td class="action-links">
-                        <a href="#">View Details</a> <!-- Placeholder -->
-                        <?php if ($user_role === 'patient' && $payment['payment_status'] === 'pending'): ?>
-                            <a href="#" style="color: #28a745;">Pay Now</a> <!-- Placeholder -->
-                        <?php endif; ?>
+                        <?php echo $payment['payment_status'] === 'pending' ? 'Awaiting payment at the clinic' : '-'; ?>
                     </td>
                 </tr>
             <?php endforeach; ?>

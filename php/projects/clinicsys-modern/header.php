@@ -14,15 +14,19 @@ if (is_logged_in()) {
     if ($user_role === 'patient') {
         $nav_links['Book Appointment'] = 'book_appointment.php';
         $nav_links['My Appointments'] = 'appointments.php';
+        $nav_links['My Payments'] = 'payments.php';
     }
     if ($user_role === 'doctor') {
         $nav_links['View Appointments'] = 'appointments.php';
-        // Add more doctor specific links here
+    }
+    if ($user_role === 'nurse') {
+        $nav_links["Today's Appointments"] = 'appointments.php';
     }
     if ($user_role === 'admin') {
-        // Add admin specific links here
-        $nav_links['Manage Users'] = '#'; // Placeholder
-        $nav_links['Clinic Settings'] = '#'; // Placeholder
+        $nav_links['Appointments'] = 'appointments.php';
+        $nav_links['Manage Users'] = 'manage_users.php';
+        $nav_links['Payments'] = 'payments.php';
+        $nav_links['Clinic Settings'] = 'clinic_settings.php';
     }
     $nav_links['Logout'] = 'logout.php';
 } else {

@@ -78,7 +78,8 @@ if ($stmt) {
     $stmt->close();
 } else {
     // Handle error in SQL prepare
-    echo "<p class='error-message-login'>Error preparing SQL statement: " . $conn->error . "</p>";
+    error_log('appointments.php: prepare failed: ' . $conn->error);
+    echo "<p class='error-message-login'>Appointments could not be loaded. Try again later.</p>";
 }
 
 ?>
@@ -90,6 +91,7 @@ if ($stmt) {
     <h1><?php echo $page_title; ?></h1>
     <p>Review and manage scheduled appointments.</p>
 </div>
+<?php echo flash_message(); ?>
 
 <?php if ($user_role === 'admin'): ?>
     <!-- Admin Filters -->
@@ -139,16 +141,17 @@ if ($stmt) {
                     <td><span class="status-<?php echo strtolower(htmlspecialchars($appointment['status'])); ?>"><?php echo ucfirst(htmlspecialchars($appointment['status'])); ?></span></td>
                     <td class="action-links">
                         <?php if ($user_role === 'doctor' && $appointment['status'] === 'completed'): ?>
-                            <a href="add_diagnosis.php?appointment_id=<?php echo $appointment['id']; ?>">Add/View Diagnosis</a>
+                            <a href="add_diagnosis.php?appointment_id=<?php echo (int)$appointment['id']; ?>">Add/View Diagnosis</a>
+                        <?php elseif ($user_role === 'doctor' && in_array($appointment['status'], ['scheduled', 'checked-in', 'ready_for_doctor'], true)): ?>
+                            <?php echo status_button($appointment['id'], 'completed', 'Mark completed'); ?>
                         <?php elseif ($user_role === 'nurse' && $appointment['status'] === 'scheduled'): ?>
-                            <a href="#" onclick="updateAppointmentStatus(<?php echo $appointment['id']; ?>, 'checked-in')">Check-in</a>
+                            <?php echo status_button($appointment['id'], 'checked-in', 'Check-in'); ?>
                         <?php elseif ($user_role === 'nurse' && $appointment['status'] === 'checked-in'): ?>
-                            <a href="#" onclick="updateAppointmentStatus(<?php echo $appointment['id']; ?>, 'ready_for_doctor')">Mark Ready</a>
+                            <?php echo status_button($appointment['id'], 'ready_for_doctor', 'Mark ready'); ?>
                         <?php endif; ?>
-                        <?php if ($appointment['status'] === 'scheduled' && ($user_role === 'patient' || $user_role === 'admin')) : ?>
-                             <a href="#" onclick="updateAppointmentStatus(<?php echo $appointment['id']; ?>, 'cancelled')" style="color: #dc3545;">Cancel</a>
+                        <?php if ($appointment['status'] === 'scheduled' && ($user_role === 'patient' || $user_role === 'admin')): ?>
+                            <?php echo status_button($appointment['id'], 'cancelled', 'Cancel', true); ?>
                         <?php endif; ?>
-                         <a href="#">Details</a> <!-- Placeholder for a details modal/page -->
                     </td>
                 </tr>
             <?php endforeach; ?>
@@ -156,18 +159,6 @@ if ($stmt) {
     </table>
 <?php endif; ?>
 
-<script>
-// Basic JS for status updates (would need AJAX in a real app for seamless updates)
-function updateAppointmentStatus(appointmentId, newStatus) {
-    if (confirm(`Are you sure you want to change status to "${newStatus}"?`)) {
-        // In a real app, this would be an AJAX call to a PHP script to update the DB
-        // For now, we can simulate by redirecting with parameters (not ideal for UX)
-        // window.location.href = `update_appointment_status.php?id=${appointmentId}&status=${newStatus}`;
-        alert(`Simulating update for appointment ${appointmentId} to status ${newStatus}. AJAX call needed here.`);
-        // Potentially reload or update UI part via JS after successful AJAX
-    }
-}
-</script>
 
 <?php
 require_once 'footer.php';

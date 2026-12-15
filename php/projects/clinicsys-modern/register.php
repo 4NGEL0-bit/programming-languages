@@ -91,6 +91,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                 <?php if (empty($success_message)): // Only show form if not successfully registered ?>
                 <form action="register.php" method="POST" class="login-form register-form">
+                    <?php echo csrf_field(); ?>
                     <div class="form-group">
                         <label for="name">Full Name</label>
                         <input type="text" id="name" name="name" placeholder="Enter your full name" required>

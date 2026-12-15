@@ -60,7 +60,7 @@ if ($stmt_ready_doctor) {
     <div class="dashboard-card animated-card">
         <h3>Patient Vitals & Intake</h3>
         <p>Record patient vitals (weight, blood pressure, etc.) and intake information.</p>
-        <a href="#" class="card-link">Record Vitals</a> <!-- Placeholder: Link to a specific patient's intake form from appointment list -->
+        <a href="record_vitals.php" class="card-link">Record Vitals</a>
     </div>
 
     <div class="dashboard-card animated-card">
@@ -72,13 +72,13 @@ if ($stmt_ready_doctor) {
     <div class="dashboard-card animated-card">
         <h3>Equipment & Supplies</h3>
         <p>Check and manage inventory of medical supplies and equipment status.</p>
-        <a href="#" class="card-link">Manage Inventory</a> <!-- Placeholder -->
+        <a href="manage_inventory.php" class="card-link">Manage Inventory</a>
     </div>
     
     <div class="dashboard-card animated-card">
         <h3>My Tasks & Notifications</h3>
         <p>View assigned tasks and important notifications for the day.</p>
-        <a href="#" class="card-link">View Tasks</a> <!-- Placeholder -->
+        <a href="nurse_tasks.php" class="card-link">View Tasks</a>
     </div>
 </div>
 

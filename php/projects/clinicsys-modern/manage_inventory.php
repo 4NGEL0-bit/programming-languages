@@ -2,7 +2,7 @@
 require_once 'db.php';
 require_once 'header.php';
 
-if (!is_logged_in() || get_user_role() !== 'nurse') { // Or maybe admin too?
+if (!is_logged_in() || get_user_role() !== 'nurse') {
     redirect('index.php');
 }
 

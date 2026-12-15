@@ -70,9 +70,9 @@
 <main class="wrap">
   <section class="hero">
     <h1>A role-based clinic appointment system</h1>
-    <p class="lead">Patients book visits and view their records. Doctors and nurses manage care. Administrators manage users, staff, inventory and settings. Each role sees only its own dashboard.</p>
+    <p class="lead">Patients book visits and view their records. Doctors and nurses manage care. Administrators manage users, staff, payments and settings. Each role sees only its own dashboard.</p>
     <div class="chips">
-      <span class="chip">PHP 8.1</span><span class="chip">MySQL 8.0</span><span class="chip">Prepared statements</span>
+      <span class="chip">PHP 8.3</span><span class="chip">MySQL 8.0</span><span class="chip">Prepared statements</span><span class="chip">CSRF tokens</span>
       <span class="chip">bcrypt passwords</span><span class="chip">Docker Compose</span><span class="chip">Kubernetes</span>
     </div>
   </section>
@@ -80,10 +80,10 @@
   <section class="reveal">
     <h2>Roles</h2>
     <div class="grid g2">
-      <div class="card"><div class="role-name">Patient</div><ul><li>Self-registration</li><li>Book appointments</li><li>View medical history and payments</li></ul></div>
-      <div class="card"><div class="role-name">Doctor</div><ul><li>Appointments and visit notes</li><li>Diagnoses and referrals</li><li>Patient records</li></ul></div>
-      <div class="card"><div class="role-name">Nurse</div><ul><li>Task list</li><li>Recording vitals</li></ul></div>
-      <div class="card"><div class="role-name">Administrator</div><ul><li>Users and staff</li><li>Inventory and payments</li><li>System logs and clinic settings</li></ul></div>
+      <div class="card"><div class="role-name">Patient</div><ul><li>Self-registration</li><li>Book appointments</li><li>View and cancel appointments</li><li>View payments</li><li>Medical history (in development)</li></ul></div>
+      <div class="card"><div class="role-name">Doctor</div><ul><li>Appointments, marked completed after the visit</li><li>Diagnoses and recommendations</li><li>Referrals and patient records (in development)</li></ul></div>
+      <div class="card"><div class="role-name">Nurse</div><ul><li>Today's appointments: check-in and ready for doctor</li><li>Vitals and task list (in development)</li></ul></div>
+      <div class="card"><div class="role-name">Administrator</div><ul><li>Users and staff</li><li>Payments and clinic settings</li><li>Inventory and system logs (in development)</li></ul></div>
     </div>
   </section>
 
@@ -124,6 +124,33 @@
   </section>
 
   <section class="reveal">
+    <h2>Access and form protection: before and after</h2>
+    <div class="ba">
+      <div class="card before">
+        <h3>Before</h3>
+        <ul>
+          <li>No form carried a CSRF token</li>
+          <li>Users were deleted through a plain link</li>
+          <li>Doctors and nurses could open every patient's payments</li>
+          <li>A wrong-role page answered instead of redirecting</li>
+          <li>Status buttons showed an alert and saved nothing, so diagnoses could never be added</li>
+        </ul>
+      </div>
+      <div class="card after">
+        <h3>After</h3>
+        <ul>
+          <li>Every POST form carries a per-session token, checked before the page runs</li>
+          <li>Deletes and status changes are POST requests only</li>
+          <li>Payments are visible to the owning patient and administrators only</li>
+          <li>Redirects work for every role</li>
+          <li>Status changes are saved, with ownership and allowed-transition rules</li>
+          <li>Session cookies are HttpOnly and SameSite=Lax</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="reveal">
     <h2>Run it</h2>
     <pre><code>cp .env.example .env      # set real values
 docker compose up --build
@@ -131,7 +158,7 @@ docker compose up --build
 # application     http://localhost:8080
 # phpMyAdmin      http://127.0.0.1:8081
 
-BASE=http://localhost:8080 bash auth_smoke.sh</code></pre>
+BASE=http://localhost:8080 bash smoke_test.sh</code></pre>
   </section>
 
   <section class="reveal">
@@ -139,10 +166,12 @@ BASE=http://localhost:8080 bash auth_smoke.sh</code></pre>
     <table>
       <tr><th>Part</th><th>Status</th></tr>
       <tr><td>Authentication, roles, dashboards</td><td><span class="status s-done">Done</span></td></tr>
-      <tr><td>Appointments, records, payments, inventory</td><td><span class="status s-done">Done</span></td></tr>
+      <tr><td>Booking, appointment status changes, diagnoses, payments</td><td><span class="status s-done">Done</span></td></tr>
       <tr><td>Password storage and login fix</td><td><span class="status s-done">Done</span></td></tr>
+      <tr><td>CSRF protection and access-control fixes</td><td><span class="status s-done">Done</span></td></tr>
       <tr><td>Credentials moved out of configuration files</td><td><span class="status s-done">Done</span></td></tr>
-      <tr><td>Automated authentication smoke test</td><td><span class="status s-done">Done</span></td></tr>
+      <tr><td>Automated smoke test (14 checks)</td><td><span class="status s-done">Done</span></td></tr>
+      <tr><td>Medical history, patient records, referrals, vitals, tasks, inventory, system logs</td><td><span class="status s-plan">In development</span></td></tr>
       <tr><td>Single-page interface</td><td><span class="status s-plan">Planned</span></td></tr>
       <tr><td>Real-time updates (WebSockets)</td><td><span class="status s-plan">Planned</span></td></tr>
       <tr><td>AI-assisted triage</td><td><span class="status s-plan">Planned</span></td></tr>

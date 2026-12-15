@@ -84,6 +84,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <?php if (empty($success_message)): // Hide form after success ?>
 <div class="form-container" style="max-width: 800px; margin: 20px auto;">
     <form action="add_user.php" method="POST" class="dashboard-form animated-form">
+        <?php echo csrf_field(); ?>
         <div class="form-group">
             <label for="name">Full Name</label>
             <input type="text" id="name" name="name" value="<?php echo isset($_POST['name']) ? htmlspecialchars($_POST['name']) : ''; ?>" required>

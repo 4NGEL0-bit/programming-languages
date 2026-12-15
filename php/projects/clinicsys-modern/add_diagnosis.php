@@ -128,6 +128,7 @@ if ($appointment_id > 0 && empty($error_message)) {
     </div>
 
     <form action="add_diagnosis.php?appointment_id=<?php echo $appointment_id; ?>" method="POST" class="dashboard-form animated-form">
+        <?php echo csrf_field(); ?>
         <div class="form-group">
             <label for="diagnosis_text">Diagnosis</label>
             <textarea id="diagnosis_text" name="diagnosis_text" rows="6" placeholder="Enter detailed diagnosis..." required><?php echo htmlspecialchars($existing_diagnosis_data['diagnosis_text']); ?></textarea>

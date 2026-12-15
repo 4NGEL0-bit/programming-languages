@@ -98,6 +98,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 <?php if (empty($success_message)): // Hide form after success ?>
 <div class="form-container" style="max-width: 800px; margin: 20px auto;">
     <form action="add_payment.php" method="POST" class="dashboard-form animated-form">
+        <?php echo csrf_field(); ?>
 
         <div class="form-group">
             <label for="appointment_id">Select Appointment</label>

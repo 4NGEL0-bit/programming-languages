@@ -84,6 +84,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     <p>Welcome Back! Please login to your account.</p>
                 </div>
                 <form action="index.php" method="POST" class="login-form">
+                    <?php echo csrf_field(); ?>
                     <?php if (!empty($error_message)): ?>
                         <div class="error-message-login"><?php echo $error_message; ?></div>
                     <?php endif; ?>
@@ -100,7 +101,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                             <input type="checkbox" name="remember">
                             Remember me
                         </label>
-                        <a href="#" class="forgot-password">Forgot Password?</a>
+                        <span class="forgot-password">Forgot your password? Ask the clinic administrator to reset it.</span>
                     </div>
                     <button type="submit" class="btn-login">Login</button>
                 </form>

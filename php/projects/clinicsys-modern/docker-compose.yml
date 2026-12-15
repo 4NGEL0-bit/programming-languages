@@ -1,7 +1,5 @@
 # Local stack: PHP app, MySQL 8, phpMyAdmin.
 # Credentials come from a .env file (copy .env.example to .env and set your own values).
-version: '3.8'
-
 services:
   app:
     build:

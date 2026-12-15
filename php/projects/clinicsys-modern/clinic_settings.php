@@ -103,6 +103,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
 <div class="form-container" style="max-width: 800px; margin: 20px auto;">
     <form action="clinic_settings.php" method="POST" class="dashboard-form animated-form">
+        <?php echo csrf_field(); ?>
         <div class="form-group">
             <label for="clinic_name">Clinic Name</label>
             <input type="text" id="clinic_name" name="clinic_name" value="<?php echo htmlspecialchars($settings['clinic_name'] ?? ''); ?>" required>

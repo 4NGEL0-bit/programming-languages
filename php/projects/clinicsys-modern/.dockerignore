@@ -5,3 +5,9 @@ docker-compose.yml
 k8s-*.yaml
 clinicsys.html
 *.md
+smoke_test.sh
+schema.sql
+seed_users.sql
+.gitignore
+.dockerignore
+Dockerfile

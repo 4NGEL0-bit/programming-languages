@@ -130,6 +130,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && empty($error_message) && isset($_POS
 <?php if (!empty($user_details) && empty($success_message)): // Show form if user found and not just successfully updated ?>
 <div class="form-container" style="max-width: 800px; margin: 20px auto;">
     <form action="edit_user.php?user_id=<?php echo $user_id_to_edit; ?>" method="POST" class="dashboard-form animated-form">
+        <?php echo csrf_field(); ?>
         <input type="hidden" name="user_id" value="<?php echo $user_id_to_edit; ?>">
         <div class="form-group">
             <label for="name">Full Name</label>

@@ -86,6 +86,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
 <?php if (empty($success_message)): // Only show form if not successfully booked ?>
 <form action="book_appointment.php" method="POST" class="dashboard-form animated-form" style="max-width: 700px; margin: 20px auto;">
+    <?php echo csrf_field(); ?>
     <div class="form-group">
         <label for="doctor_id">Select Doctor</label>
         <select id="doctor_id" name="doctor_id" required>
