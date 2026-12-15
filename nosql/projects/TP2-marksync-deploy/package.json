@@ -1,5 +1,5 @@
 {
-  "name": "todo-app",
+  "name": "marksync",
   "version": "1.0.0",
   "description": "Real-time collaborative markdown editor",
   "main": "server.js",

@@ -1,5 +1,5 @@
 # ================================================
-# Kubernetes Deployment - MarkSync (todo-app)
+# Kubernetes Deployment - MarkSync
 # ================================================
 # Commande pour deployer :
 #   kubectl apply -f k8s-deployment.yml
@@ -11,32 +11,32 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: todo-app
+  name: marksync
 
 ---
 # --- 2. Deployment (2 replicas de l'app) ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: todo-app
-  namespace: todo-app
+  name: marksync
+  namespace: marksync
   labels:
-    app: todo-app
+    app: marksync
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: todo-app
+      app: marksync
   template:
     metadata:
       labels:
-        app: todo-app
+        app: marksync
     spec:
       imagePullSecrets:
         - name: gitlab-registry-secret
       containers:
-        - name: todo-app
-          image: registry.gitlab.com/YOUR_NAMESPACE/todo-app:latest
+        - name: marksync
+          image: registry.gitlab.com/YOUR_NAMESPACE/marksync:latest
           ports:
             - containerPort: 3000
           env:
@@ -69,11 +69,11 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
-  name: todo-app-service
-  namespace: todo-app
+  name: marksync-service
+  namespace: marksync
 spec:
   selector:
-    app: todo-app
+    app: marksync
   ports:
     - protocol: TCP
       port: 80

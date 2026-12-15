@@ -108,8 +108,8 @@ try {
   await Incident.insertMany([
     {
       incident_id: "INC-2025-001",
-      title: "Brute force SSH sur srv-web-01",
-      description: "Multiples tentatives SSH échouées depuis 192.168.1.105",
+      title: "SSH brute force on srv-web-01",
+      description: "Repeated failed SSH attempts from 192.168.1.105",
       severity: "high",
       status: "investigating",
       assigned_to: users[0].username,
@@ -118,7 +118,7 @@ try {
       comments: [
         {
           author: "alice_analyst",
-          text: "Pattern brute-force confirmé.",
+          text: "Brute-force pattern confirmed.",
           timestamp: new Date("2025-03-03T10:35:00Z")
         }
       ],
@@ -127,8 +127,8 @@ try {
     },
     {
       incident_id: "INC-2025-002",
-      title: "Malware détecté sur endpoint-pc-042",
-      description: "Trojan détecté avec suspicion d’exfiltration",
+      title: "Malware detected on endpoint-pc-042",
+      description: "Trojan detected, possible exfiltration",
       severity: "critical",
       status: "active",
       assigned_to: users[1].username,
@@ -137,7 +137,7 @@ try {
       comments: [
         {
           author: "bob_senior",
-          text: "Isolement réseau effectué.",
+          text: "Host isolated from the network.",
           timestamp: new Date("2025-03-03T14:45:00Z")
         }
       ],

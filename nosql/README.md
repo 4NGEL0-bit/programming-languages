@@ -16,11 +16,11 @@ The runner is a small stand-in for the mongo shell, not a database. It supports 
 
 | Folder | What it is | Database |
 |---|---|---|
-| [`TP1-application`](projects/TP1-application/) | marksync: real-time Markdown editing over Socket.IO, with a GitLab CI pipeline (build, tests, secret and dependency scans, Docker image, deploy) | none |
-| [`TP2-todo-app`](projects/TP2-todo-app/) | The marksync app with a `/health` endpoint, a Terraform configuration for an AWS staging host, and a Kubernetes deployment | none |
+| [`TP1-marksync`](projects/TP1-marksync/) | marksync: real-time Markdown editing over Socket.IO, with a GitLab CI pipeline (build, tests, secret and dependency scans, Docker image, deploy) | none |
+| [`TP2-marksync-deploy`](projects/TP2-marksync-deploy/) | The marksync app with a `/health` endpoint, a Terraform configuration for an AWS staging host, and a Kubernetes deployment | none |
 | [`TP3-task-manager-api`](projects/TP3-task-manager-api/) | Task REST API with Mongoose, Jest tests, Docker Compose and a CI pipeline | MongoDB |
-| [`TP4-application-SOC-lite`](projects/TP4-application-SOC-lite/) | SOC dashboard: Express API with JWT login and role checks, and a React frontend for logs and incidents | MongoDB |
-| [`TP5-log-application`](projects/TP5-log-application/) | logviewer: reads log files into MongoDB and queries them, with Kubernetes manifests and Terraform for the namespace, MongoDB and the app | MongoDB |
+| [`TP4-soc-lite`](projects/TP4-soc-lite/) | SOC dashboard: Express API with JWT login and role checks, and a React frontend for logs and incidents | MongoDB |
+| [`TP5-logviewer`](projects/TP5-logviewer/) | logviewer: reads log files into MongoDB and queries them, with Kubernetes manifests and Terraform for the namespace, MongoDB and the app | MongoDB |
 
 Each project folder has its own README with run instructions.
 
@@ -28,8 +28,8 @@ Each project folder has its own README with run instructions.
 
 Credentials are not stored in this repository.
 
-- `TP4-application-SOC-lite/backend/.env.example` and `TP5-log-application/k8s/mongo-secret.example.yaml` are templates to copy and fill in.
-- `TP5-log-application/iac/main.tf` uses placeholders for the MongoDB password and connection string.
+- `TP4-soc-lite/backend/.env.example` and `TP5-logviewer/k8s/mongo-secret.example.yaml` are templates to copy and fill in.
+- `TP5-logviewer/iac/main.tf` uses placeholders for the MongoDB password and connection string.
 - The CI pipelines read registry, AWS and SSH credentials from GitLab CI/CD variables.
 - TP4's seed script creates demo users with the password `123456`, for local use only.
 

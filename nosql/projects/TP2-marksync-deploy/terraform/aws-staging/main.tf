@@ -9,7 +9,7 @@ provider "aws" {
   region = var.aws_region
 }
 
-# Création d'un VPC personnalisé
+# Custom VPC
 resource "aws_vpc" "main" {
   cidr_block           = "10.0.0.0/16"
   enable_dns_hostnames = true
@@ -20,7 +20,7 @@ resource "aws_vpc" "main" {
   }
 }
 
-# Création de sous-réseaux publics
+# Public subnets
 resource "aws_subnet" "public" {
   count                   = 2
   vpc_id                  = aws_vpc.main.id
@@ -42,7 +42,7 @@ resource "aws_internet_gateway" "main" {
   }
 }
 
-# Table de routage
+# Route table
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
 
@@ -56,14 +56,14 @@ resource "aws_route_table" "public" {
   }
 }
 
-# Association des sous-réseaux à la table de routage
+# Associate the subnets with the route table
 resource "aws_route_table_association" "public" {
   count          = 2
   subnet_id      = aws_subnet.public[count.index].id
   route_table_id = aws_route_table.public.id
 }
 
-# Data source pour les zones de disponibilité
+# Availability zones
 data "aws_availability_zones" "available" {
   state = "available"
 }
@@ -71,7 +71,7 @@ data "aws_availability_zones" "available" {
 # Security Group : HTTP 80 + SSH 22
 resource "aws_security_group" "staging_sg" {
   name        = "tp-devsecops-staging-sg"
-  description = "HTTP 80, SSH 22 pour TP staging"
+  description = "HTTP 80 and SSH 22 for staging"
   vpc_id      = aws_vpc.main.id
 
   ingress {
@@ -96,7 +96,7 @@ resource "aws_security_group" "staging_sg" {
   }
 }
 
-# Cle SSH
+# SSH key
 resource "tls_private_key" "staging" {
   algorithm = "RSA"
   rsa_bits  = 2048

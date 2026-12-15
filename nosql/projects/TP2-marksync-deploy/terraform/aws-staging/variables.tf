@@ -1,18 +1,18 @@
 variable "aws_region" {
   type        = string
   default     = "eu-west-1"
-  description = "Region AWS"
+  description = "AWS region"
 }
 
 variable "instance_type" {
   type        = string
-  default     = "t3.micro"  # Changé de t2.micro à t3.micro
-  description = "Type d'instance EC2 (t3.micro recommandé si pas de free tier)"
+  default     = "t3.micro"
+  description = "EC2 instance type (t3.micro if the free tier is not available)"
 }
 
 variable "docker_image" {
   type        = string
-  description = "URL complete de l image Docker"
+  description = "Full Docker image URL"
 }
 
 variable "docker_tag" {
@@ -22,17 +22,17 @@ variable "docker_tag" {
 
 variable "registry_url" {
   type        = string
-  description = "URL du registry GitLab"
+  description = "GitLab registry URL"
 }
 
 variable "registry_user" {
   type        = string
-  description = "Utilisateur pour docker login"
+  description = "User for docker login"
   sensitive   = true
 }
 
 variable "registry_password" {
   type        = string
-  description = "Mot de passe pour docker login"
+  description = "Password for docker login"
   sensitive   = true
 }

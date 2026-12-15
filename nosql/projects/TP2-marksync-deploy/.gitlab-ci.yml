@@ -7,12 +7,12 @@ stages:
   - deploy-kubernetes
 
 variables:
-  APP_NAME: "todo-app"
-  TF_DIR: "application terraform/aws-staging"
+  APP_NAME: "marksync"
+  TF_DIR: "terraform/aws-staging"
   AWS_DEFAULT_REGION: eu-west-1
 
 # ================================================
-# BUILD — node/npm installé sur la machine locale
+# BUILD — node/npm installed on the runner
 # ================================================
 build-job:
   stage: build
@@ -38,7 +38,7 @@ test-job:
     - npm test
 
 # ================================================
-# SECURITY — gitleaks installé sur la machine
+# SECURITY — gitleaks installed on the runner
 # ================================================
 security-secrets-scan:
   stage: security
@@ -58,7 +58,7 @@ security-dependencies-scan:
   allow_failure: true
 
 # ================================================
-# BUILD IMAGE — Docker Desktop installé sur la machine
+# BUILD IMAGE — Docker Desktop installed on the runner
 # ================================================
 build-image:
   stage: build-image
@@ -78,7 +78,7 @@ build-image:
     - main
 
 # ================================================
-# DEPLOY STAGING — Terraform + AWS CLI installés
+# DEPLOY STAGING — Terraform and AWS CLI installed
 # ================================================
 deploy-staging:
   stage: deploy-staging
@@ -106,7 +106,7 @@ deploy-staging:
     - terraform validate
     - terraform plan -out=tfplan
     - terraform apply -auto-approve tfplan
-    - Write-Host "IP publique de l'instance staging:"
+    - Write-Host "Public IP of the staging instance:"
     - terraform output staging_public_ip
   dependencies:
     - build-image
@@ -117,7 +117,7 @@ deploy-staging:
     - main
 
 # ================================================
-# DEPLOY KUBERNETES — kubectl installé sur la machine
+# DEPLOY KUBERNETES — kubectl installed on the runner
 # ================================================
 deploy-kubernetes:
   stage: deploy-kubernetes
@@ -129,13 +129,13 @@ deploy-kubernetes:
     - "[System.IO.File]::WriteAllBytes(\"$HOME\\.kube\\config\", $bytes)"
     - kubectl cluster-info
   script:
-    - kubectl create namespace todo-app --dry-run=client -o yaml | kubectl apply -f -
-    - kubectl create secret docker-registry gitlab-registry-secret --docker-server=$CI_REGISTRY --docker-username=$CI_REGISTRY_USER --docker-password=$CI_REGISTRY_PASSWORD --namespace=todo-app --dry-run=client -o yaml | kubectl apply -f -
-    - (Get-Content k8deployment.yml) -replace 'registry.gitlab.com/YOUR_NAMESPACE/todo-app:latest', "${env:CI_REGISTRY_IMAGE}:${env:IMAGE_TAG}" | Set-Content k8deployment.yml
+    - kubectl create namespace marksync --dry-run=client -o yaml | kubectl apply -f -
+    - kubectl create secret docker-registry gitlab-registry-secret --docker-server=$CI_REGISTRY --docker-username=$CI_REGISTRY_USER --docker-password=$CI_REGISTRY_PASSWORD --namespace=marksync --dry-run=client -o yaml | kubectl apply -f -
+    - (Get-Content k8deployment.yml) -replace 'registry.gitlab.com/YOUR_NAMESPACE/marksync:latest', "${env:CI_REGISTRY_IMAGE}:${env:IMAGE_TAG}" | Set-Content k8deployment.yml
     - kubectl apply -f k8deployment.yml
-    - kubectl rollout status deployment/todo-app -n todo-app --timeout=120s
-    - kubectl get pods -n todo-app
-    - kubectl get services -n todo-app
+    - kubectl rollout status deployment/marksync -n marksync --timeout=120s
+    - kubectl get pods -n marksync
+    - kubectl get services -n marksync
   dependencies:
     - build-image
   environment:

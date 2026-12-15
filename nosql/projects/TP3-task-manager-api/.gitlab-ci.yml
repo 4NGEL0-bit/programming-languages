@@ -38,7 +38,7 @@ build-job:
       - node_modules/
 
 # ─────────────────────────────────────────────
-# STAGE 2 — TEST (avec MongoDB service réel)
+# STAGE 2 — TEST (with a real MongoDB service)
 # ─────────────────────────────────────────────
 test-job:
   stage: test

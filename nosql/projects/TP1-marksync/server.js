@@ -8,20 +8,20 @@ const app = express();
 const server = http.createServer(app);
 const io = socketIo(server);
 
-// Stockage en mémoire
+// In-memory storage
 const documents = {};
 const users = new Map();
 
-// Créer le dossier documents
+// Create the documents folder
 const docsDir = path.join(__dirname, 'documents');
 (async () => {
   await fs.mkdir(docsDir, { recursive: true });
 })();
 
-// Servir les fichiers statiques
+// Serve static files
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Route API pour les documents
+// API route for documents
 app.get('/api/docs/:id', async (req, res) => {
   const docId = req.params.id;
   try {
@@ -40,7 +40,7 @@ app.get('/api/docs/:id', async (req, res) => {
   }
 });
 
-// Sauvegarde périodique
+// Periodic save
 setInterval(async () => {
   for (const [docId, content] of Object.entries(documents)) {
     try {
@@ -141,7 +141,7 @@ io.on('connection', (socket) => {
   });
 });
 
-// Démarrer le serveur
+// Start the server
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
   console.log(`Server: http://localhost:${PORT}`);
