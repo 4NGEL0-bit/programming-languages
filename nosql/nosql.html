@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NoSQL security labs · G.M.I</title>
+<meta name="description" content="Five NoSQL security labs: a login request followed through the stack, a query console, detection and query-cost trade-offs, and a triage filter.">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#101418;--panel:#171c21;--stage:#0c1117;--rule:#2a3138;--ink:#ebe7de;--muted:#a3ada9;--faint:#7c867f;
+  --ochre:#e0a526;--oxblood:#c2473d;--sage:#8fb8a0;--steel:#6f8fb0;
+  --serif:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --topbar:58px;
+}
+:root[data-theme="light"]{
+  --bg:#efebe2;--panel:#f8f5ee;--stage:#e6e1d4;--rule:#d5cfc2;--ink:#1d2421;--muted:#55605a;--faint:#7a8380;
+  --ochre:#9a6a0b;--oxblood:#a3342c;--sage:#2f6a4b;--steel:#3f6184;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{background:var(--bg);color:var(--ink);font:17px/1.7 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+:focus-visible{outline:2px solid var(--ochre);outline-offset:3px}
+a{color:inherit}
+button{font:14px var(--sans);background:none;color:var(--ink);border:1px solid var(--rule);padding:7px 13px;cursor:pointer;border-radius:0}
+button:hover{border-color:var(--ochre)}
+button[aria-pressed="true"],button[aria-current="step"]{border-color:var(--ochre);color:var(--ochre)}
+input[type=range]{accent-color:var(--ochre);width:100%}
+input[type=text],textarea{font:15px var(--mono);background:var(--panel);color:var(--ink);border:1px solid var(--rule);padding:9px 11px;border-radius:0}
+.gut{padding-left:clamp(20px,8vw,120px);padding-right:clamp(20px,4vw,48px)}
+p{color:var(--muted);margin:10px 0;max-width:64ch}
+b{color:var(--ink);font-weight:600}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(40px,5.8vw,72px);line-height:1.04;letter-spacing:-1.1px;max-width:18ch}
+h2{font-family:var(--serif);font-weight:400;font-size:clamp(28px,3.4vw,40px);line-height:1.12;letter-spacing:-.4px;margin-bottom:12px}
+h3{font-family:var(--serif);font-weight:400;font-size:22px;line-height:1.25;margin-bottom:6px}
+code,.mono{font-family:var(--mono);font-size:.92em}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+#field{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0;animation:fadein 1.6s .2s ease forwards}
+@keyframes fadein{to{opacity:1}}
+.scan{position:relative}
+.scan::after{content:"";position:absolute;left:0;right:0;height:1px;background:var(--ochre);opacity:.35;top:-1px;pointer-events:none;animation:sweep 6s linear infinite}
+@keyframes sweep{0%{transform:translateY(0)}100%{transform:translateY(calc(100% + 2px))}}
+.spot{position:relative;overflow:hidden}
+.spot::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(224,165,38,.10),transparent 70%);z-index:0}
+.spot:hover::before{opacity:1}
+.spot>*{position:relative;z-index:1}
+.stage-node{cursor:default}
+.stage-node rect{transition:stroke .3s,transform .3s}
+.stage-node:hover rect{stroke:var(--ochre)}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.boot .hero h1,.boot .lede,.boot .verdict,.boot .stamp,.boot .stats{opacity:0;animation:rise .8s cubic-bezier(.2,.7,.2,1) forwards}
+.boot .lede{animation-delay:.15s}.boot .verdict{animation-delay:.3s}.boot .stamp{animation-delay:.5s}.boot .stats{animation-delay:.6s}
+/* gate: click to open the report, as in the DFIR case file */
+#gate{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;transition:opacity .6s,visibility .6s}
+#gate.done{opacity:0;visibility:hidden}
+.gatebox{width:min(560px,90vw);text-align:left}
+.gatebox .who{font:14px var(--mono);color:var(--faint);margin-bottom:18px}
+.gatebox h1{font-size:clamp(32px,4.4vw,52px);margin-bottom:22px}
+.gatebox .track{height:3px;background:var(--rule);margin:18px 0 10px}
+.gatebox .track i{display:block;height:100%;width:0;background:var(--ochre);transition:width .4s}
+.gatebox .phase{font:14px var(--mono);color:var(--muted);min-height:24px}
+.gatebox .row{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:14px;padding:10px clamp(20px,6vw,96px);flex-wrap:wrap}
+.wordmark{font-family:var(--serif);font-size:20px;white-space:nowrap}
+.wordmark span{color:var(--ochre)}
+.navp{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}
+.navp a{font-size:14px;color:var(--muted);text-decoration:none;padding:6px 9px;border-bottom:2px solid transparent}
+.navp a:hover{color:var(--ink)}
+.navp a.on{color:var(--ink);border-bottom-color:var(--ochre)}
+.explore{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--faint);white-space:nowrap}
+.explore .bar{width:90px;height:4px;background:var(--rule);position:relative}
+.explore .bar i{position:absolute;inset:0 auto 0 0;background:var(--ochre);width:0;transition:width .5s}
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--ochre);width:0;z-index:50}
+
+/* rail (lessons) */
+.rail{position:fixed;top:0;left:0;bottom:0;width:min(300px,86vw);background:var(--panel);border-right:1px solid var(--rule);z-index:60;transform:translateX(-102%);transition:transform .3s ease;padding:70px 18px 30px;overflow:auto}
+.rail.open{transform:none}
+.rail .lbl{font:12px var(--mono);color:var(--faint);margin-bottom:10px}
+.rail a{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;color:var(--muted);text-decoration:none;font-size:15px;border-left:2px solid transparent;cursor:pointer}
+.rail a:hover{color:var(--ink)}
+.rail a.cur{color:var(--ink);border-left-color:var(--ochre)}
+.rail a .tk{font:13px var(--mono);color:var(--sage)}
+.rail a .tk:empty{display:none}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55;opacity:0;visibility:hidden;transition:opacity .3s}
+.scrim.show{opacity:1;visibility:visible}
+
+/* sections and reveal */
+section{padding-top:104px}
+.reveal{opacity:0;transform:translateY(10px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+.sec-lede{color:var(--muted);max-width:64ch}
+
+/* hero + verdict */
+.hero{padding-top:64px}
+.lede{font-size:19px;color:var(--ink);max-width:56ch;margin-top:20px}
+.verdict{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;margin-top:30px;border-top:1px solid var(--rule);padding-top:16px;max-width:780px}
+.verdict dt{color:var(--faint);font-size:14px}
+.verdict dd{color:var(--ink);font-size:16px}
+.verdict dd.bad{color:var(--oxblood);font-weight:600}
+.stamp{display:inline-block;margin-top:26px;border:1.5px solid var(--sage);color:var(--sage);padding:8px 14px;font:14px var(--mono);transform:rotate(-2deg);opacity:0;transition:opacity .5s .3s}
+.stamp.in{opacity:1}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;margin-top:40px;border-top:1px solid var(--rule);max-width:900px}
+.stats div{padding:16px 16px 14px 0;border-bottom:1px solid var(--rule)}
+.stats .n{font-family:var(--serif);font-size:40px;line-height:1;color:var(--ink)}
+.stats .t{font-size:14px;color:var(--muted);margin-top:6px}
+
+/* request stage (RMI-style) */
+.stagewrap{margin-top:40px;background:var(--stage);border:1px solid var(--rule)}
+.stagehead{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.stagehead .step{font:14px var(--mono);color:var(--faint)}
+.stagehead .step b{color:var(--ink)}
+.steps{display:flex;gap:5px;flex-wrap:wrap}
+.steps button{width:32px;height:30px;font:13px var(--mono);padding:0;color:var(--muted)}
+.steps button.done{color:var(--sage);border-color:var(--sage)}
+.svgbox{padding:14px 10px 4px}
+.svgbox svg{display:block;width:100%;max-width:820px;height:auto;margin:0 auto}
+.node rect{fill:var(--panel);stroke:var(--rule);stroke-width:1.2;transition:stroke .35s}
+.node text{fill:var(--ink);font:600 15px var(--sans);text-anchor:middle}
+.node text.sub{fill:var(--faint);font:12.5px var(--mono);text-anchor:middle}
+.node.on rect{stroke:var(--ochre)}
+.node.bad rect{stroke:var(--oxblood)}
+.node.good rect{stroke:var(--sage)}
+.link{fill:none;stroke:var(--rule);stroke-width:2;transition:stroke .35s}
+.link.live{stroke:var(--ochre)}
+.link.bad{stroke:var(--oxblood)}
+.dot{fill:var(--ochre)}
+.dot.bad{fill:var(--oxblood)}
+.callbg{fill:var(--panel);stroke:var(--ochre);stroke-width:1}
+.calltx{fill:var(--ink);font:12.5px var(--mono)}
+.stagefoot{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;padding:14px 18px;border-top:1px solid var(--rule)}
+.stagefoot p{margin:4px 0 0}
+.codeblock{font:14px/1.6 var(--mono);background:var(--panel);border-left:2px solid var(--ochre);padding:12px 14px;white-space:pre-wrap;margin-top:10px;color:var(--ink)}
+.ctrls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ctrls label{font-size:14px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.inputrow{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center;padding:16px 18px;border-top:1px solid var(--rule)}
+.inputrow label{color:var(--muted);font-size:14px}
+.inputrow input[type=text]{width:100%}
+.presets{grid-column:2;display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:14px var(--mono);padding:5px 9px}
+
+/* labs rows */
+.labrow{display:grid;grid-template-columns:70px minmax(0,1fr);gap:0 18px;border-top:1px solid var(--rule);padding:18px 0;cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit;text-align:left;width:100%;padding-left:0;padding-right:0}
+.labrow:last-child{border-bottom:1px solid var(--rule)}
+
+.labrow .id{font:15px var(--mono);color:var(--ochre);padding-top:4px}
+.labrow .name{font-family:var(--serif);font-size:23px;line-height:1.2;color:var(--ink)}
+.labrow .desc{color:var(--muted);font-size:15.5px}
+.labrow .more{grid-column:2;display:none;margin-top:12px}
+.labrow[aria-expanded="true"] .more{display:block}
+.kvs{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 14px;font-size:15px}
+.kvs div:nth-child(odd){color:var(--faint)}
+
+/* meters */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:28px}
+.meter{margin-top:18px;display:grid;gap:12px}
+.meter .row{display:grid;grid-template-columns:170px minmax(0,1fr) 120px;align-items:center;gap:14px;font-size:15px}
+.meter .track{height:14px;background:var(--panel);position:relative}
+.meter .fill{position:absolute;inset:0 auto 0 0;width:0;transition:width .6s cubic-bezier(.2,.7,.2,1)}
+.meter .val{font:15px var(--mono);text-align:right}
+.slider{display:grid;grid-template-columns:190px minmax(0,1fr) 120px;gap:14px;align-items:center;font-size:15px;color:var(--muted);margin-top:14px}
+.slider output{font:15px var(--mono);color:var(--ink);text-align:right}
+.seg{display:flex;margin-top:14px;border:1px solid var(--rule);width:max-content;max-width:100%;flex-wrap:wrap}
+.seg button{border:0;border-right:1px solid var(--rule);padding:8px 14px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink)}
+.note{font-size:15px;color:var(--muted);margin-top:14px;padding-left:14px;border-left:2px solid var(--ochre)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:14px}
+th,td{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--ink);font-size:14px}
+td{color:var(--muted)}
+td.mono{color:var(--ink);font-size:13.5px}
+tr.hit{background:rgba(224,165,38,.08)}
+tr.hit td{color:var(--ink)}
+
+/* timeline (DFIR-style) */
+.tl{position:relative;margin-top:26px;padding-left:28px;max-width:820px}
+.tl::before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:1px;background:var(--rule)}
+.tl .ev{position:relative;padding:4px 0 22px}
+.tl .ev::before{content:"";position:absolute;left:-26px;top:8px;width:11px;height:11px;background:var(--faint);border-radius:50%}
+.tl .ev.lab::before{background:var(--ochre)}
+.tl .ev.show::before{background:var(--steel)}
+.tl .ev.chk::before{background:var(--sage)}
+.tl .ev .h{font:14px var(--mono);color:var(--faint)}
+.tl .ev .t{color:var(--ink);font-size:16px}
+.legend{display:flex;gap:16px;margin-top:14px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--faint)}
+.legend .l::before{background:var(--ochre)}.legend .s::before{background:var(--steel)}.legend .c::before{background:var(--sage)}
+
+/* analysis split */
+.split{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:26px;border-top:1px solid var(--rule)}
+.split>div{padding:18px 22px 18px 0}
+.split>div+div{border-left:1px solid var(--rule);padding-left:22px}
+.split h3{font-size:20px}
+.list{list-style:none}
+.list li{padding:10px 0;border-top:1px solid var(--rule);color:var(--muted)}
+.list li:last-child{border-bottom:1px solid var(--rule)}
+.list li b{display:block}
+
+/* console drawer */
+.drawer{position:fixed;right:0;bottom:0;left:0;background:var(--panel);border-top:1px solid var(--ochre);transform:translateY(105%);transition:transform .3s ease;z-index:70;max-height:58vh;overflow:auto;padding:16px clamp(20px,6vw,96px)}
+.drawer.open{transform:none}
+.drawer textarea{width:100%;min-height:76px;font-size:14.5px;background:var(--stage)}
+.drawer pre{font:14px/1.6 var(--mono);background:var(--stage);padding:12px 14px;margin-top:10px;white-space:pre-wrap;min-height:48px;border-left:2px solid var(--ochre);color:var(--ink)}
+.drawer .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+
+/* shortcuts */
+.keys{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:80;display:none;align-items:center;justify-content:center}
+.keys.show{display:flex}
+.keysbox{background:var(--panel);border:1px solid var(--rule);padding:24px 26px;min-width:300px;max-width:90vw}
+.keysbox table td:first-child{font:14px var(--mono);color:var(--ink);width:110px}
+
+footer{padding:56px clamp(20px,8vw,120px) 80px;margin-top:104px;border-top:1px solid var(--rule);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;color:var(--faint);font-size:14.5px}
+@media(max-width:820px){.two,.split{grid-template-columns:1fr}.split>div+div{border-left:0;padding-left:0;border-top:1px solid var(--rule)}.meter .row{grid-template-columns:1fr;gap:4px}.slider{grid-template-columns:1fr;gap:4px}.kvs{grid-template-columns:1fr}.stagefoot{grid-template-columns:1fr}.navp{display:none}.inputrow{grid-template-columns:1fr}.presets{grid-column:1}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
+.icon{display:inline-flex;align-items:center;justify-content:center;width:36px;height:34px;padding:0}
+.ic-moon{display:none}
+:root[data-theme="light"] .ic-moon{display:block}
+:root[data-theme="light"] .ic-sun{display:none}
+</style>
+</head>
+<body class="boot">
+
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <div class="gatebox">
+    <div class="who">Case · NoSQL security labs · G.M.I</div>
+    <h1 id="gateTitle">NoSQL security labs.</h1>
+    <div class="track"><i id="gateBar"></i></div>
+    <div class="phase" id="gatePhase">Ready</div>
+  </div>
+</div>
+
+<canvas id="field" aria-hidden="true"></canvas>
+<div class="progress" id="scrollbar"></div>
+
+<header class="top">
+  <div class="wordmark">G<span>.</span>M<span>.</span>I <span style="color:var(--faint);font-size:14px">· NoSQL</span></div>
+  <nav class="navp" aria-label="Sections">
+    <a href="#stage" class="on" data-s="stage">Request</a><a href="#labs" data-s="labs">Labs</a><a href="#cost" data-s="cost">Cost</a><a href="#detect" data-s="detect">Detection</a><a href="#triage" data-s="triage">Triage</a><a href="#timeline" data-s="timeline">History</a><a href="#checks" data-s="checks">Limits</a>
+  </nav>
+  <button id="consoleBtn" aria-expanded="false" aria-controls="drawer">Console</button>
+  <button id="themeBtn" class="icon" aria-label="Switch theme">
+    <svg class="ic-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    <svg class="ic-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+</header>
+
+
+<div class="scrim" id="scrim"></div>
+
+<main>
+<section class="hero gut" id="top">
+  <h1>A login request, followed through the stack.</h1>
+  <p class="lede">Five NoSQL labs, one case. Step through a login and see where the password goes, what the filter becomes, and where a type check would stop it.</p>
+  <dl class="verdict reveal">
+    <dt>Finding</dt><dd class="bad">Passing request JSON straight into a filter lets an operator object bypass a password check.</dd>
+    <dt>Fix</dt><dd>Reject any value that is not a string before it reaches the query.</dd>
+    <dt>Evidence</dt><dd>Reproduced in the course runner. Each step below shows its output.</dd>
+    <dt>Limit</dt><dd>The runner imitates a few mongo-shell calls. It is not MongoDB.</dd>
+  </dl>
+  <div class="stamp" id="stamp">Runner: 8 of 8 tests pass</div>
+  <div class="stats" id="stats">
+    <div><div class="n"><span class="count" data-to="8">0</span> of 8</div><div class="t">runner tests pass</div></div>
+    <div><div class="n"><span class="count" data-to="5">0</span></div><div class="t">labs in the suite</div></div>
+    <div><div class="n"><span class="count" data-to="5">0</span> of 5</div><div class="t">injection lines caught, level 2</div></div>
+    <div><div class="n"><span class="count" data-to="6">0</span></div><div class="t">commits in the repo</div></div>
+  </div>
+</section>
+
+<section class="gut reveal" id="stage">
+  <h2>Follow the request</h2>
+  <p class="sec-lede">Press Play, or use the steps. Each step shows what the server sends on, and where it stops.</p>
+  <div class="stagewrap scan spot">
+    <div class="stagehead">
+      <div class="step">Step <b id="stepN">1</b> of 5 · <span id="stepT"></span></div>
+      <div class="steps" id="stepBtns" role="group" aria-label="Steps"></div>
+    </div>
+    <div class="svgbox">
+      <svg viewBox="0 0 760 240" role="img" aria-labelledby="svgT svgD">
+        <title id="svgT">Request path from client to database</title>
+        <desc id="svgD">Four nodes joined by links. The active step is outlined and a dot moves along the active link.</desc>
+        <path id="lcg" class="link" d="M160,120 L220,120"/>
+        <path id="lgs" class="link" d="M350,120 L410,120"/>
+        <path id="lsd" class="link" d="M540,120 L600,120"/>
+        <g class="node stage-node" id="nc" data-n="c"><rect x="30" y="70" width="130" height="100" rx="2"/><text x="95" y="112">Client</text><text class="sub" x="95" y="134">browser</text></g>
+        <g class="node stage-node" id="ng" data-n="g"><rect x="220" y="70" width="130" height="100" rx="2"/><text x="285" y="112">Guard</text><text class="sub" x="285" y="134">type check</text></g>
+        <g class="node stage-node" id="ns" data-n="s"><rect x="410" y="70" width="130" height="100" rx="2"/><text x="475" y="112">Server</text><text class="sub" x="475" y="134">builds filter</text></g>
+        <g class="node stage-node" id="nd" data-n="d"><rect x="600" y="70" width="130" height="100" rx="2"/><text x="665" y="112">Database</text><text class="sub" x="665" y="134">users</text></g>
+        <g id="callouts"></g>
+        <g id="dots"></g>
+      </svg>
+    </div>
+    <div class="stagefoot">
+      <div>
+        <h3 id="capT"></h3>
+        <p id="capP"></p>
+        <div class="codeblock" id="capC"></div>
+      </div>
+      <div class="ctrls">
+        <button id="bPrev" aria-label="Previous step">Prev</button>
+        <button id="bPlay" aria-pressed="false">Play</button>
+        <button id="bNext" aria-label="Next step">Next</button>
+        <label>Speed <select id="speed" style="font:14px var(--sans);background:var(--panel);color:var(--ink);border:1px solid var(--rule);padding:6px"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+      </div>
+    </div>
+    <div class="inputrow">
+      <label for="pw">Password, sent as JSON</label>
+      <input id="pw" type="text" value='"wrong-password"' spellcheck="false" autocomplete="off">
+      <div class="presets">
+        <button class="chip" data-preset='"wrong-password"'>wrong password</button>
+        <button class="chip" data-preset='{"$ne": null}'>{"$ne": null}</button>
+        <button class="chip" data-preset='{"$gt": ""}'>{"$gt": ""}</button>
+        <button class="chip" data-preset='"s3cret"'>correct password</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="gut reveal spot" id="labs">
+  <h2>The labs</h2>
+  <p class="sec-lede">Each row opens to show its stack and how to run it. Stacks come from each project's package file.</p>
+  <div id="labslist"></div>
+</section>
+
+<section class="gut reveal spot" id="cost">
+  <h2>What an index changes</h2>
+  <p class="sec-lede">A collection scan reads every document. An index scan jumps to the matching keys. This model counts documents only. It ignores caching, disk and CPU, so treat it as a sketch.</p>
+  <div class="slider"><span>Documents, 10 to the power of</span><input type="range" id="qn" min="3" max="6" step="0.05" value="4"><output id="qnv"></output></div>
+  <div class="slider"><span>Share that matches</span><input type="range" id="qs" min="0.001" max="0.5" step="0.001" value="0.01"><output id="qsv"></output></div>
+  <div class="meter" id="costMeter"></div>
+  <div class="note" id="costRead"></div>
+</section>
+
+<section class="gut reveal spot" id="detect">
+  <h2>How sensitive should the signature be?</h2>
+  <p class="sec-lede">Ten request lines were labelled by hand as injection or not. Each level is a regular expression applied to all ten. Stricter levels catch fewer attacks and flag more clean text.</p>
+  <div class="seg" role="group" aria-label="Signature level" id="detSeg"></div>
+  <div class="meter" id="detMeter"></div>
+  <div class="note" id="detRead"></div>
+  <table><thead><tr><th>Line</th><th>Label</th><th>Flagged</th></tr></thead><tbody id="detTab"></tbody></table>
+</section>
+
+<section class="gut reveal spot" id="triage">
+  <h2>Filter the security log</h2>
+  <p class="sec-lede">Five events from the course lab. Move the threshold to see which ones match. The bar shows the threshold on a 1 to 5 scale.</p>
+  <div class="slider"><span>Severity at least</span><input type="range" id="tsev" min="1" max="5" step="1" value="4"><output id="tsevv"></output></div>
+  <div class="meter" style="margin-top:10px"><div class="row"><span>Threshold</span><span class="track"><span class="fill" id="thermal" style="background:var(--ochre)"></span></span><span class="val" id="thermalv"></span></div></div>
+  <div class="note mono" id="tquery"></div>
+  <table><thead><tr><th>ts</th><th>user</th><th>action</th><th id="thOk" style="cursor:pointer" title="Click to show failed events only">ok</th><th>severity</th><th>match</th></tr></thead><tbody id="triTab"></tbody></table>
+</section>
+
+<section class="gut reveal" id="timeline">
+  <h2>How the work was built</h2>
+  <p class="sec-lede">Commits in the programming-languages repo, oldest first.</p>
+  <div class="legend"><span class="l">Labs</span><span class="s">Showcase</span><span class="c">Checks and fixes</span></div>
+  <div class="tl">
+    <div class="ev lab"><div class="h">40bfb3f</div><div class="t">Add NoSQL labs (95 files)</div></div>
+    <div class="ev chk"><div class="h">8dc8c81</div><div class="t">Dark theme, theme toggle, corrected claims</div></div>
+    <div class="ev show"><div class="h">a8b9bbd</div><div class="t">Presentation rebuilt as a project showcase</div></div>
+    <div class="ev show"><div class="h">db32730</div><div class="t">Interactive injection demo, log triage, detection tester</div></div>
+    <div class="ev show"><div class="h">f690dff</div><div class="t">Query-cost model, detection sensitivity, severity triage</div></div>
+    <div class="ev show"><div class="h">074c6c4</div><div class="t">Editorial redesign, live filter hero</div></div>
+  </div>
+</section>
+
+<section class="gut reveal" id="checks">
+  <h2>Verification and limits</h2>
+  <p class="sec-lede">What was run, and where the results stop.</p>
+  <div class="split">
+    <div>
+      <h3>Verified</h3>
+      <ul class="list">
+        <li><b>Runner, 8 of 8 tests</b>Run in Node.</li>
+        <li><b>Every course example and exercise</b>Each gives its expected output.</li>
+        <li><b>The request stage and injection cases</b>Each preset run through the runner.</li>
+        <li><b>Lab stacks</b>Taken from each project's package file.</li>
+        <li><b>Committed files</b>No credentials. Secrets are replaced with placeholders.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Limits</h3>
+      <ul class="list">
+        <li><b>Lab runtime</b>The five labs were not started during verification.</li>
+        <li><b>Query cost</b>A document-count model. No database was measured.</li>
+        <li><b>Detection</b>Ten hand-labelled lines, not real traffic.</li>
+        <li><b>Infrastructure</b>The Terraform and Kubernetes files were not applied.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="gut">
+  <span>NoSQL security labs · G.M.I</span>
+</footer>
+
+<aside class="drawer" id="drawer" aria-label="Query console">
+  <div class="head"><b>Query console</b><button id="closeDrawer">Close</button></div>
+  <p style="margin-top:0">Runs against the course's <span class="mono">logs</span> collection. Edit the code and press Run.</p>
+  <textarea id="cin" spellcheck="false">print(db.logs.countDocuments({ok: false}))</textarea>
+  <div class="ctrls" style="margin-top:8px"><button id="crun">Run</button>
+    <button class="chip" data-code='print(db.logs.find({severity: {"$gte": 4}}))'>severity ≥ 4</button>
+    <button class="chip" data-code='db.logs.updateOne({ts: 2}, {"$set": {ok: true}}); print(db.logs.countDocuments({ok: true}))'>update then count</button>
+  </div>
+  <pre id="cout"></pre>
+</aside>
+
+<div class="keys" id="keys" role="dialog" aria-label="Keyboard shortcuts">
+  <div class="keysbox">
+    <h3>Keys</h3>
+    <table>
+      <tr><td>P</td><td>Play or pause the request</td></tr>
+      <tr><td>]</td><td>Next step</td></tr>
+      <tr><td>[</td><td>Previous step</td></tr>
+      <tr><td>Ctrl/Cmd+K</td><td>Open the query console</td></tr>
+      <tr><td>?</td><td>Show or hide this list</td></tr>
+      <tr><td>Esc</td><td>Close panels</td></tr>
+    </table>
+  </div>
+</div>
+
+<script>
+/* Mongo-style runner: a small in-browser stand-in for the mongo shell.
+   It is NOT MongoDB. Supports find/findOne/countDocuments/insertOne/updateOne($set)/deleteOne
+   and the operators $eq $ne $gt $gte $lt $lte $in $nin on equality filters. */
+(function (root) {
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function eq(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function matchValue(v, cond) {
+    if (cond !== null && typeof cond === 'object' && !Array.isArray(cond) && Object.keys(cond).some(k => k[0] === '$')) {
+      for (const op of Object.keys(cond)) {
+        const c = cond[op];
+        switch (op) {
+          case '$eq': if (!eq(v, c)) return false; break;
+          case '$ne': if (eq(v, c)) return false; break;
+          case '$gt': if (!(v > c)) return false; break;
+          case '$gte': if (!(v >= c)) return false; break;
+          case '$lt': if (!(v < c)) return false; break;
+          case '$lte': if (!(v <= c)) return false; break;
+          case '$in': if (!c.some(x => eq(x, v))) return false; break;
+          case '$nin': if (c.some(x => eq(x, v))) return false; break;
+          default: throw new Error('Unsupported operator ' + op + ' in this lab');
+        }
+      }
+      return true;
+    }
+    return eq(v, cond);
+  }
+  function matches(doc, filter) {
+    for (const k of Object.keys(filter || {})) {
+      if (k[0] === '$') throw new Error('Top-level ' + k + ' is not supported in this lab');
+      if (!matchValue(doc[k], filter[k])) return false;
+    }
+    return true;
+  }
+  function makeDb(seed) {
+    const cols = {};
+    for (const name of Object.keys(seed)) cols[name] = clone(seed[name]);
+    const db = {};
+    const col = name => {
+      if (!cols[name]) cols[name] = [];
+      const arr = cols[name];
+      return {
+        find: (f) => arr.filter(d => matches(d, f)).map(clone),
+        findOne: (f) => { const d = arr.find(x => matches(x, f)); return d ? clone(d) : null; },
+        countDocuments: (f) => arr.filter(d => matches(d, f)).length,
+        insertOne: (doc) => { const d = clone(doc); if (d._id === undefined) d._id = arr.length + 1; arr.push(d); return { acknowledged: true, insertedId: d._id }; },
+        updateOne: (f, u) => {
+          const d = arr.find(x => matches(x, f));
+          if (!d) return { acknowledged: true, matchedCount: 0, modifiedCount: 0 };
+          if (!u || !u.$set) throw new Error('This lab supports only $set in updateOne');
+          Object.assign(d, clone(u.$set));
+          return { acknowledged: true, matchedCount: 1, modifiedCount: 1 };
+        },
+        deleteOne: (f) => {
+          const i = arr.findIndex(x => matches(x, f));
+          if (i >= 0) arr.splice(i, 1);
+          return { acknowledged: true, deletedCount: i >= 0 ? 1 : 0 };
+        },
+      };
+    };
+    return new Proxy(db, { get: (_, name) => col(String(name)) });
+  }
+  function fmt(v) {
+    if (v === undefined) return 'undefined';
+    if (typeof v === 'string') return v;
+    return JSON.stringify(v);
+  }
+  function run(src, seed) {
+    const out = [];
+    const print = (...a) => out.push(a.map(fmt).join(' '));
+    const db = makeDb(seed);
+    try { new Function('db', 'print', src)(db, print); return { out: out.join('\n'), err: false }; }
+    catch (e) { return { out: (out.length ? out.join('\n') + '\n' : '') + e.message, err: true }; }
+  }
+  root.MongoLabRunner = { run, makeDb };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+
+function parseValue(txt){try{return {ok:true,v:JSON.parse(txt)}}catch(e){return {ok:false,err:e.message}}}
+function buildInjectionCode(user,pass,check){
+  const q='db.users.findOne({user: '+JSON.stringify(user)+', pass: pass})';
+  const body=check?'if (typeof pass !== "string") { print("REJECTED: password must be a string"); } else { print('+q+'); }':'print('+q+');';
+  return 'const pass = '+JSON.stringify(pass)+';\n'+body;
+}
+function judgeInjection(out,err){
+  if(err)return 'warn';
+  if(String(out).indexOf('REJECTED')===0)return 'rejected';
+  if(String(out).trim()==='null')return 'denied';
+  return 'granted';
+}
+// detection: signature levels, hand-labelled sample
+const DET_SAMPLE=[
+ {t:'{"user":"admin","pass":"s3cret"}',y:0},
+ {t:'{"user":"admin","pass":{"$ne":null}}',y:1},
+ {t:'{"user":"admin","pass":{"$gt":""}}',y:1},
+ {t:'{"user":"eve","pass":"price is $5 today"}',y:0},
+ {t:'{"user":"bob","filter":{"$where":"sleep(5000)"}}',y:1},
+ {t:'{"user":"ana","note":"costs $10"}',y:0},
+ {t:'{"user":"x","pass":{"$regex":".*"}}',y:1},
+ {t:'{"user":"ana","pass":"hunter2"}',y:0},
+ {t:'{"q":{"$in":["a","b"]}}',y:1},
+ {t:'{"user":"bob","pass":"$tr0ng!"}',y:0}
+];
+const DET_LEVELS=[
+ {name:'Level 1 · $where / $function only', re:/"\$(where|function)"\s*:/},
+ {name:'Level 2 · any operator key', re:/"\$(ne|gt|gte|lt|lte|in|nin|eq|exists|regex|where|function)"\s*:/},
+ {name:'Level 3 · any $ in the body', re:/"\$(ne|gt|gte|lt|lte|in|nin|eq|exists|regex|where|function)"\s*:|\$[A-Za-z0-9]/}
+];
+function detectionCounts(level){
+  const re=DET_LEVELS[level-1].re;
+  let tp=0,fp=0,fn=0,tn=0;
+  for(const s of DET_SAMPLE){const hit=re.test(s.t);
+    if(hit&&s.y)tp++;else if(hit&&!s.y)fp++;else if(!hit&&s.y)fn++;else tn++;}
+  return {tp,fp,fn,tn};
+}
+// index-cost model: documents examined
+function queryCostModel(n,share,indexed){
+  const matches=Math.max(1,Math.round(n*share));
+  const collscan=n;
+  const ixscan=indexed?(Math.ceil(Math.log2(Math.max(n,2)))+matches):n;
+  return {n,matches,collscan,ixscan:indexed?ixscan:collscan,indexed};
+}
+// severity triage
+const LOG_SAMPLE=[
+ {ts:1,user:'ana',action:'login',ok:true,severity:1},
+ {ts:2,user:'eve',action:'login',ok:false,severity:4},
+ {ts:3,user:'ana',action:'delete',ok:true,severity:3},
+ {ts:4,user:'eve',action:'login',ok:false,severity:5},
+ {ts:5,user:'bob',action:'login',ok:true,severity:1}
+];
+function triageMatches(minSev,failOnly){
+  return LOG_SAMPLE.map(d=>Object.assign({match:d.severity>=minSev&&(!failOnly||d.ok===false)},d));
+}
+
+</script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const nf=n=>Number(n).toLocaleString('en-US');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SEED={users:[{user:'admin',pass:'s3cret'}],logs:[
+ {ts:1,user:'ana',action:'login',ok:true,severity:1},{ts:2,user:'eve',action:'login',ok:false,severity:4},
+ {ts:3,user:'ana',action:'delete',ok:true,severity:3},{ts:4,user:'eve',action:'login',ok:false,severity:5},
+ {ts:5,user:'bob',action:'login',ok:true,severity:1}]};
+
+/* theme */
+(function(){const r=document.documentElement;try{const t=localStorage.getItem('gmi-nosql-theme');if(t)r.setAttribute('data-theme',t)}catch(e){}
+  $('themeBtn').onclick=()=>{const c=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+    const t=c==='dark'?'light':'dark';r.setAttribute('data-theme',t);try{localStorage.setItem('gmi-nosql-theme',t)}catch(e){}};})();
+
+/* exploration progress */
+const SECS=['stage','labs','cost','detect','triage','timeline','checks'];
+const EXP=new Set();
+function explored(k){EXP.add(k)}
+
+/* scroll progress + nav state + reveal */
+const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');const id=e.target.id;if(SECS.includes(id))explored(id);}}),{threshold:.15});
+document.querySelectorAll('.reveal').forEach(el=>{if(reduce)el.classList.add('in');else obs.observe(el)});
+const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const id=e.target.id;document.querySelectorAll('.navp a').forEach(a=>a.classList.toggle('on',a.dataset.s===id))}}),{rootMargin:'-45% 0px -50% 0px'});
+SECS.forEach(id=>{const el=$(id);if(el)so.observe(el)});
+window.addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;$('scrollbar').style.width=(h>0?scrollY/h*100:0)+'%'},{passive:true});
+
+/* stamp and count-up */
+let counted=false;
+function countUp(){if(counted)return;counted=true;
+  setTimeout(()=>$('stamp').classList.add('in'),reduce?0:500);
+  document.querySelectorAll('.count').forEach(el=>{const to=+el.dataset.to;if(reduce){el.textContent=to;return}
+    const t0=performance.now(),dur=900;(function f(t){const p=Math.min((t-t0)/dur,1);el.textContent=Math.round(to*p);if(p<1)requestAnimationFrame(f)})(t0);});}
+const sobs=new IntersectionObserver(es=>{if(es[0].isIntersecting){countUp();sobs.disconnect()}},{threshold:.4});
+sobs.observe($('stats'));
+
+/* background: interactive field. Pointer pushes dots, a constellation links nearby dots, clicks send a ripple, scroll drifts the wave. */
+(function(){
+  const cv=$('field'),cx=cv.getContext('2d');
+  let W=0,H=0,dpr=1,raf=null,t=0,last=0;
+  const ptr={x:-9999,y:-9999,on:false};
+  const ripples=[];
+  let dots=[];const GAP=30;
+  function size(){
+    dpr=Math.min(2,devicePixelRatio||1);W=cv.width=Math.floor(innerWidth*dpr);H=cv.height=Math.floor(innerHeight*dpr);
+    cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';
+    dots=[];const cols=Math.ceil(innerWidth/GAP)+1,rows=Math.ceil(innerHeight/GAP)+1;
+    for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)dots.push({bx:i*GAP,by:j*GAP,x:i*GAP,y:j*GAP,v:0});
+  }
+  function col(){return document.documentElement.getAttribute('data-theme')==='light'?'47,62,56':'235,231,222'}
+  function accent(){return document.documentElement.getAttribute('data-theme')==='light'?'154,106,11':'224,165,38'}
+  function frame(now){
+    const dt=Math.min(40,now-(last||now));last=now;t+=dt*0.0008*(reduce?0:1);
+    const sy=scrollY*0.0009;
+    cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,innerWidth,innerHeight);
+    const c=col(),a=accent();
+    // ripples
+    for(let r=ripples.length-1;r>=0;r--){const q=ripples[r];q.r+=dt*0.35;q.life-=dt*0.0011;if(q.life<=0)ripples.splice(r,1)}
+    const near=[];
+    for(const d of dots){
+      // wave drift, shifted by scroll
+      const wave=Math.sin(d.bx*0.012+t*1.4+sy)*2.2+Math.cos(d.by*0.015-t*1.1)*2.2;
+      let tx=d.bx+0,ty=d.by+wave;
+      // pointer repulsion
+      const dx=d.bx-ptr.x,dy=d.by-ptr.y,dist=Math.hypot(dx,dy);
+      let glow=0;
+      if(ptr.on&&dist<150){const f=(1-dist/150);tx+=dx/(dist||1)*f*26;ty+=dy/(dist||1)*f*26;glow=f}
+      // ripples push outward and light the ring they pass
+      for(const q of ripples){const rd=Math.hypot(d.bx-q.x,d.by-q.y);const ring=Math.exp(-Math.pow((rd-q.r)/26,2));if(ring>0.02){const k=ring*q.life;tx+=(d.bx-q.x)/(rd||1)*k*10;ty+=(d.by-q.y)/(rd||1)*k*10;glow=Math.max(glow,k)}}
+      d.x+=(tx-d.x)*0.18;d.y+=(ty-d.y)*0.18;d.v=glow;
+      if(glow>0.35)near.push(d);
+    }
+    // constellation: link dots that are close and both lit
+    cx.lineWidth=0.8;
+    for(let i=0;i<near.length;i++){const p=near[i];for(let k=i+1;k<near.length;k++){const q=near[k];const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<GAP*1.6){cx.strokeStyle='rgba('+a+','+(0.14*Math.min(p.v,q.v)).toFixed(3)+')';cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(q.x,q.y);cx.stroke()}}}
+    // dots
+    for(const d of dots){
+      const base=0.06+Math.max(0,Math.sin(d.bx*0.01+t)*0.03);
+      const al=Math.min(0.9,base+d.v*0.7);
+      cx.fillStyle=d.v>0.2?'rgba('+a+','+al.toFixed(3)+')':'rgba('+c+','+al.toFixed(3)+')';
+      const sz=(1.1+d.v*1.8);
+      cx.fillRect(d.x-sz/2,d.y-sz/2,sz,sz);
+    }
+    // ripple rings
+    for(const q of ripples){cx.strokeStyle='rgba('+a+','+(q.life*0.5).toFixed(3)+')';cx.lineWidth=1;cx.beginPath();cx.arc(q.x,q.y,q.r,0,Math.PI*2);cx.stroke()}
+    if(!reduce)raf=requestAnimationFrame(frame);
+  }
+  function start(){if(!raf)raf=requestAnimationFrame(frame)}
+  addEventListener('pointermove',e=>{ptr.x=e.clientX;ptr.y=e.clientY;ptr.on=true;start()},{passive:true});
+  addEventListener('pointerleave',()=>{ptr.on=false});
+  addEventListener('pointerdown',e=>{ripples.push({x:e.clientX,y:e.clientY,r:0,life:1});start()});
+  addEventListener('scroll',start,{passive:true});
+  addEventListener('resize',()=>{size();start()});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=null}else start()});
+  // per-panel spotlight follows the pointer
+  document.querySelectorAll('.spot').forEach(el=>el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();el.style.setProperty('--mx',(e.clientX-r.left)+'px');el.style.setProperty('--my',(e.clientY-r.top)+'px')}));
+  size();if(reduce){frame(performance.now())}else start();
+  if(!reduce){
+    const cxm=innerWidth/2,cym=innerHeight/2;
+    [0,350,700].forEach((d,k)=>setTimeout(()=>{ripples.push({x:cxm,y:cym,r:0,life:1-k*0.1});start()},300+d));
+    let lastMove=0;
+    addEventListener('pointermove',()=>{lastMove=performance.now()},{passive:true});
+    setInterval(()=>{
+      if(performance.now()-lastMove<2500||document.hidden)return;
+      ripples.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:0,life:0.9});start();
+    },3200);
+  }
+})();
+
+/* gate (DFIR-style open) */
+const PHASES=['Authenticated','Loading the lab runner','Parsing the five labs','Running the injection cases','Report ready'];
+let gateTimer=null;
+function closeGate(){if(gateDone)return;gateDone=true;clearInterval(gateTimer);$('gate').classList.add('done');$('gate').setAttribute('aria-hidden','true');afterGate()}
+let gateDone=false;
+function afterGate(){
+  document.body.classList.remove('boot');
+  countUp();
+  setTimeout(()=>{ if(!playing) play(); },400);
+}
+let gateStarted=false;
+function runGate(){
+  if(gateStarted)return;gateStarted=true;
+  let i=0;
+  if(reduce){closeGate();return}
+  gateTimer=setInterval(()=>{$('gatePhase').textContent=PHASES[i];$('gateBar').style.width=((i+1)/PHASES.length*100)+'%';i++;
+    if(i>=PHASES.length){clearInterval(gateTimer);setTimeout(closeGate,450)}},480);
+}
+setTimeout(runGate,250);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('gate').classList.contains('done'))closeGate()});
+
+/* rail */
+function setRail(){}
+$('scrim').onclick=()=>{setRail(false);closeDrawer();closeKeys()};
+
+/* request stage */
+const NODES={c:'nc',g:'ng',s:'ns',d:'nd'};
+const LINKS={cg:'lcg',gs:'lgs',sd:'lsd'};
+let cur=0,playing=false,timer=null,anim=null,outcome={};
+let checkOn=false,idxOn=true,failOnly=false;
+function computeOutcome(){
+  const p=parseValue($('pw').value);
+  if(!p.ok){outcome={err:'Not valid JSON: '+p.err,j:'denied'};return}
+  const check=checkOn;
+  const r=MongoLabRunner.run(buildInjectionCode('admin',p.v,check),{users:SEED.users});
+  const j=judgeInjection(r.out,r.err);
+  outcome={pass:p.v,check,raw:r.out,j,filter:'{ user: "admin", pass: '+JSON.stringify(p.v)+' }'};
+}
+const STEPS=[
+ {t:'Request arrives',p:'The login form sends the username and password as JSON.',c:()=>'POST /login  { user: "admin", pass: ... }',node:'c',link:'cg',rev:false},
+ {t:'Type check',p:'With the check on, a non-string password stops here. With it off, the value passes through unchanged.',c:()=>outcome.check?(outcome.j==='rejected'?'typeof pass === "string"  →  false: refused':'typeof pass === "string"  →  true: continues'):'check is off: passes through',node:'g',link:'gs',rev:false,stop:()=>outcome.j==='rejected'},
+ {t:'Server builds the filter',p:'The route passes the password straight into the filter. An object such as {"$ne": null} stays an operator.',c:()=>outcome.filter||'',node:'s',link:'sd',rev:false},
+ {t:'Database matches',p:'MongoDB returns the first document that matches. An operator object can match many.',c:()=>'db.users.findOne(filter)  →  '+(outcome.raw||''),node:'d',link:'sd',rev:true},
+ {t:'Result returns',p:'The client receives a granted or denied answer. A match on the operator is the bypass.',c:()=>outcome.j==='rejected'?'401 · refused before the query':(outcome.j==='granted'?'200 · granted':'401 · denied'),node:'c',link:'gs',rev:true,final:true}
+];
+function renderSteps(){
+  $('stepBtns').innerHTML=STEPS.map((s,i)=>'<button aria-label="Step '+(i+1)+'" data-i="'+i+'">'+(i+1)+'</button>').join('');
+  $('stepBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>{stop();show(+b.dataset.i)});
+  const WHAT={c:'Sends the login as JSON.',g:'Refuses non-string passwords.',s:'Puts the password in the filter.',d:'Returns the first match.'};
+  document.querySelectorAll('.stage-node').forEach(g=>{g.addEventListener('pointerenter',()=>{const n=g.dataset.n;calloutFor(n,WHAT[n]);})});
+}
+function clearOn(){Object.values(NODES).forEach(id=>$(id).classList.remove('on','bad','good'));Object.values(LINKS).forEach(id=>$(id).classList.remove('live','bad'))}
+function drawDot(linkId,rev,bad){
+  const path=$(linkId),len=path.getTotalLength();const g=$('dots');g.innerHTML='';
+  const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('r',6);c.setAttribute('class','dot'+(bad?' bad':''));g.appendChild(c);
+  if(reduce){const pt=path.getPointAtLength(rev?0:len);c.setAttribute('cx',pt.x);c.setAttribute('cy',pt.y);return}
+  const t0=performance.now(),dur=900/(+$('speed').value);
+  if(anim)cancelAnimationFrame(anim);
+  (function f(t){const p=Math.min((t-t0)/dur,1);const pt=path.getPointAtLength((rev?1-p:p)*len);c.setAttribute('cx',pt.x);c.setAttribute('cy',pt.y);
+    if(p<1)anim=requestAnimationFrame(f);else{g.innerHTML='';anim=null}})(t0);
+}
+function calloutFor(node,text){
+  const g=$('callouts');g.innerHTML='';
+  const x={c:95,g:285,s:475,d:665}[node];
+  const w=text.length*7.6+28;
+  const rect=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  rect.setAttribute('x',x-w/2);rect.setAttribute('y',16);rect.setAttribute('width',w);rect.setAttribute('height',30);rect.setAttribute('class','callbg');rect.setAttribute('rx',2);
+  const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+  t.setAttribute('x',x);t.setAttribute('y',36);t.setAttribute('text-anchor','middle');t.setAttribute('class','calltx');t.textContent=text;
+  g.appendChild(rect);g.appendChild(t);
+}
+function show(i){
+  cur=(i+STEPS.length)%STEPS.length;const s=STEPS[cur];
+  computeOutcome();clearOn();
+  const stopped=s.stop&&s.stop();
+  $(NODES[s.node]).classList.add('on');
+  if(s.node==='g'&&stopped)$(NODES.g).classList.replace('on','bad');
+  if(s.final)$(NODES.c).classList.add(outcome.j==='granted'?'bad':'good');
+  $(LINKS[s.link]).classList.add('live');
+  const bad=stopped||(s.final&&outcome.j==='granted');
+  if(bad)$(LINKS[s.link]).classList.add('bad');
+  $('stepN').textContent=cur+1;$('stepT').textContent=s.t;$('capT').textContent=s.t;$('capP').textContent=s.p;
+  const txt=outcome.err?outcome.err:s.c();$('capC').textContent=txt;
+  calloutFor(s.node,(s.final&&outcome.j==='granted')?'bypass: granted':(stopped?'refused':s.t));
+  $('stepBtns').querySelectorAll('button').forEach((b,k)=>{b.setAttribute('aria-current',k===cur?'step':'false');b.classList.toggle('done',k<cur)});
+  drawDot(LINKS[s.link],s.rev,bad);
+  explored('stage');
+}
+function play(){playing=true;$('bPlay').textContent='Pause';$('bPlay').setAttribute('aria-pressed','true');clearInterval(timer);
+  timer=setInterval(()=>{if(cur>=STEPS.length-1){stop();return}show(cur+1)},2000/(+$('speed').value))}
+function stop(){playing=false;$('bPlay').textContent='Play';$('bPlay').setAttribute('aria-pressed','false');clearInterval(timer);timer=null}
+$('bPlay').onclick=()=>playing?stop():play();
+$('bNext').onclick=()=>{stop();show(cur+1)};
+$('bPrev').onclick=()=>{stop();show(cur-1)};
+$('speed').onchange=()=>{if(playing)play()};
+$('pw').oninput=()=>show(cur);
+$('ng').addEventListener('click',()=>{checkOn=!checkOn;show(cur)});
+$('ng').style.cursor='pointer';
+$('ng').setAttribute('aria-label','Guard: click to toggle the type check');
+document.querySelectorAll('.chip[data-preset]').forEach(b=>b.onclick=()=>{$('pw').value=b.dataset.preset;show(cur)});
+renderSteps();show(0);
+
+/* labs */
+const LABS=[
+ {id:'TP1',name:'marksync',desc:'Markdown documents synced in real time.',stack:'express, socket.io, marked',run:'npm install && npm start'},
+ {id:'TP2',name:'todo app',desc:'A todo app, with a Terraform staging host on AWS.',stack:'express, socket.io, marked',run:'npm install && npm start'},
+ {id:'TP3',name:'task API',desc:'A REST API on MongoDB, with tests.',stack:'express, mongoose, helmet, cors, morgan',run:'docker-compose up · npm test'},
+ {id:'TP4',name:'SOC-lite',desc:'Incidents, logs and a dashboard, behind a JWT login.',stack:'Backend: express, mongoose, jsonwebtoken, bcryptjs, dotenv. Frontend: React, react-router, axios, Vite.',run:'backend: copy .env.example to .env, then npm run dev'},
+ {id:'TP5',name:'logviewer',desc:'Reads log files into MongoDB, deployed on Kubernetes.',stack:'express, mongodb',run:'Terraform and Kubernetes were not run'}
+];
+$('labslist').innerHTML=LABS.map(l=>'<button class="labrow" aria-expanded="false"><span class="id">'+l.id+'</span><span><span class="name">'+l.name.replace(/</g,'&lt;')+'</span><br><span class="desc">'+l.desc.replace(/</g,'&lt;')+'</span></span><span class="more"><span class="kvs"><div>Stack</div><div>'+l.stack.replace(/</g,'&lt;')+'</div><div>Run</div><div><code>'+l.run.replace(/</g,'&lt;')+'</code></div></span></span></button>').join('');
+$('labslist').querySelectorAll('.labrow').forEach(b=>b.onclick=()=>{const o=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',String(!o));explored('labs')});
+
+/* meters */
+function meter(el,rows,max,fmt){
+  el.innerHTML=rows.map(r=>'<div class="row"><span>'+r.label+'</span><span class="track"><span class="fill" style="background:'+r.color+';width:0" data-w="'+Math.max(0,Math.min(100,r.v/max*100))+'"></span></span><span class="val">'+fmt(r.v)+'</span></div>').join('');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>el.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%')));
+}
+function runCost(){
+  const n=Math.round(Math.pow(10,+$('qn').value)),share=+$('qs').value,idx=idxOn;
+  $('qnv').textContent=nf(n);$('qsv').textContent=(share*100).toFixed(1)+'%';
+  const m=queryCostModel(n,share,idx);
+  meter($('costMeter'),[{label:'Collection scan',v:m.collscan,color:'var(--ochre)'},{label:idx?'Index scan':'Index scan (off)',v:idx?m.ixscan:m.collscan,color:'var(--sage)'}],Math.max(m.collscan,1),nf);
+  $('costRead').textContent='Matching documents: '+nf(m.matches)+'. A collection scan examines '+nf(m.collscan)+'.'+(idx?' An index scan examines about '+nf(m.ixscan)+' (a log2 seek plus the matches). Model only.':' Index off: every query reads the collection.')+' Click the index row to switch it.';
+  explored('cost');
+}
+$('costMeter').onclick=()=>{idxOn=!idxOn;runCost()};
+['qn','qs'].forEach(id=>$(id).addEventListener('input',runCost));runCost();
+
+let detLevel=2;
+$('detSeg').innerHTML=DET_LEVELS.map((l,i)=>'<button aria-pressed="'+(i+1===detLevel)+'" data-l="'+(i+1)+'">Level '+(i+1)+'</button>').join('');
+$('detSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{detLevel=+b.dataset.l;runDetect()});
+function runDetect(){
+  $('detSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.l===detLevel)));
+  const c=detectionCounts(detLevel),pos=DET_SAMPLE.filter(s=>s.y).length;
+  meter($('detMeter'),[{label:'Caught',v:c.tp,color:'var(--sage)'},{label:'Missed',v:c.fn,color:'var(--ochre)'},{label:'False alarms',v:c.fp,color:'var(--oxblood)'}],Math.max(pos,1),n=>n+' of '+pos);
+  $('detRead').textContent=DET_LEVELS[detLevel-1].name+'. Caught '+c.tp+', missed '+c.fn+', false alarms '+c.fp+'.';
+  $('detTab').innerHTML=DET_SAMPLE.map(s=>{const hit=DET_LEVELS[detLevel-1].re.test(s.t);return '<tr class="'+(hit?'hit':'')+'"><td class="mono">'+s.t.replace(/</g,'&lt;')+'</td><td>'+(s.y?'injection':'clean')+'</td><td>'+(hit?'yes':'no')+'</td></tr>'}).join('');
+  explored('detect');
+}
+runDetect();
+
+function runTriage(){
+  const sev=+$('tsev').value;
+  $('tsevv').textContent='at least '+sev;
+  $('thermal').style.width=(sev/5*100)+'%';$('thermalv').textContent=sev+' of 5';
+  const rows=triageMatches(sev,failOnly),cnt=rows.filter(r=>r.match).length;
+  $('tquery').textContent='db.logs.find({'+(failOnly?'"ok": false, ':'')+'"severity": {"$gte": '+sev+'}})  ·  '+cnt+' of '+LOG_SAMPLE.length+' match';
+  $('triTab').innerHTML=rows.map(r=>'<tr class="'+(r.match?'hit':'')+'"><td>'+r.ts+'</td><td>'+String(r.user).replace(/</g,'&lt;')+'</td><td>'+String(r.action).replace(/</g,'&lt;')+'</td><td>'+r.ok+'</td><td>'+r.severity+'</td><td>'+(r.match?'yes':'no')+'</td></tr>').join('');
+  $('thOk').style.color=failOnly?'var(--ochre)':'';
+  explored('triage');
+}
+$('tsev').addEventListener('input',runTriage);
+$('thOk').onclick=()=>{failOnly=!failOnly;runTriage()};
+runTriage();
+
+/* console and keys */
+function runConsole(){const r=MongoLabRunner.run($('cin').value,SEED);const parts=[];if(r.out)parts.push(r.out);if(r.err)parts.push('error: '+r.err);$('cout').textContent=parts.length?parts.join('\n'):'(no output)'}
+function openDrawer(){$('drawer').classList.add('open');$('consoleBtn').setAttribute('aria-expanded','true');$('scrim').classList.add('show');runConsole()}
+function closeDrawer(){$('drawer').classList.remove('open');$('consoleBtn').setAttribute('aria-expanded','false');$('scrim').classList.remove('show')}
+function closeKeys(){$('keys').classList.remove('show')}
+$('consoleBtn').onclick=()=>$('drawer').classList.contains('open')?closeDrawer():openDrawer();
+$('closeDrawer').onclick=closeDrawer;
+$('crun').onclick=runConsole;
+document.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>{$('cin').value=b.dataset.code;runConsole()});
+$('keys').onclick=e=>{if(e.target===$('keys'))closeKeys()};
+
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&(e.key==='k'||e.key==='K')){e.preventDefault();$('consoleBtn').click();return}
+  const tag=e.target.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;
+  if(e.key==='Escape'){setRail(false);closeDrawer();closeKeys();return}
+  if(e.key==='?'){$('keys').classList.toggle('show');return}
+  if(e.key==='p'||e.key==='P'){playing?stop():play();return}
+  if(e.key===']'){stop();show(cur+1);return}
+  if(e.key==='['){stop();show(cur-1);return}
+});
+})();
+</script>
+</body>
+</html>
